@@ -69,6 +69,13 @@ server:
         same-site: lax
 
 pokeletter:
+  app:
+    # 메시지 일괄 공개 시각 (POL-RVL-01). 시험할 때만 바꾼다
+    reveal-at: ${REVEAL_AT:2026-12-25T00:00:00+09:00}
+    # 활성 캐릭터 팩: pokemon 또는 ornament (POL-IP-02). 삭제 요청을 받으면 ornament로 바꾼다
+    character-pack: ${CHARACTER_PACK:pokemon}
+    # 공지 배너 문구 (F-OPS-03). 비워 두면 공지 없음
+    notice: ${NOTICE:}
   auth:
     # 켜진 로그인 제공자 (POL-ACC-02). 네이버는 검수 후 켠다
     enabled-providers: ${LOGIN_PROVIDERS:google,kakao}

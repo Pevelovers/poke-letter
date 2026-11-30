@@ -25,7 +25,7 @@ class MeController {
 		this.meService = meService;
 	}
 
-	@Operation(summary = "내 정보", description = "로그인 제공자와 내 트리 요약. 트리가 없으면 tree는 null")
+	@Operation(summary = "내 정보", description = "로그인 제공자, 트리 주인 닉네임, 내 트리 요약. 트리를 만들기 전이면 nickname과 tree는 null")
 	@ApiResponse(responseCode = "200", description = "성공")
 	@ApiResponse(responseCode = "401", description = "로그인 필요 (UNAUTHORIZED)")
 	@GetMapping
