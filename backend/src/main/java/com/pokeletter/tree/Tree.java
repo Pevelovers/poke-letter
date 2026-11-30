@@ -35,18 +35,14 @@ public class Tree {
 	@JoinColumn(name = "owner_id", nullable = false, unique = true)
 	private User owner;
 
-	/** 필터를 통과한 이름만 저장한다 (POL-FLT-06). 만든 뒤 바꿀 수 없다. */
-	@Column(nullable = false, length = 20)
-	private String name;
-
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
-	public Tree(String publicId, User owner, String name) {
+	/** 트리 이름은 없다. 화면에는 주인 닉네임({@link User#getNickname()})으로 보인다 (POL-TRE-02). */
+	public Tree(String publicId, User owner) {
 		this.publicId = publicId;
 		this.owner = owner;
-		this.name = name;
 	}
 
 }

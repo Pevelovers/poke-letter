@@ -20,13 +20,13 @@ erDiagram
         bigint id PK
         varchar provider "KAKAO | GOOGLE | NAVER"
         varchar provider_user_id
+        varchar nickname "1~10자, 트리 만들 때 정함, 변경 불가"
         datetime created_at "UTC"
     }
     trees {
         bigint id PK
         varchar public_id UK "공유 URL용 10자"
         bigint owner_id FK,UK
-        varchar name "1~20자"
         datetime created_at "UTC"
     }
     messages {
@@ -80,10 +80,11 @@ erDiagram
 | id | `bigint` | PK, AUTO_INCREMENT | |
 | provider | `varchar(10)` | NOT NULL, CHECK (`KAKAO`,`GOOGLE`,`NAVER`) | POL-ACC-04 |
 | provider_user_id | `varchar(255)` | NOT NULL, **utf8mb4_bin** (대소문자 구분) | 제공자 고유 ID. 로그에 남기지 않음 (POL-PRV-05) |
+| nickname | `varchar(10)` | NULL, CHECK (공백만 불가) | 트리 주인 닉네임. 로그인 직후에는 없고 트리를 만들 때 한 번 정한다. 바꿀 수 없다. 필터를 통과한 값만 저장 (POL-TRE-02, POL-FLT-06). V2 (#58) |
 | created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, UTC | |
 
 - UNIQUE (`provider`, `provider_user_id`)
-- 이메일·이름 등은 컬럼 자체가 없다 (POL-PRV-01)
+- 이메일·이름 등 제공자에게서 받는 정보는 컬럼 자체가 없다 (POL-PRV-01). `nickname`은 사용자가 직접 입력한 값이다
 
 ### trees — 크리스마스 트리
 
@@ -92,7 +93,8 @@ erDiagram
 | id | `bigint` | PK, AUTO_INCREMENT | 내부용. URL에 노출하지 않음 |
 | public_id | `varchar(10)` | NOT NULL, UNIQUE, **utf8mb4_bin** (대소문자 구분) | 공유 링크 ID (POL-TRE-03, A-03) |
 | owner_id | `bigint` | NOT NULL, UNIQUE, FK → users.id ON DELETE CASCADE | UNIQUE로 1인 1트리 보장 (POL-TRE-01) |
-| name | `varchar(20)` | NOT NULL | 필터를 통과한 이름만 저장 (POL-FLT-06) |
+
+- 트리 이름 컬럼(`name`)은 V2에서 지웠다. 화면에는 트리 주인 닉네임(`users.nickname`)으로 `{닉네임} 의 트리`를 보여 준다 (#58)
 | created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, UTC | |
 
 ### messages — 메시지 (장식)

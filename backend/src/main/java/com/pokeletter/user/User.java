@@ -33,6 +33,13 @@ public class User {
 	@Column(name = "provider_user_id", nullable = false)
 	private String providerUserId;
 
+	/**
+	 * 트리 주인 닉네임, 1~10자 (POL-TRE-02). 로그인 직후에는 없고 트리를 만들 때 한 번 정한다. 필터를 통과한 값만
+	 * 저장한다 (POL-FLT-06). 화면에는 "{닉네임} 의 트리"로 보인다.
+	 */
+	@Column(length = 10)
+	private String nickname;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -40,6 +47,14 @@ public class User {
 	public User(Provider provider, String providerUserId) {
 		this.provider = provider;
 		this.providerUserId = providerUserId;
+	}
+
+	/** 닉네임을 정한다. 한 번 정하면 바꿀 수 없다 (POL-TRE-02). */
+	public void assignNickname(String nickname) {
+		if (this.nickname != null) {
+			throw new IllegalStateException("닉네임은 바꿀 수 없다");
+		}
+		this.nickname = nickname;
 	}
 
 }

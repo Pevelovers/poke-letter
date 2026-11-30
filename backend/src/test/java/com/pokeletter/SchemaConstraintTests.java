@@ -24,7 +24,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 
-/** V1 마이그레이션의 제약이 정책대로 동작하는지 확인한다. */
+/** 마이그레이션(V1, V2)의 제약이 정책대로 동작하는지 확인한다. */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @Transactional
@@ -67,9 +67,9 @@ class SchemaConstraintTests {
 	@Test
 	void 계정당_트리는_하나만_만들_수_있다() {
 		User owner = userRepository.saveAndFlush(new User(Provider.GOOGLE, "owner"));
-		treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", owner, "지우의 트리"));
+		treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", owner));
 
-		assertThatThrownBy(() -> treeRepository.saveAndFlush(new Tree("Zz9yY8xX7w", owner, "두 번째 트리")))
+		assertThatThrownBy(() -> treeRepository.saveAndFlush(new Tree("Zz9yY8xX7w", owner)))
 			.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
@@ -77,7 +77,7 @@ class SchemaConstraintTests {
 	void 공유_ID는_영숫자_10자만_허용한다() {
 		User owner = userRepository.saveAndFlush(new User(Provider.GOOGLE, "owner"));
 
-		assertThatThrownBy(() -> treeRepository.saveAndFlush(new Tree("short-id!!", owner, "지우의 트리")))
+		assertThatThrownBy(() -> treeRepository.saveAndFlush(new Tree("short-id!!", owner)))
 			.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
@@ -85,12 +85,18 @@ class SchemaConstraintTests {
 	void 공유_ID는_대소문자가_다르면_다른_트리다() {
 		// MySQL 기본 콜레이션은 대소문자를 구분하지 않아, 컬럼을 utf8mb4_bin으로 두었다
 		treeRepository.saveAndFlush(
-				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.GOOGLE, "a")), "트리1"));
+				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.GOOGLE, "a"))));
 		treeRepository.saveAndFlush(
-				new Tree("AB3DE5FG7H", userRepository.saveAndFlush(new User(Provider.GOOGLE, "b")), "트리2"));
+				new Tree("AB3DE5FG7H", userRepository.saveAndFlush(new User(Provider.GOOGLE, "b"))));
 
-		assertThat(treeRepository.findByPublicId("aB3dE5fG7h")).get().extracting(Tree::getName).isEqualTo("트리1");
-		assertThat(treeRepository.findByPublicId("AB3DE5FG7H")).get().extracting(Tree::getName).isEqualTo("트리2");
+		assertThat(treeRepository.findByPublicId("aB3dE5fG7h"))
+			.get()
+			.extracting(tree -> tree.getOwner().getProviderUserId())
+			.isEqualTo("a");
+		assertThat(treeRepository.findByPublicId("AB3DE5FG7H"))
+			.get()
+			.extracting(tree -> tree.getOwner().getProviderUserId())
+			.isEqualTo("b");
 	}
 
 	@Test
@@ -104,17 +110,26 @@ class SchemaConstraintTests {
 	}
 
 	@Test
-	void 공백뿐인_트리_이름은_저장되지_않는다() {
-		User owner = userRepository.saveAndFlush(new User(Provider.GOOGLE, "owner"));
+	void 공백뿐인_닉네임은_저장되지_않는다() {
+		User owner = new User(Provider.GOOGLE, "owner");
+		owner.assignNickname("   ");
 
-		assertThatThrownBy(() -> treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", owner, "   ")))
+		assertThatThrownBy(() -> userRepository.saveAndFlush(owner))
 			.isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	@Test
+	void 닉네임은_트리를_만들기_전에는_없어도_된다() {
+		User user = userRepository.saveAndFlush(new User(Provider.KAKAO, "new-user"));
+		entityManager.clear();
+
+		assertThat(userRepository.findById(user.getId())).get().extracting(User::getNickname).isNull();
 	}
 
 	@Test
 	void 계정을_지우면_트리와_메시지도_함께_지워진다() {
 		User owner = userRepository.saveAndFlush(new User(Provider.KAKAO, "owner"));
-		Tree tree = treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", owner, "지우의 트리"));
+		Tree tree = treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", owner));
 		PackCharacter pikachu = characterRepository.saveAndFlush(pikachu());
 		Ball pokeBall = ballRepository.saveAndFlush(pokeBall());
 		messageRepository.saveAndFlush(
@@ -135,7 +150,7 @@ class SchemaConstraintTests {
 	@Test
 	void 한글_닉네임은_글자_수_기준으로_10자까지_저장된다() {
 		Tree tree = treeRepository.saveAndFlush(
-				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.KAKAO, "o")), "트리"));
+				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.KAKAO, "o"))));
 		PackCharacter pikachu = characterRepository.saveAndFlush(pikachu());
 		Ball pokeBall = ballRepository.saveAndFlush(pokeBall());
 
@@ -150,7 +165,7 @@ class SchemaConstraintTests {
 	@Test
 	void 없는_볼로는_메시지를_저장할_수_없다() {
 		Tree tree = treeRepository.saveAndFlush(
-				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.KAKAO, "o")), "트리"));
+				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.KAKAO, "o"))));
 		PackCharacter pikachu = characterRepository.saveAndFlush(pikachu());
 
 		assertThatThrownBy(() -> entityManager
