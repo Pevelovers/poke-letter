@@ -68,18 +68,27 @@ docker compose up -d --build
 
 ## 로컬에서 시험
 
-`.env`에서 아래처럼 바꾸면 HTTP로 뜬다. 로그인은 되지 않는다.
+`.env`에서 아래처럼 바꾸면 HTTP로 뜬다. OAuth 앱에 등록된 로컬 콜백 주소(`http://localhost:8080/login/oauth2/code/{provider}`)에 맞춰 8080 포트를 쓴다. 개발용 `bootRun`이 8080을 쓰고 있으면 먼저 끈다.
 
 ```
 SITE_ADDRESS=:80
+HTTP_PORT=8080
 SESSION_COOKIE_SECURE=false
 ```
+
+OAuth 키는 `backend/.env`의 값을 그대로 넣으면 된다.
 
 ```bash
 docker compose up -d --build
 ```
 
-http://localhost 를 연다. 끝나면 `docker compose down`으로 내린다 (`-v`를 붙이면 DB 데이터도 지워진다).
+아래 주소를 연다.
+
+```
+http://localhost:8080
+```
+
+끝나면 `docker compose down`으로 내린다 (`-v`를 붙이면 DB 데이터도 지워진다).
 
 ## 주의
 

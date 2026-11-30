@@ -58,7 +58,8 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS를 .env에 넣어야 한다}
     ports:
-      - "80:80"
+      # 로컬 시험은 HTTP_PORT=8080 (OAuth 앱에 등록된 로컬 콜백 주소가 localhost:8080)
+      - "${HTTP_PORT:-80}:80"
       - "443:443"
       - "443:443/udp"
     volumes:
