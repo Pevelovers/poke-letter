@@ -1,8 +1,9 @@
 # API 명세
 
-> 버전 1.2 · 2026-11-20 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.3 · 2026-12-01 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
+> 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 
@@ -25,7 +26,7 @@
 |---|---|---|
 | 400 | `INVALID_INPUT` | 길이, 필수값 등 검증 실패. `fields`에 필드별 사유를 넣는다 |
 | 422 | `INAPPROPRIATE_CONTENT` | 메시지 닉네임·내용에 욕설·음담패설이 있고 `allowMasking=false`. 저장하지 않는다. `fields`에 칸 이름만 넣고 감지된 단어는 넣지 않는다 (POL-FLT-07) |
-| 400 | `INAPPROPRIATE_NAME` | 트리 이름에 욕설·음담패설이 있음. 감지된 단어는 응답에 넣지 않는다 (POL-FLT-06) |
+| 400 | `INAPPROPRIATE_NICKNAME` | 트리 주인 닉네임에 욕설·음담패설이 있음. 감지된 단어는 응답에 넣지 않는다 (POL-FLT-06). 2026-12-01 `INAPPROPRIATE_NAME`에서 변경 (#58) |
 | 401 | `UNAUTHORIZED` | 로그인 필요 |
 | 403 | `FORBIDDEN` | 내 트리가 아님, CSRF 실패 |
 | 403 | `NOT_REVEALED` | 공개 시각 전에 내용을 요청함 |
@@ -106,9 +107,11 @@ OAuth 앱 등록 결과 (2026-11-18)
 ```json
 {
   "provider": "kakao",
-  "tree": { "treeId": "aB3dE5fG7h", "name": "지우의 트리", "messageCount": 12 }
+  "nickname": "지우",
+  "tree": { "treeId": "aB3dE5fG7h", "ownerNickname": "지우", "messageCount": 12 }
 }
 ```
+- `nickname`: 트리 주인 닉네임. 트리를 만들 때 정하므로 트리가 없으면 `null` (#58)
 - 트리가 없으면 `"tree": null`
 - 로그인하지 않았으면 `401`
 
@@ -126,13 +129,14 @@ OAuth 앱 등록 결과 (2026-11-18)
 
 요청
 ```json
-{ "name": "지우의 트리" }
+{ "nickname": "지우" }
 ```
 응답 `201 Created`
 ```json
-{ "treeId": "aB3dE5fG7h", "name": "지우의 트리", "shareUrl": "https://pokeletter.duckdns.org/t/aB3dE5fG7h" }
+{ "treeId": "aB3dE5fG7h", "ownerNickname": "지우", "shareUrl": "https://pokeletter.duckdns.org/t/aB3dE5fG7h" }
 ```
-- `name`: 1~20자. 욕설·음담패설이 있으면 마스킹하지 않고 `400 INAPPROPRIATE_NAME`으로 거절한다 (POL-TRE-02, POL-FLT-06)
+- 트리 이름은 받지 않는다. 트리 주인 **닉네임**을 받고, 화면에는 `지우 의 트리`처럼 보인다. 문구는 FE가 조합한다 (#58)
+- `nickname`: 앞뒤 공백을 지운 뒤 1~10자. 계정에 저장하며 **바꿀 수 없다**. 욕설·음담패설이 있으면 마스킹하지 않고 `400 INAPPROPRIATE_NICKNAME`으로 거절한다 (POL-TRE-02, POL-FLT-06)
 - 이미 트리가 있으면 `409 TREE_ALREADY_EXISTS`
 
 ### `GET /trees/{treeId}` — 트리 보기 (누구나)
@@ -142,7 +146,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 ```json
 {
   "treeId": "aB3dE5fG7h",
-  "name": "지우의 트리",
+  "ownerNickname": "지우",
   "isOwner": false,
   "revealed": false,
   "messageCount": 23,
@@ -187,11 +191,11 @@ OAuth 앱 등록 결과 (2026-11-18)
 JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘기고, 백엔드는 FE의 `index.html`에 트리별 Open Graph 메타 태그를 채워 돌려준다 (F-TRE-08). 그 뒤 화면은 SPA가 그린다.
 
 ```html
-<meta property="og:title" content="지우의 트리에 메시지를 남겨 주세요">
+<meta property="og:title" content="지우 의 트리에 메시지를 남겨 주세요">
 <meta property="og:description" content="PokéLetter · 12월 25일에 열려요">
 <meta property="og:image" content="https://pokeletter.duckdns.org/og/default.png">
 ```
-- 트리 이름은 HTML 이스케이프해서 넣는다 (XSS 방지)
+- 트리 주인 닉네임은 HTML 이스케이프해서 넣는다 (XSS 방지)
 - 없는 트리면 공통 메타 태그로 돌려주고 화면에서 "트리를 찾을 수 없어요"를 보여 준다
 - `og:image`는 [가정 아님, 제안] 공통 이미지 1장으로 시작한다. 트리별 이미지 생성은 하지 않는다
 

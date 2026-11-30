@@ -26,9 +26,9 @@ class MeService {
 	@Transactional(readOnly = true)
 	Optional<MeResponse> me(Long userId) {
 		return userRepository.findById(userId).map(user -> new MeResponse(
-				user.getProvider().name().toLowerCase(Locale.ROOT),
+				user.getProvider().name().toLowerCase(Locale.ROOT), user.getNickname(),
 				treeRepository.findByOwnerId(userId)
-					.map(tree -> new MeResponse.TreeSummary(tree.getPublicId(), tree.getName(),
+					.map(tree -> new MeResponse.TreeSummary(tree.getPublicId(), user.getNickname(),
 							messageRepository.countByTreeId(tree.getId())))
 					.orElse(null)));
 	}

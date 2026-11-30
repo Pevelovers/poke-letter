@@ -105,26 +105,30 @@ class AuthFlowTests {
 		mockMvc.perform(get("/api/v1/me").with(loginAs(user)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.provider").value("kakao"))
+			.andExpect(jsonPath("$.nickname").isEmpty())
 			.andExpect(jsonPath("$.tree").isEmpty());
 	}
 
 	@Test
 	void 트리가_있으면_내_정보에_트리_요약이_있다() throws Exception {
-		User user = userRepository.saveAndFlush(new User(Provider.GOOGLE, "sub-1"));
-		treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", user, "지우의 트리"));
+		User newUser = new User(Provider.GOOGLE, "sub-1");
+		newUser.assignNickname("지우");
+		User user = userRepository.saveAndFlush(newUser);
+		treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", user));
 
 		mockMvc.perform(get("/api/v1/me").with(loginAs(user)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.provider").value("google"))
 			.andExpect(jsonPath("$.tree.treeId").value("aB3dE5fG7h"))
-			.andExpect(jsonPath("$.tree.name").value("지우의 트리"))
+			.andExpect(jsonPath("$.nickname").value("지우"))
+			.andExpect(jsonPath("$.tree.ownerNickname").value("지우"))
 			.andExpect(jsonPath("$.tree.messageCount").value(0));
 	}
 
 	@Test
 	void 탈퇴하면_계정과_트리가_지워진다() throws Exception {
 		User user = userRepository.saveAndFlush(new User(Provider.KAKAO, "1234"));
-		treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", user, "지우의 트리"));
+		treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", user));
 
 		mockMvc.perform(delete("/api/v1/me").with(loginAs(user)).with(csrf()))
 			.andExpect(status().isNoContent());
