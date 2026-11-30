@@ -1,0 +1,73 @@
+# 운영 배포 구성 (Oracle VM 1대). 사용법은 deploy/README.md
+# 로컬 개발용 DB는 루트 compose.yaml이다. 이 파일과 섞어 쓰지 않는다
+name: pokeletter
+
+services:
+  mysql:
+    # 공식 이미지를 그대로 쓴다. 데이터는 mysql-data 볼륨에 남는다
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-pokeletter}
+      MYSQL_USER: ${MYSQL_USER:-pokeletter}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD를 .env에 넣어야 한다}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD를 .env에 넣어야 한다}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+    # 포트를 열지 않는다. app만 내부 네트워크로 접속한다
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: ../backend
+    image: ${APP_IMAGE:-pokeletter-app:latest}
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-pokeletter}
+      DB_USERNAME: ${MYSQL_USER:-pokeletter}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-local-placeholder}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-local-placeholder}
+      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-local-placeholder}
+      KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-local-placeholder}
+      NAVER_CLIENT_ID: ${NAVER_CLIENT_ID:-local-placeholder}
+      NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:-local-placeholder}
+      LOGIN_PROVIDERS: ${LOGIN_PROVIDERS:-google,kakao}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+    # 힙은 이 한도의 50% (backend/Dockerfile의 MaxRAMPercentage)
+    mem_limit: ${APP_MEM_LIMIT:-4g}
+    # 포트를 열지 않는다. web(Caddy)만 내부 네트워크로 접속한다
+
+  web:
+    build: ../frontend
+    image: ${WEB_IMAGE:-pokeletter-web:latest}
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS를 .env에 넣어야 한다}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # 발급받은 인증서. 지우면 다시 발급받아야 하고, Let's Encrypt 발급 횟수 제한에 걸릴 수 있다
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  mysql-data:
+  caddy-data:
+  caddy-config:
