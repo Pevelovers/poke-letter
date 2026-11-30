@@ -45,6 +45,10 @@ services:
       NAVER_CLIENT_SECRET: ${NAVER_CLIENT_SECRET:-local-placeholder}
       LOGIN_PROVIDERS: ${LOGIN_PROVIDERS:-google,kakao}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      # 앱 설정 (GET /api/v1/config). 기본값은 backend의 application.yml과 같다
+      REVEAL_AT: ${REVEAL_AT:-2026-12-25T00:00:00+09:00}
+      CHARACTER_PACK: ${CHARACTER_PACK:-pokemon}
+      NOTICE: ${NOTICE:-}
     # 힙은 이 한도의 50% (backend/Dockerfile의 MaxRAMPercentage)
     mem_limit: ${APP_MEM_LIMIT:-4g}
     # 포트를 열지 않는다. web(Caddy)만 내부 네트워크로 접속한다
