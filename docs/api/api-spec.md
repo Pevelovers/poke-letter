@@ -5,6 +5,7 @@
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
 > 2026-12-02 개정 (#70): 공개 후에도 트리에 볼을 그대로 달고(이로치 볼 반짝임 유지), 포켓몬 스프라이트는 열린 편지지에 보여 준다. 방문자는 공개 후 볼을 눌러 포켓몬만 본다
+> 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). 낡은 내용 정리: CSRF 현재 상태, `NOT_FOUND` 에러, `fields` 형식, #74 전 대체 팩 빈 목록
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 
@@ -26,12 +27,13 @@
 | HTTP | code | 상황 |
 |---|---|---|
 | 400 | `INVALID_INPUT` | 길이, 필수값 등 검증 실패. `fields`에 필드별 사유를 넣는다 |
-| 422 | `INAPPROPRIATE_CONTENT` | 메시지 닉네임·내용에 욕설·음담패설이 있고 `allowMasking=false`. 저장하지 않는다. `fields`에 칸 이름만 넣고 감지된 단어는 넣지 않는다 (POL-FLT-07) |
+| 422 | `INAPPROPRIATE_CONTENT` | 메시지 닉네임·내용에 욕설·음담패설이 있고 `allowMasking=false`. 저장하지 않는다. `fields`에 칸 이름과 사유만 넣고 감지된 단어는 넣지 않는다 (POL-FLT-07) |
 | 400 | `INAPPROPRIATE_NICKNAME` | 트리 주인 닉네임에 욕설·음담패설이 있음. 감지된 단어는 응답에 넣지 않는다 (POL-FLT-06). 2026-12-01 `INAPPROPRIATE_NAME`에서 변경 (#58) |
 | 401 | `UNAUTHORIZED` | 로그인 필요 |
 | 403 | `FORBIDDEN` | 내 트리가 아님, CSRF 실패 |
 | 403 | `NOT_REVEALED` | 공개 시각 전에 내용을 요청함 |
 | 404 | `TREE_NOT_FOUND` / `MESSAGE_NOT_FOUND` / `CHARACTER_NOT_FOUND` / `BALL_NOT_FOUND` | |
+| 404 | `NOT_FOUND` | 알 수 없는 주소. 어느 엔드포인트에도 맞지 않는 경로를 요청함 ("요청한 주소를 찾을 수 없어요.") |
 | 409 | `TREE_ALREADY_EXISTS` | 이미 트리가 있음 (POL-TRE-01) |
 | 409 | `TREE_FULL` | 트리당 최대 메시지 수 초과 (POL-ABU-03) |
 | 429 | `TOO_MANY_REQUESTS` | Rate Limit 초과. `Retry-After` 헤더 포함 (POL-ABU-01) |
@@ -44,6 +46,8 @@
   "fields": { "content": "1~500자로 입력해 주세요." }
 }
 ```
+
+- `fields`: 칸 이름 → 사유 맵(`{ "칸 이름": "사유" }`). 해당하는 칸이 없으면 필드째 뺀다
 
 ---
 
@@ -224,7 +228,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - 숨김 랜덤(`random`)과 `selectionType`은 없앴다. 랜덤 선택은 FE 선택기에서 한다 (POL-CHR-03, 04)
 - `ballId` 필수: 활성 볼이어야 한다. 없으면 `404 BALL_NOT_FOUND`. FE는 작성 폼을 열 때 몬스터볼을 미리 선택해 둔다 (POL-CHR-10)
 - `allowMasking` (기본 `true`): 필터에 걸렸을 때 마스킹해서 저장해도 되는지 (POL-FLT-07)
-  - `false`: 걸리면 저장하지 않고 `422 INAPPROPRIATE_CONTENT` (`fields: ["content"]` 등). 걸리지 않으면 그대로 저장
+  - `false`: 걸리면 저장하지 않고 `422 INAPPROPRIATE_CONTENT` (`fields: { "content": "<사유>" }`처럼 걸린 칸 이름 → 사유). 걸리지 않으면 그대로 저장
   - `true`: 걸려도 마스킹해서 저장한다
   - FE 흐름: 첫 전송은 `false` → `422`면 보낸 닉네임·내용을 메모리에 기억 → 같은 내용이면 요청 없이 막음 → 바뀌었으면 `true`로 전송
   - 기본값이 `true`라 F-MSG-04(P1)를 구현하기 전의 FE는 이 필드 없이 보내면 지금처럼 바로 마스킹 저장된다
@@ -279,16 +283,17 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 {
   "pack": "pokemon",
   "characters": [
-    { "characterId": 2500, "dexNo": 25, "form": "base", "name": "피카츄", "generation": 1, "types": ["electric"], "imageUrl": "https://..." },
-    { "characterId": 2600, "dexNo": 26, "form": "base", "name": "라이츄", "generation": 1, "types": ["electric"], "imageUrl": "https://..." },
-    { "characterId": 2601, "dexNo": 26, "form": "alola", "name": "라이츄", "generation": 7, "types": ["electric", "psychic"], "imageUrl": "https://...", "shinyImageUrl": "https://..." }
+    { "characterId": 2500, "dexNo": 25, "form": "base", "name": "피카츄", "generation": 1, "types": ["electric"], "imageUrl": "https://.../sprites/pokemon/25.png", "shinyImageUrl": "https://.../sprites/pokemon/shiny/25.png" },
+    { "characterId": 2600, "dexNo": 26, "form": "base", "name": "라이츄", "generation": 1, "types": ["electric"], "imageUrl": "https://.../sprites/pokemon/26.png", "shinyImageUrl": "https://.../sprites/pokemon/shiny/26.png" },
+    { "characterId": 2601, "dexNo": 26, "form": "alola", "name": "라이츄", "generation": 7, "types": ["electric", "psychic"], "imageUrl": "https://.../sprites/pokemon/10100.png", "shinyImageUrl": "https://.../sprites/pokemon/shiny/10100.png" }
   ]
 }
 ```
 - `Cache-Control: public, max-age=86400` + `ETag`. 목록이 거의 바뀌지 않는다
-- 활성 팩이 `ornament`면 오너먼트 N종을 같은 형식으로 돌려준다 (POL-IP-02)
+- 활성 팩이 `ornament`면 오너먼트 N종을 같은 형식으로 돌려준다 (POL-IP-02). **#74 전까지는 `"pack": "ornament"`와 빈 `characters`를 준다**
 - `characterId` = 도감 번호 × 100 + 폼 번호 (ERD)
-- `shinyImageUrl`: 이로치 스프라이트. 없는 폼은 `imageUrl`과 같은 값을 준다 (POL-CHR-12). 위 예시는 줄였고 모든 항목에 있다
+- `shinyImageUrl`: 이로치 스프라이트. **항상 문자열**이고 모든 항목에 있다. DB에 저장하지 않고 `imageUrl`의 `/sprites/pokemon/` 바로 아래에 `shiny/`를 끼워 만든다(`.../sprites/pokemon/25.png` → `.../sprites/pokemon/shiny/25.png`). `imageUrl`이 이 형식이 아니면 `imageUrl`과 같은 값을 준다 (POL-CHR-12)
+  - 시드가 고르는 1,082개 폼(기본 1,025 + 리전폼 57)은 모두 이로치 그림이 있다(2026-12-02 확인). 그래도 불러오지 못하면 FE가 일반 그림 → 기본 오너먼트 순으로 대신 보여 준다 (POL-IP-03)
 - `name`: **리전폼도 원래 이름 그대로**다. 같은 이름이 둘 이상 나올 수 있고, 이미지와 `form`으로 구분한다 (POL-CHR-06)
 - `generation`: 폼이 처음 나온 세대 1~9 (POL-CHR-07)
 - `types`: 1~2개, PokéAPI 영문 타입 이름. 한국어 표기 18종은 FE가 고정 매핑으로 가진다. 세대·타입 필터는 FE에서 처리한다 (POL-CHR-08)
@@ -310,7 +315,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - `ballId` = PokéAPI 아이템 id. 예시의 히스이 볼 id는 설명용이다
 - `name`: 일반 볼과 이름이 겹치는 히스이 볼 4종만 `(히스이)`를 붙인다 (POL-CHR-10)
 - `Cache-Control: public, max-age=86400` + `ETag`
-- 활성 팩이 `ornament`면 일반 크리스마스 볼 M종을 같은 형식으로 돌려준다 (POL-IP-02)
+- 활성 팩이 `ornament`면 일반 크리스마스 볼 M종을 같은 형식으로 돌려준다 (POL-IP-02). **#74 전까지는 `"pack": "ornament"`와 빈 `balls`를 준다**
 
 ### `GET /trees/{treeId}/collection` — 받은 포켓몬 모아보기 (트리 주인) · P1
 
@@ -360,4 +365,4 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - `PUT /api/v1/trees/*/companions`는 인증과 CSRF가 필요하다
 - 트리 주인 확인은 컨트롤러가 아니라 서비스 계층에서 `tree.owner_id == 로그인 사용자`로 한다
 - 공개 여부 확인(`now >= revealAt`)도 서비스 계층에서 하고, 테스트에서 시각을 바꿀 수 있도록 `Clock`을 주입한다
-- 현재 `SecurityConfig`는 CSRF를 끈 상태다(개발 환경 세팅 시점). 세션 쿠키 인증을 도입할 때 CSRF를 켜고, 익명 메시지 작성 경로만 예외로 둔다
+- `SecurityConfig`는 CSRF를 켠 상태다(`csrf.spa()`). SPA는 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보낸다. 익명 메시지 작성(`POST /api/v1/trees/*/messages`)만 CSRF 대상에서 뺀다 (POL-ABU-04)
