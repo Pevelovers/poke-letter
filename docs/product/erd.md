@@ -4,6 +4,7 @@
 > 2026-11-20 개정 (#38): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%)
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). `characters.shiny_image_url` 계획을 없애고 마이그레이션 번호를 실제 파일에 맞춤
+> 2026-12-02 개정 (#81): `messages.request_id`(중복 저장 방지 번호)와 UNIQUE (`tree_id`, `request_id`) 추가 계획. 계획 마이그레이션 V3에 함께 묶음
 > 근거: [기능 정의서](features.md), [정책 정의서](policies.md) · DBMS: **MySQL 8.0.16 이상** (운영은 배포 인프라 제공, 로컬·테스트는 MySQL 8.4 LTS). 2026-11-19 PostgreSQL에서 전환 (#33)
 
 ## 다이어그램
@@ -32,7 +33,8 @@ erDiagram
     }
     messages {
         bigint id PK
-        bigint tree_id FK
+        bigint tree_id FK,UK
+        char request_id UK "중복 저장 방지 번호(UUID)"
         varchar nickname "1~10자, 마스킹 후"
         varchar content "1~500자, 마스킹 후"
         int character_id FK
@@ -103,15 +105,16 @@ erDiagram
 |---|---|---|---|
 | id | `bigint` | PK, AUTO_INCREMENT | |
 | tree_id | `bigint` | NOT NULL, FK → trees.id ON DELETE CASCADE | 탈퇴 시 함께 삭제 (POL-PRV-03) |
+| request_id | `char(36)` | NOT NULL | 중복 저장 방지 번호(멱등성 키). FE가 만든 UUID 문자열. 사람을 식별하는 값이 아니며 중복 판단 외에 쓰지 않는다 (#81). **V3에서 추가 예정** |
 | nickname | `varchar(10)` | NOT NULL | 마스킹 후 (POL-MSG-02) |
 | content | `varchar(500)` | NOT NULL | 마스킹 후, 일반 텍스트 (POL-MSG-01, 07) |
 | character_id | `integer` | NOT NULL, FK → characters.id | 포켓몬 팩의 행을 가리킨다 (POL-CHR-02) |
 | shiny | `boolean` | NOT NULL, default `false` | 이로치 당첨 (POL-CHR-12). 공개 전에도 트리에 반짝임으로 보인다. **V3에서 추가 예정** |
 | ball_id | `integer` | NOT NULL, FK → balls.id | 장식으로 달리는 볼. **작성자가 고른다** (기본값 몬스터볼). 12/25 전에 트리에 보인다 |
-
-- `selection_type`(직접/랜덤)은 숨김 랜덤을 없애며 V3에서 삭제한다 (POL-CHR-04, 2026-11-20)
 | created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, UTC | 장식 배치 순서 (POL-TRE-04) |
 
+- `selection_type`(직접/랜덤)은 숨김 랜덤을 없애며 V3에서 삭제한다 (POL-CHR-04, 2026-11-20)
+- UNIQUE (`tree_id`, `request_id`) — 같은 트리에 같은 편지가 두 번 저장되지 않게 하는 마지막 안전장치. 재요청은 트리 행 잠금 뒤 이 키로 먼저 찾아 처음 저장한 편지를 돌려준다 (#81, [API 명세](../api/api-spec.md)). **V3에서 추가 예정**
 - INDEX (`tree_id`, `created_at`) — 트리 화면 조회와 페이지 넘김
 - INDEX (`tree_id`, `character_id`) — 모아보기 집계
 - 삭제는 행 삭제(hard delete)다 (POL-MSG-06)
@@ -209,7 +212,7 @@ GROUP BY character_id, shiny ORDER BY first_received;
 |---|---|
 | `V1__create_users_trees_characters_messages.sql` | 위 5개 테이블(users, trees, characters, balls, messages), 제약, 인덱스 |
 | `V2__replace_tree_name_with_owner_nickname.sql` | `users.nickname` 추가(NULL, 공백만 불가 CHECK), `trees.name`과 그 CHECK 삭제 (#58) |
-| (계획) `V3` | `messages.shiny` 추가, `messages.selection_type`과 그 CHECK 삭제 (#38, MR-20) |
+| (계획) `V3` | `messages.shiny` 추가, `messages.selection_type`과 그 CHECK 삭제 (#38, MR-20). `messages.request_id` `CHAR(36) NOT NULL`과 UNIQUE (`tree_id`, `request_id`) 추가 (#81). 메시지 API 구현 전이라 기존 행이 없어 NOT NULL로 추가할 수 있다. 운영 DB에 행이 있으면 구현 시 다시 확인한다 |
 | (계획) 이후 버전 | `tree_companions` 테이블, UNIQUE (`tree_id`, `slot`), CHECK (`slot` 1~6). 함께 지낼 포켓몬(P1)을 구현할 때 추가한다 (#44, MR-20) |
 | (시드) `scripts/seed-characters` | PokéAPI → characters, balls. 배포 환경에서 1회 실행, 다시 실행해도 같은 결과(idempotent). 세대는 `pokemon-form` → `version_group` → `generation`, 타입은 `pokemon.types`에서 받는다 (POL-CHR-07) |
 
