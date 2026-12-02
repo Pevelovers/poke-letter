@@ -26,8 +26,9 @@ class SecurityConfigTests {
 	}
 
 	@Test
-	void API_문서는_인증_없이_접근할_수_있다() throws Exception {
-		mockMvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
+	void 기본_프로필에서는_API_문서가_열리지_않는다() throws Exception {
+		mockMvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+		mockMvc.perform(get("/swagger-ui.html")).andExpect(status().isNotFound());
 	}
 
 	@Test
