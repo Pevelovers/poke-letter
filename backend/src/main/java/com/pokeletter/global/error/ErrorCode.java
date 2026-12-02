@@ -1,0 +1,41 @@
+package com.pokeletter.global.error;
+
+import org.springframework.http.HttpStatus;
+
+/** 에러 코드와 HTTP 상태, 기본 문구 ({@code docs/api/api-spec.md}의 "에러 응답"). */
+public enum ErrorCode {
+
+	INVALID_INPUT(HttpStatus.BAD_REQUEST, "입력값을 확인해 주세요."),
+	INAPPROPRIATE_NICKNAME(HttpStatus.BAD_REQUEST, "사용할 수 없는 닉네임이에요."),
+	UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요해요."),
+	FORBIDDEN(HttpStatus.FORBIDDEN, "권한이 없어요."),
+	NOT_REVEALED(HttpStatus.FORBIDDEN, "아직 공개 시각이 아니에요."),
+	NOT_FOUND(HttpStatus.NOT_FOUND, "요청한 주소를 찾을 수 없어요."),
+	TREE_NOT_FOUND(HttpStatus.NOT_FOUND, "트리를 찾을 수 없어요."),
+	MESSAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "메시지를 찾을 수 없어요."),
+	CHARACTER_NOT_FOUND(HttpStatus.NOT_FOUND, "캐릭터를 찾을 수 없어요."),
+	BALL_NOT_FOUND(HttpStatus.NOT_FOUND, "볼을 찾을 수 없어요."),
+	TREE_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 트리가 있어요."),
+	TREE_FULL(HttpStatus.CONFLICT, "트리에 더 이상 메시지를 달 수 없어요."),
+	INAPPROPRIATE_CONTENT(HttpStatus.UNPROCESSABLE_CONTENT, "부적절한 표현이 있어요."),
+	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."),
+	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "일시적인 오류가 발생했어요.");
+
+	private final HttpStatus status;
+
+	private final String message;
+
+	ErrorCode(HttpStatus status, String message) {
+		this.status = status;
+		this.message = message;
+	}
+
+	public HttpStatus status() {
+		return status;
+	}
+
+	public String message() {
+		return message;
+	}
+
+}
