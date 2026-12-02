@@ -1,11 +1,12 @@
 # API 명세
 
-> 버전 1.4 · 2026-12-02 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.5 · 2026-12-02 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
 > 2026-12-02 개정 (#70): 공개 후에도 트리에 볼을 그대로 달고(이로치 볼 반짝임 유지), 포켓몬 스프라이트는 열린 편지지에 보여 준다. 방문자는 공개 후 볼을 눌러 포켓몬만 본다
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). 낡은 내용 정리: CSRF 현재 상태, `NOT_FOUND` 에러, `fields` 형식, #74 전 대체 팩 빈 목록
+> 2026-12-02 개정 (#81, BE 메시지 API 구현 전이라 실제 영향 없음): 메시지 보내기 요청에 중복 저장 방지 번호 `requestId`(필수) 추가. 같은 트리에 같은 `requestId`가 다시 오면 새로 저장하지 않고 `200 OK`로 처음 저장한 편지를 돌려준다
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 
@@ -35,7 +36,7 @@
 | 404 | `TREE_NOT_FOUND` / `MESSAGE_NOT_FOUND` / `CHARACTER_NOT_FOUND` / `BALL_NOT_FOUND` | |
 | 404 | `NOT_FOUND` | 알 수 없는 주소. 어느 엔드포인트에도 맞지 않는 경로를 요청함 ("요청한 주소를 찾을 수 없어요.") |
 | 409 | `TREE_ALREADY_EXISTS` | 이미 트리가 있음 (POL-TRE-01) |
-| 409 | `TREE_FULL` | 트리당 최대 메시지 수 초과 (POL-ABU-03) |
+| 409 | `TREE_FULL` | 트리당 최대 메시지 수 초과 (POL-ABU-03). 이미 저장된 `requestId`의 재요청은 `200 OK`로 원래 편지를 돌려준다 (#81) |
 | 429 | `TOO_MANY_REQUESTS` | Rate Limit 초과. `Retry-After` 헤더 포함 (POL-ABU-01) |
 | 500 | `INTERNAL_ERROR` | |
 
@@ -210,9 +211,9 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 요청
 ```json
-{ "nickname": "피카츄친구", "content": "메리 크리스마스!", "characterId": 13300, "shiny": false, "ballId": 4, "allowMasking": false }
+{ "requestId": "0b8f3c1e-6f7a-4c2e-9d55-3a1f0e2b7c41", "nickname": "피카츄친구", "content": "메리 크리스마스!", "characterId": 13300, "shiny": false, "ballId": 4, "allowMasking": false }
 ```
-응답 `201 Created`
+응답 `201 Created` (처음 저장) · `200 OK` (같은 `requestId` 재요청, 아래 참고)
 ```json
 {
   "messageId": 101,
@@ -223,6 +224,14 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 }
 ```
 - `character`는 항상 있다. 이로치면 `imageUrl`이 이로치 이미지다
+- `requestId` 필수: 중복 저장 방지 번호(멱등성 키). UUID 문자열(36자). 없거나 UUID 형식이 아니면 `400 INVALID_INPUT` (`fields.requestId`) (#81)
+  - FE는 편지 임시 저장(draft)을 만들 때 `crypto.randomUUID()`로 만들어 draft와 함께 보관하고, 전송에 성공해 draft를 지울 때 함께 지운다 (POL-MSG-05)
+  - 실패 후 다시 보낼 때는 같은 `requestId`를 그대로 쓴다. 응답이 오는 길에 끊겨 서버에는 저장됐는데 화면은 실패로 보이는 경우, 같은 편지가 두 번 저장되지 않게 한다
+  - 사람을 식별하는 값이 아니다. 중복 판단 외의 용도(작성자 추적 등)로 쓰지 않는다
+  - 같은 트리에 같은 `requestId`로 다시 오면 새로 저장하지 않고 **`200 OK` + 처음 저장한 편지의 응답**을 그대로 돌려준다. 내용이 달라도 처음 저장한 편지를 돌려준다 (이미 보내진 편지로 본다)
+  - 이미 저장된 `requestId`의 재요청이면 트리가 200개여도 `409 TREE_FULL`이 아니라 `200 OK`로 원래 편지를 돌려준다
+  - `422 INAPPROPRIATE_CONTENT`로 거절된 요청은 저장되지 않았으므로 같은 `requestId`로 다시 보내면 새 요청으로 처리한다
+  - FE는 `201`과 `200`을 똑같이 "전송 완료"로 처리한다
 - 검증: `nickname` 1~10자, `content` 1~500자, `characterId` 필수(활성 캐릭터, 없으면 `404 CHARACTER_NOT_FOUND`) (POL-MSG-01, 02)
 - `shiny` (기본 `false`): FE가 확인 창에서 뽑은 이로치 당첨 결과 (POL-CHR-12). 서버는 검증하지 않고 저장한다
 - 숨김 랜덤(`random`)과 `selectionType`은 없앴다. 랜덤 선택은 FE 선택기에서 한다 (POL-CHR-03, 04)
@@ -234,7 +243,14 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   - 기본값이 `true`라 F-MSG-04(P1)를 구현하기 전의 FE는 이 필드 없이 보내면 지금처럼 바로 마스킹 저장된다
 - 저장 전에 닉네임과 내용을 마스킹한다. 응답에는 마스킹된 닉네임을 돌려준다 (POL-FLT-01~03)
 - `422` 거부도 Rate Limit 횟수에 포함한다 (POL-FLT-07)
-- Rate Limit 초과 `429`, 트리 메시지 수 초과 `409 TREE_FULL`
+- Rate Limit 초과 `429`, 트리 메시지 수 초과 `409 TREE_FULL` (새 편지일 때만)
+- 서버 처리 순서 (#81, 비관적 락은 #16)
+  1. 입력 검증, 욕설 필터, 캐릭터·볼 확인 (잠그기 전)
+  2. 트리 행 잠금 (`SELECT ... FOR UPDATE`)
+  3. `(tree_id, request_id)`로 이미 저장된 편지가 있으면 → `200 OK` + 그 편지
+  4. 편지 수가 200이면 → `409 TREE_FULL`
+  5. 저장 → `201 Created`
+  - 같은 `requestId` 두 요청이 동시에 와도 2번 잠금 때문에 차례로 처리된다. DB 제약 UNIQUE (`tree_id`, `request_id`)는 마지막 안전장치다
 - FE는 `429`를 받으면 `Retry-After`로 남은 시간을 보여 주고, 임시 저장을 지우지 않는다 (POL-MSG-05)
 
 ### `GET /trees/{treeId}/messages` — 메시지 열어 보기 (트리 주인)
