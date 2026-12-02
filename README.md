@@ -54,6 +54,27 @@ pnpm dev
 | backend | `./gradlew build` | 컴파일 + 테스트 |
 | backend | `./gradlew test` | 테스트만 |
 
+## Claude Code 서브에이전트
+
+`.claude/agents/`에 검토용 서브에이전트가 있다. 구현은 메인 세션에서 하고, 에이전트는 검증·대조·검토만 한다 (파일을 고치지 않는다).
+
+| 에이전트 | 하는 일 | 쓰는 MCP |
+|---|---|---|
+| `verifier` | FE·BE 린트·타입 체크·테스트를 돌리고 실패한 부분만 요약. 개발 서버가 떠 있으면 빌드하지 않는다 | |
+| `contract-checker` | 코드와 `docs/api/api-spec.md`·정책 문서가 맞는지 대조 | |
+| `db-reviewer` | N+1 쿼리, 인덱스 누락, 트랜잭션 병목 점검 | `mysql`, `context7` |
+
+MCP 서버는 루트 `.mcp.json`에 있다 (처음 쓸 때 Claude Code가 사용 승인을 묻는다).
+
+- **`mysql`**: 로컬 DB(3307)에 **읽기 전용 계정 `pokeletter_ro`**(SELECT만)로 연결한다. 운영 DB에는 연결하지 않는다
+  - 계정은 DB 볼륨을 처음 만들 때 `docker/mysql-init/`이 자동으로 만든다
+  - 이미 볼륨이 있으면 한 번 직접 만든다:
+    ```bash
+    docker compose exec -T mysql mysql -uroot -ppokeletter-root < docker/mysql-init/01-create-readonly-user.sql
+    ```
+  - 비밀번호는 로컬 개발용 기본값이다. 바꾸려면 Claude Code를 실행하는 셸에 `POKELETTER_RO_PASSWORD`를 넣는다
+- **`context7`**: 라이브러리 최신 문서를 찾는다. 질문은 외부 서비스로 전송되므로 코드·데이터·접속 정보는 넣지 않는다
+
 ## 프론트 미리보기 배포 (Netlify)
 
 백엔드 없이 프론트엔드만 올려 개발 현황을 보여 줄 때 쓴다. 설정은 루트 `netlify.toml`에 있다.
