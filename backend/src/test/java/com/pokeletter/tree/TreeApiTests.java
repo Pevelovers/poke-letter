@@ -31,7 +31,7 @@ import com.pokeletter.user.User;
 import com.pokeletter.user.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -340,7 +340,7 @@ class TreeApiTests {
 
 	private void now(Instant instant) {
 		given(clock.instant()).willReturn(instant);
-		given(clock.getZone()).willReturn(ZoneOffset.UTC);
+		given(clock.getZone()).willReturn(ZoneId.of("Asia/Seoul"));
 	}
 
 	private Tree treeOf(String nickname) {
