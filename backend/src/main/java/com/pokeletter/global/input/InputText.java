@@ -3,6 +3,7 @@ package com.pokeletter.global.input;
 import com.pokeletter.global.error.ApiException;
 import com.pokeletter.global.error.ErrorCode;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 세 트리가 같이 쓰는 글 입력 규칙 ({@code docs/api/api-spec.md} 공통, TD-12).
@@ -41,6 +42,31 @@ public final class InputText {
 		int length = length(value);
 		if (length < min || length > max) {
 			throw new ApiException(ErrorCode.INVALID_INPUT, Map.of(field, min + "~" + max + "자로 입력해 주세요."));
+		}
+		return value;
+	}
+
+	/**
+	 * 중복 저장 방지 번호. FE가 만든 UUID 문자열(36자)만 받는다. 대소문자는 그대로 둔다 (#81). 아니면
+	 * {@code 400 INVALID_INPUT} ({@code fields.requestId}).
+	 */
+	public static String requireRequestId(String requestId) {
+		if (requestId != null && requestId.length() == 36) {
+			try {
+				UUID.fromString(requestId);
+				return requestId;
+			}
+			catch (IllegalArgumentException exception) {
+				// 아래에서 거절한다
+			}
+		}
+		throw new ApiException(ErrorCode.INVALID_INPUT, Map.of("requestId", "UUID 형식이어야 해요."));
+	}
+
+	/** 필수 숫자 칸. 없으면 {@code 400 INVALID_INPUT} ({@code fields.<field>}). */
+	public static Integer requireValue(String field, Integer value) {
+		if (value == null) {
+			throw new ApiException(ErrorCode.INVALID_INPUT, Map.of(field, "필수 항목이에요."));
 		}
 		return value;
 	}

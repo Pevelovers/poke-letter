@@ -12,10 +12,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -64,11 +64,16 @@ public class PublicLetter {
 	@Column(name = "reviewed_at")
 	private Instant reviewedAt;
 
-	@CreationTimestamp
+	/** 서버 시계({@code Clock})로 정한다. 하루 한도의 "오늘"과 같은 시계를 쓰기 위해서다 (POL-PUB-05). */
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
 	public PublicLetter(User author, Integer dexNo, String content, Ball ball, String requestId) {
+		this(author, dexNo, content, ball, requestId, Instant.now().truncatedTo(ChronoUnit.MICROS));
+	}
+
+	public PublicLetter(User author, Integer dexNo, String content, Ball ball, String requestId, Instant createdAt) {
+		this.createdAt = createdAt;
 		this.author = author;
 		this.dexNo = dexNo;
 		this.content = content;

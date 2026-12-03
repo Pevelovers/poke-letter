@@ -39,6 +39,10 @@ public interface PublicLetterRepository extends JpaRepository<PublicLetter, Long
 			where l.id = :id and l.dexNo = :dexNo and l.hidden = false and a.withdrawnAt is null""")
 	Optional<PublicLetter> findVisible(Long id, Integer dexNo);
 
+	/** 같은 작성자의 같은 요청 번호로 저장된 편지 (POL-PUB-11). 볼을 함께 읽는다. */
+	@Query("select l from PublicLetter l join fetch l.ball where l.author.id = :authorId and l.requestId = :requestId")
+	Optional<PublicLetter> findByAuthorIdAndRequestId(Long authorId, String requestId);
+
 	/** 하루 한도용. 숨긴 편지도 센다 (한도는 보낸 횟수다). */
 	long countByAuthorIdAndCreatedAtGreaterThanEqual(Long authorId, Instant since);
 

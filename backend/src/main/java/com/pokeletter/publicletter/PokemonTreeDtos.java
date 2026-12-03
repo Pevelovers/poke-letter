@@ -63,6 +63,27 @@ public final class PokemonTreeDtos {
 			boolean replyReserved, boolean nicknameRequired) {
 	}
 
+	/**
+	 * {@code POST /api/v1/pokemon-trees/{dexNo}/letters} 요청. 닉네임은 계정 닉네임을 쓰고(MR-01), 포켓몬은 트리가
+	 * 정한다(MR-02).
+	 *
+	 * @param requestId 중복 저장 방지 번호. FE가 만든 UUID (POL-PUB-11)
+	 * @param content 내용 1~500자
+	 * @param ballId 활성 볼
+	 * @param allowMasking 욕설이 감지되면 가려서 저장해도 되는지. 기본 {@code true} (POL-PUB-10)
+	 */
+	public record WriteLetterRequest(String requestId, String content, Integer ballId, Boolean allowMasking) {
+	}
+
+	/**
+	 * 편지 쓰기 응답. 처음 저장하면 {@code 201}, 같은 {@code requestId}의 재요청이면 {@code 200}이다.
+	 *
+	 * @param letter 트리에 달린 장식 (내용은 마스킹된 값으로 저장됐다)
+	 * @param me 보낸 뒤의 내 한도
+	 */
+	public record WriteLetterResponse(LetterDecoration letter, MyLetterStatus me) {
+	}
+
 	/** {@code GET /api/v1/pokemon-trees/{dexNo}/letters/{letterId}} 응답. 공개 후에만 준다. */
 	public record LetterView(long letterId, String nickname, String content, BallView ball, boolean mine,
 			String createdAt) {
