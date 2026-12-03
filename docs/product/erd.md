@@ -1,11 +1,12 @@
 # ERD
 
-> 버전 1.3 · 2026-12-03 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.4 · 2026-12-03 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%)
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). `characters.shiny_image_url` 계획을 없애고 마이그레이션 번호를 실제 파일에 맞춤
 > 2026-12-02 개정 (#81): `messages.request_id`(중복 저장 방지 번호)와 UNIQUE (`tree_id`, `request_id`) 추가 계획. 계획 마이그레이션 V3에 함께 묶음
 > 2026-12-03 개정 (#89, 테이블 검토 [TD-*](../planning/mvp-reset/decisions-2026-12-03.md)): **계획** `public_letters`(공용 편지), `reply_openings`(답장을 연 기록), `users.withdrawn_at`(탈퇴 7일 유예) 추가. 함께 지낼 포켓몬을 없애 `tree_companions` 계획 삭제. 공용 트리·답장·랜딩 순위는 표 없이 계산. `del_yn`은 두지 않음. 시각은 KST로 저장. 마이그레이션은 별도 `[db]` 이슈에서 한다
+> 2026-12-03 개정 (#91): 탈퇴 7일 뒤 실제 삭제는 **계정 행만 지우고 나머지는 FK `ON DELETE CASCADE`로 함께 지운다**로 확정(`public_letters.author_id`, `reply_openings.user_id`). 트리·메시지와 같은 규칙. `public_letters.ball_id`도 FK → `balls.id`로 확정. `trees` 표 깨짐과 다이어그램의 UK 표기 수정
 > 근거: [기능 정의서](features.md), [정책 정의서](policies.md) · DBMS: **MySQL 8.0.16 이상** (운영은 배포 인프라 제공, 로컬·테스트는 MySQL 8.4 LTS). 2026-11-19 PostgreSQL에서 전환 (#33)
 
 ## 다이어그램
@@ -36,8 +37,8 @@ erDiagram
     }
     messages {
         bigint id PK
-        bigint tree_id FK,UK
-        char request_id UK "중복 저장 방지 번호(UUID)"
+        bigint tree_id FK "UK(tree_id, request_id) 복합"
+        char request_id "중복 저장 방지 번호(UUID), UK(tree_id, request_id) 복합"
         varchar nickname "1~10자, 마스킹 후"
         varchar content "1~500자, 마스킹 후"
         int character_id FK
@@ -47,16 +48,16 @@ erDiagram
     }
     public_letters {
         bigint id PK "계획"
-        bigint author_id FK,UK "users.id"
+        bigint author_id FK "users.id, CASCADE, UK(author_id, request_id) 복합"
         int dex_no "기본 종 (리전폼·이로치 묶음)"
         varchar content "1~500자, 마스킹 후"
         int ball_id FK
-        char request_id UK "중복 저장 방지 번호(UUID)"
+        char request_id "중복 저장 방지 번호(UUID), UK(author_id, request_id) 복합"
         boolean hidden "신고 5건 자동 또는 운영자"
         datetime created_at "KST"
     }
     reply_openings {
-        bigint user_id PK,FK "계획"
+        bigint user_id PK,FK "계획, users.id CASCADE"
         int dex_no PK
         datetime opened_at "KST"
     }
@@ -86,6 +87,7 @@ erDiagram
 ## 테이블 상세
 
 - **시각은 KST로 저장한다** (2026-12-03 TD-13, 이전: UTC). DB(`default-time-zone='+09:00'`)·JVM·서버를 모두 `Asia/Seoul`로 맞춘다. 설정은 `[infra]` 이슈에서 하며, 그전까지 로컬 MySQL은 UTC다
+- **탈퇴 7일 뒤 실제 삭제는 `users` 행 하나만 지운다** (2026-12-03 결정 #91). 그 사람에게 딸린 행(`trees` → `messages`, `public_letters`, `reply_openings`)은 모두 FK `ON DELETE CASCADE`로 DB가 함께 지운다. 사용자에게 딸린 표를 새로 만들면 같은 방식으로 연결해 삭제 누락을 막는다. 이유: 트리·메시지가 V1부터 이 방식이라 규칙이 하나가 되고, 삭제 작업 코드에 표를 빠뜨려 개인정보가 남는 일을 막는다
 - **삭제 표시 칸(`del_yn`)을 두지 않는다** (TD-11). 지우는 것은 행 삭제이고, 되돌릴 필요가 있는 곳에만 상태 칸을 둔다: `users.withdrawn_at`(탈퇴 7일 안 복구), `public_letters.hidden`(신고 숨김 되돌림)
 
 ### users — 트리 주인 계정
@@ -109,9 +111,9 @@ erDiagram
 | id | `bigint` | PK, AUTO_INCREMENT | 내부용. URL에 노출하지 않음 |
 | public_id | `varchar(10)` | NOT NULL, UNIQUE, **utf8mb4_bin** (대소문자 구분) | 공유 링크 ID (POL-TRE-03, A-03) |
 | owner_id | `bigint` | NOT NULL, UNIQUE, FK → users.id ON DELETE CASCADE | UNIQUE로 1인 1트리 보장 (POL-TRE-01). 탈퇴 7일 뒤 계정을 지울 때 함께 지워진다 |
+| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | |
 
 - 트리 이름 컬럼(`name`)은 V2에서 지웠다. 화면에는 트리 주인 닉네임(`users.nickname`)으로 `{닉네임} 의 트리`를 보여 준다 (#58)
-| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | |
 
 ### messages — 메시지 (장식)
 
@@ -147,10 +149,10 @@ erDiagram
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | `bigint` | PK, AUTO_INCREMENT | |
-| author_id | `bigint` | NOT NULL | `users.id`. 탈퇴 7일 뒤 실제 삭제할 때 함께 삭제한다 (POL-PRV-03). FK·CASCADE로 할지 삭제 작업에서 지울지는 `[db]` 이슈에서 정한다 |
+| author_id | `bigint` | NOT NULL, FK → users.id ON DELETE CASCADE | 작성자. 탈퇴 7일 뒤 계정을 지울 때 함께 지워진다 (POL-PRV-03, 2026-12-03 결정 #91) |
 | dex_no | `integer` | NOT NULL | 받는 포켓몬의 기본 종(도감 번호). 리전폼·이로치는 기본 종 트리에 묶는다 (POL-PUB-01) |
 | content | `varchar(500)` | NOT NULL | 마스킹 후, 일반 텍스트 (POL-PUB-04, 10) |
-| ball_id | `integer` | NOT NULL | `balls.id`. 장식으로 달리는 볼 |
+| ball_id | `integer` | NOT NULL, FK → balls.id | 장식으로 달리는 볼. `messages.ball_id`와 같이 FK로 잇는다. 볼은 지우지 않고 `active`로 숨기므로 FK로 막히는 일이 없다 (2026-12-03 결정 #91) |
 | request_id | `char(36)` | NOT NULL | 중복 저장 방지 번호 (POL-PUB-11) |
 | hidden | `boolean` | NOT NULL, default `false` | 숨김. 신고 5건이면 자동으로, 또는 운영자가 SQL로 바꾼다. 되돌릴 수 있다 (POL-RPT) |
 | created_at | `datetime(6)` | NOT NULL, KST | |
@@ -169,14 +171,14 @@ erDiagram
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
-| user_id | `bigint` | NOT NULL | `users.id` (트리 주인) |
+| user_id | `bigint` | NOT NULL, FK → users.id ON DELETE CASCADE | 트리 주인. 탈퇴 7일 뒤 계정을 지울 때 함께 지워진다 (2026-12-03 결정 #91) |
 | dex_no | `integer` | NOT NULL | 답장을 보낸 포켓몬의 기본 종 |
 | opened_at | `datetime(6)` | NOT NULL, KST | 처음 연 시각 |
 
 - PRIMARY KEY (`user_id`, `dex_no`) — 포켓몬마다 한 번만 적는다
 - 답장 문구와 이로치는 저장하지 않는다. 이로치는 FE가 화면에 보여 줄 때마다 뽑는다 (POL-CMP-11)
 - 트리 옆 포켓몬 = 답장이 왔고(숨기지 않은 공용 편지 1통 이상, 작성자 비탈퇴) **그리고** 이 표에 있는 포켓몬. 편지가 숨겨지면 행은 그대로 두고 계산에서 빠진다
-- 탈퇴 7일 뒤 실제 삭제할 때 함께 지운다
+- 탈퇴 7일 뒤 계정을 지울 때 FK CASCADE로 함께 지워진다 (#91)
 
 ### characters — 캐릭터 팩 (포켓몬)
 
