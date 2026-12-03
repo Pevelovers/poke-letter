@@ -157,9 +157,10 @@ class AuthFlowTests {
 
 	@Test
 	void 익명_메시지_작성_경로는_CSRF와_로그인을_요구하지_않는다() throws Exception {
-		// 아직 컨트롤러가 없으므로 404면 보안 필터는 통과한 것이다 (#16에서 구현)
-		mockMvc.perform(post("/api/v1/trees/aB3dE5fG7h/messages"))
-			.andExpect(status().isNotFound());
+		// 본문 검증(400)까지 갔다면 보안 필터(401·403)는 통과한 것이다
+		mockMvc.perform(post("/api/v1/trees/aB3dE5fG7h/messages").contentType("application/json").content("{}"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
 	}
 
 	@Test
