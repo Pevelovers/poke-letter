@@ -11,13 +11,20 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param revealAt 메시지 일괄 공개 시각 (POL-RVL-01)
  * @param characterPack 활성 캐릭터 팩 (POL-IP-02)
  * @param notice 공지 배너 문구 (F-OPS-03). 비어 있으면 공지 없음
+ * @param lettersCloseAt 개인·포켓몬 트리가 읽기 전용이 되는 시각 (US-09, MR-19). 유나이트 트리는 따로 정한다
  */
 @ConfigurationProperties("pokeletter.app")
-public record AppProperties(OffsetDateTime revealAt, CharacterPack characterPack, String notice) {
+public record AppProperties(OffsetDateTime revealAt, CharacterPack characterPack, String notice,
+		OffsetDateTime lettersCloseAt) {
 
 	/** {@code 현재 시각 ≥ 공개 시각}이면 공개 (POL-RVL-02). 현재 시각은 서버의 {@code Clock}에서 얻는다 (POL-RVL-04). */
 	public boolean isRevealed(Instant now) {
 		return !now.isBefore(revealAt.toInstant());
+	}
+
+	/** {@code 현재 시각 < 읽기 전용 시각}이면 새 편지를 받는다 (US-09). */
+	public boolean isAcceptingLetters(Instant now) {
+		return now.isBefore(lettersCloseAt.toInstant());
 	}
 
 	/** 공지가 없으면 {@code null}. */

@@ -1,0 +1,365 @@
+package com.pokeletter.publicletter;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.pokeletter.TestcontainersConfiguration;
+import com.pokeletter.auth.OAuth2LoginUser;
+import com.pokeletter.ball.Ball;
+import com.pokeletter.ball.BallRepository;
+import com.pokeletter.character.PackCharacter;
+import com.pokeletter.character.PackCharacterRepository;
+import com.pokeletter.user.Provider;
+import com.pokeletter.user.User;
+import com.pokeletter.user.UserRepository;
+import jakarta.persistence.EntityManager;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
+
+/** 포켓몬 공용 트리 목록·보기·편지 열기 (명세 6장, #106). */
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class PokemonTreeApiTests {
+
+	private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+
+	/** 2026-12-20T15:00+09:00, 공개 전 */
+	private static final Instant BEFORE_REVEAL = kst("2026-12-20T15:00:00");
+
+	/** 2026-12-25T00:00+09:00 */
+	private static final Instant REVEAL = kst("2026-12-25T00:00:00");
+
+	@Autowired
+	MockMvc mockMvc;
+
+	@Autowired
+	UserRepository userRepository;
+
+	@Autowired
+	PublicLetterRepository letterRepository;
+
+	@Autowired
+	PackCharacterRepository characterRepository;
+
+	@Autowired
+	BallRepository ballRepository;
+
+	@Autowired
+	EntityManager entityManager;
+
+	@MockitoBean
+	Clock clock;
+
+	private User sky;
+
+	private User dew;
+
+	private Ball ball;
+
+	@BeforeEach
+	void 포켓몬과_볼과_작성자를_만든다() {
+		now(BEFORE_REVEAL);
+		characterRepository.save(new PackCharacter(2500, "pokemon", 25, "base", "피카츄",
+				"https://raw/sprites/pokemon/25.png", (short) 1, "electric", null, 1));
+		characterRepository.save(new PackCharacter(2601, "pokemon", 26, "alola", "라이츄",
+				"https://raw/sprites/pokemon/10100.png", (short) 7, "electric", "psychic", 3));
+		characterRepository.save(new PackCharacter(2600, "pokemon", 26, "base", "라이츄",
+				"https://raw/sprites/pokemon/26.png", (short) 1, "electric", null, 2));
+		characterRepository.save(new PackCharacter(38500, "pokemon", 385, "base", "지라치",
+				"https://raw/sprites/pokemon/385.png", (short) 3, "steel", "psychic", 4));
+		ball = ballRepository.save(new Ball(4, "poke-ball", "몬스터볼", "https://img/items/poke-ball.png", 1));
+		sky = user("sky", "하늘");
+		dew = user("dew", "이슬");
+	}
+
+	// --- 목록
+
+	@Test
+	void 목록은_보이는_편지가_있는_포켓몬을_편지_수_많은_순으로_준다() throws Exception {
+		letter(sky, 25, "피카츄 안녕", kst("2026-12-19T10:00:00"));
+		letter(dew, 25, "피카츄 반가워", kst("2026-12-19T11:00:00"));
+		letter(sky, 385, "지라치 안녕", kst("2026-12-19T12:00:00"));
+		hide(letter(dew, 385, "숨긴 편지", kst("2026-12-19T13:00:00")));
+		User leaving = user("leaving", "떠남");
+		letter(leaving, 26, "탈퇴 유예 중", kst("2026-12-19T14:00:00"));
+		leaving.requestWithdrawal(BEFORE_REVEAL);
+		entityManager.flush();
+
+		mockMvc.perform(get("/api/v1/pokemon-trees"))
+			.andExpect(status().isOk())
+			.andExpect(header().string("Cache-Control", "max-age=60, public"))
+			.andExpect(jsonPath("$.trees", hasSize(2)))
+			.andExpect(jsonPath("$.trees[0].dexNo").value(25))
+			.andExpect(jsonPath("$.trees[0].letterCount").value(2))
+			.andExpect(jsonPath("$.trees[1].dexNo").value(385))
+			.andExpect(jsonPath("$.trees[1].letterCount").value(1));
+	}
+
+	// --- 트리 보기
+
+	@Test
+	void 비로그인은_최근_편지부터_보고_me가_없다() throws Exception {
+		PublicLetter older = letter(sky, 25, "먼저", kst("2026-12-19T10:00:00"));
+		PublicLetter newer = letter(dew, 25, "나중", kst("2026-12-19T21:14:00"));
+
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25))
+			.andExpect(status().isOk())
+			.andExpect(header().string("Cache-Control", "no-store"))
+			.andExpect(jsonPath("$.pokemon.dexNo").value(25))
+			.andExpect(jsonPath("$.pokemon.name").value("피카츄"))
+			.andExpect(jsonPath("$.pokemon.imageUrl").value("https://raw/sprites/pokemon/25.png"))
+			.andExpect(jsonPath("$.pokemon.shinyImageUrl").value("https://raw/sprites/pokemon/shiny/25.png"))
+			.andExpect(jsonPath("$.revealed").value(false))
+			.andExpect(jsonPath("$.acceptingLetters").value(true))
+			.andExpect(jsonPath("$.letterCount").value(2))
+			.andExpect(jsonPath("$.decorations[0].letterId").value(newer.getId()))
+			.andExpect(jsonPath("$.decorations[0].nickname").value("이슬"))
+			.andExpect(jsonPath("$.decorations[0].ball.ballId").value(4))
+			.andExpect(jsonPath("$.decorations[0].ball.name").value("몬스터볼"))
+			.andExpect(jsonPath("$.decorations[0].mine").value(false))
+			.andExpect(jsonPath("$.decorations[0].createdAt").value("2026-12-19T21:14:00+09:00"))
+			.andExpect(jsonPath("$.decorations[0].content").doesNotExist())
+			.andExpect(jsonPath("$.decorations[1].letterId").value(older.getId()))
+			.andExpect(jsonPath("$.me").doesNotExist())
+			.andExpect(jsonPath("$.page.number").value(0))
+			.andExpect(jsonPath("$.page.size").value(10))
+			.andExpect(jsonPath("$.page.totalPages").value(1));
+	}
+
+	@Test
+	void 같은_시각이면_나중에_저장한_편지가_먼저다() throws Exception {
+		Instant same = kst("2026-12-19T10:00:00");
+		PublicLetter first = letter(sky, 25, "1", same);
+		PublicLetter second = letter(dew, 25, "2", same);
+
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25))
+			.andExpect(jsonPath("$.decorations[0].letterId").value(second.getId()))
+			.andExpect(jsonPath("$.decorations[1].letterId").value(first.getId()));
+	}
+
+	@Test
+	void 장식은_10개씩_넘겨_본다() throws Exception {
+		for (int i = 0; i < 12; i++) {
+			letter(i % 2 == 0 ? sky : dew, 25, "편지" + i, kst("2026-12-19T10:00:00").plusSeconds(i));
+		}
+
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25).param("page", "1"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.letterCount").value(12))
+			.andExpect(jsonPath("$.decorations", hasSize(2)))
+			.andExpect(jsonPath("$.page.number").value(1))
+			.andExpect(jsonPath("$.page.totalPages").value(2));
+	}
+
+	@Test
+	void 숨긴_편지와_탈퇴_유예_중인_작성자의_편지는_장식과_편지_수에_없다() throws Exception {
+		hide(letter(sky, 25, "숨김", kst("2026-12-19T10:00:00")));
+		letter(dew, 25, "보임", kst("2026-12-19T11:00:00"));
+		User leaving = user("leaving", "떠남");
+		letter(leaving, 25, "유예 중", kst("2026-12-19T12:00:00"));
+		leaving.requestWithdrawal(BEFORE_REVEAL);
+		entityManager.flush();
+
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25))
+			.andExpect(jsonPath("$.letterCount").value(1))
+			.andExpect(jsonPath("$.decorations", hasSize(1)))
+			.andExpect(jsonPath("$.decorations[0].nickname").value("이슬"));
+	}
+
+	@Test
+	void 트리_대표_포켓몬은_리전폼이_아니라_기본_폼이다() throws Exception {
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 26))
+			.andExpect(jsonPath("$.pokemon.imageUrl").value("https://raw/sprites/pokemon/26.png"));
+	}
+
+	@Test
+	void 편지가_없는_포켓몬도_빈_트리로_200이다() throws Exception {
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 385))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.pokemon.name").value("지라치"))
+			.andExpect(jsonPath("$.letterCount").value(0))
+			.andExpect(jsonPath("$.decorations", hasSize(0)))
+			.andExpect(jsonPath("$.page.totalPages").value(0));
+	}
+
+	@Test
+	void 없는_도감_번호는_404다() throws Exception {
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 9999))
+			.andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.code").value("POKEMON_NOT_FOUND"));
+	}
+
+	@Test
+	void 음수_페이지는_400이다() throws Exception {
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25).param("page", "-1"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+	}
+
+	@Test
+	void 읽기_전용_시각부터는_편지를_받지_않는다고_알린다() throws Exception {
+		now(kst("2027-01-31T00:00:00"));
+
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25))
+			.andExpect(jsonPath("$.revealed").value(true))
+			.andExpect(jsonPath("$.acceptingLetters").value(false));
+	}
+
+	// --- 로그인했을 때 me
+
+	@Test
+	void 로그인하면_내_편지_표시와_오늘_한도를_준다() throws Exception {
+		now(kst("2026-12-20T15:00:00"));
+		// 어제 23:59(KST)는 오늘 수에 넣지 않는다
+		letter(sky, 385, "어제", kst("2026-12-19T23:59:59"));
+		PublicLetter mine = letter(sky, 25, "오늘 피카츄", kst("2026-12-20T00:00:00"));
+		// 숨긴 편지도 보낸 횟수로 센다
+		hide(letter(sky, 26, "오늘 라이츄", kst("2026-12-20T09:00:00")));
+		letter(dew, 25, "이슬 편지", kst("2026-12-20T10:00:00"));
+
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25).with(loginAs(sky)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.decorations[1].letterId").value(mine.getId()))
+			.andExpect(jsonPath("$.decorations[1].mine").value(true))
+			.andExpect(jsonPath("$.decorations[0].mine").value(false))
+			.andExpect(jsonPath("$.me.dailyLimit").value(3))
+			.andExpect(jsonPath("$.me.sentToday").value(2))
+			.andExpect(jsonPath("$.me.sentToThisPokemonToday").value(true))
+			.andExpect(jsonPath("$.me.replyReserved").value(true))
+			.andExpect(jsonPath("$.me.nicknameRequired").value(false));
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 385).with(loginAs(sky)))
+			.andExpect(jsonPath("$.me.sentToThisPokemonToday").value(false))
+			.andExpect(jsonPath("$.me.replyReserved").value(true));
+		// 라이츄에게 보낸 편지는 숨겨져 답장이 예약되지 않는다
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 26).with(loginAs(sky)))
+			.andExpect(jsonPath("$.me.sentToThisPokemonToday").value(true))
+			.andExpect(jsonPath("$.me.replyReserved").value(false));
+	}
+
+	@Test
+	void 닉네임이_없는_계정은_닉네임이_필요하다고_알린다() throws Exception {
+		User fresh = userRepository.saveAndFlush(new User(Provider.GOOGLE, "fresh"));
+
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25).with(loginAs(fresh)))
+			.andExpect(jsonPath("$.me.sentToday").value(0))
+			.andExpect(jsonPath("$.me.sentToThisPokemonToday").value(false))
+			.andExpect(jsonPath("$.me.replyReserved").value(false))
+			.andExpect(jsonPath("$.me.nicknameRequired").value(true));
+	}
+
+	// --- 편지 열기
+
+	@Test
+	void 공개_전에는_편지를_열_수_없다() throws Exception {
+		PublicLetter letter = letter(sky, 25, "비밀", kst("2026-12-19T10:00:00"));
+
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}/letters/{letterId}", 25, letter.getId()))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("NOT_REVEALED"));
+	}
+
+	@Test
+	void 공개_후에는_누구나_편지를_연다() throws Exception {
+		PublicLetter letter = letter(sky, 25, "피카츄 메리 크리스마스!", kst("2026-12-19T21:14:00"));
+		now(REVEAL);
+
+		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}/letters/{letterId}", 25, letter.getId()))
+			.andExpect(status().isOk())
+			.andExpect(header().string("Cache-Control", "no-store"))
+			.andExpect(jsonPath("$.letterId").value(letter.getId()))
+			.andExpect(jsonPath("$.nickname").value("하늘"))
+			.andExpect(jsonPath("$.content").value("피카츄 메리 크리스마스!"))
+			.andExpect(jsonPath("$.ball.ballId").value(4))
+			.andExpect(jsonPath("$.mine").value(false))
+			.andExpect(jsonPath("$.createdAt").value(containsString("+09:00")));
+		mockMvc
+			.perform(get("/api/v1/pokemon-trees/{dexNo}/letters/{letterId}", 25, letter.getId()).with(loginAs(sky)))
+			.andExpect(jsonPath("$.mine").value(true));
+	}
+
+	@Test
+	void 숨긴_편지_탈퇴_유예_중인_작성자의_편지_다른_트리의_편지_없는_편지는_404다() throws Exception {
+		PublicLetter hidden = hide(letter(sky, 25, "숨김", kst("2026-12-19T10:00:00")));
+		User leaving = user("leaving", "떠남");
+		PublicLetter leavingLetter = letter(leaving, 25, "유예 중", kst("2026-12-19T11:00:00"));
+		leaving.requestWithdrawal(BEFORE_REVEAL);
+		PublicLetter other = letter(dew, 385, "지라치에게", kst("2026-12-19T12:00:00"));
+		entityManager.flush();
+		now(REVEAL);
+
+		for (long letterId : new long[] { hidden.getId(), leavingLetter.getId(), other.getId(), 999_999L }) {
+			mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}/letters/{letterId}", 25, letterId))
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.code").value("LETTER_NOT_FOUND"));
+		}
+	}
+
+	private User user(String providerUserId, String nickname) {
+		User user = new User(Provider.KAKAO, providerUserId);
+		user.assignNickname(nickname);
+		return userRepository.save(user);
+	}
+
+	/**
+	 * 저장 시각은 DB가 정하므로 저장한 뒤 원하는 시각으로 바꾼다. DB 칸은 KST 벽시계 시각이라 문자열로 넣는다.
+	 * 날짜 타입으로 넣으면 JVM 시간대 기준으로 바뀌어 UTC인 CI에서 9시간 어긋난다.
+	 */
+	private PublicLetter letter(User author, int dexNo, String content, Instant createdAt) {
+		PublicLetter letter = letterRepository
+			.saveAndFlush(new PublicLetter(author, dexNo, content, ball, UUID.randomUUID().toString()));
+		entityManager.createNativeQuery("UPDATE public_letters SET created_at = CAST(:createdAt AS DATETIME(6)) WHERE id = :id")
+			.setParameter("createdAt", LocalDateTime.ofInstant(createdAt, KST).toString())
+			.setParameter("id", letter.getId())
+			.executeUpdate();
+		entityManager.refresh(letter);
+		return letter;
+	}
+
+	private PublicLetter hide(PublicLetter letter) {
+		entityManager.createNativeQuery("UPDATE public_letters SET hidden = TRUE WHERE id = :id")
+			.setParameter("id", letter.getId())
+			.executeUpdate();
+		entityManager.refresh(letter);
+		return letter;
+	}
+
+	private void now(Instant instant) {
+		given(clock.instant()).willReturn(instant);
+		given(clock.getZone()).willReturn(KST);
+	}
+
+	private static Instant kst(String localDateTime) {
+		return LocalDateTime.parse(localDateTime).atZone(KST).toInstant();
+	}
+
+	private static RequestPostProcessor loginAs(User user) {
+		OAuth2LoginUser principal = new OAuth2LoginUser(user.getId(), user.getProvider());
+		Authentication token = new OAuth2AuthenticationToken(principal, principal.getAuthorities(),
+				user.getProvider().name().toLowerCase());
+		return authentication(token);
+	}
+
+}
