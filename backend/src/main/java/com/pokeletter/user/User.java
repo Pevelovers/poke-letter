@@ -40,6 +40,10 @@ public class User {
 	@Column(length = 10)
 	private String nickname;
 
+	/** 탈퇴 신청 시각. {@code null}이면 정상이고, 값이 있으면 7일 유예 중이다 (POL-PRV-03, TD-10). */
+	@Column(name = "withdrawn_at")
+	private Instant withdrawnAt;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
