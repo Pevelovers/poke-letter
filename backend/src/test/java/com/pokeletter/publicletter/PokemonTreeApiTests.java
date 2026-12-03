@@ -19,7 +19,6 @@ import com.pokeletter.user.Provider;
 import com.pokeletter.user.User;
 import com.pokeletter.user.UserRepository;
 import jakarta.persistence.EntityManager;
-import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -324,12 +323,15 @@ class PokemonTreeApiTests {
 		return userRepository.save(user);
 	}
 
-	/** 저장 시각은 DB가 정하므로 저장한 뒤 원하는 시각으로 바꾼다. */
+	/**
+	 * 저장 시각은 DB가 정하므로 저장한 뒤 원하는 시각으로 바꾼다. DB 칸은 KST 벽시계 시각이라 문자열로 넣는다.
+	 * 날짜 타입으로 넣으면 JVM 시간대 기준으로 바뀌어 UTC인 CI에서 9시간 어긋난다.
+	 */
 	private PublicLetter letter(User author, int dexNo, String content, Instant createdAt) {
 		PublicLetter letter = letterRepository
 			.saveAndFlush(new PublicLetter(author, dexNo, content, ball, UUID.randomUUID().toString()));
-		entityManager.createNativeQuery("UPDATE public_letters SET created_at = :createdAt WHERE id = :id")
-			.setParameter("createdAt", Timestamp.valueOf(LocalDateTime.ofInstant(createdAt, KST)))
+		entityManager.createNativeQuery("UPDATE public_letters SET created_at = CAST(:createdAt AS DATETIME(6)) WHERE id = :id")
+			.setParameter("createdAt", LocalDateTime.ofInstant(createdAt, KST).toString())
 			.setParameter("id", letter.getId())
 			.executeUpdate();
 		entityManager.refresh(letter);
