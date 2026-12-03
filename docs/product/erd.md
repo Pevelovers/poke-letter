@@ -7,7 +7,7 @@
 > 2026-12-02 개정 (#81): `messages.request_id`(중복 저장 방지 번호)와 UNIQUE (`tree_id`, `request_id`) 추가 계획. 계획 마이그레이션 V3에 함께 묶음
 > 2026-12-03 개정 (#89, 테이블 검토 [TD-*](../planning/mvp-reset/decisions-2026-12-03.md)): **계획** `public_letters`(공용 편지), `reply_openings`(답장을 연 기록), `users.withdrawn_at`(탈퇴 7일 유예) 추가. 함께 지낼 포켓몬을 없애 `tree_companions` 계획 삭제. 공용 트리·답장·랜딩 순위는 표 없이 계산. `del_yn`은 두지 않음. 시각은 KST로 저장. 마이그레이션은 별도 `[db]` 이슈에서 한다
 > 2026-12-03 개정 (#91): 탈퇴 7일 뒤 실제 삭제는 **계정 행만 지우고 나머지는 FK `ON DELETE CASCADE`로 함께 지운다**로 확정(`public_letters.author_id`, `reply_openings.user_id`). 트리·메시지와 같은 규칙. `public_letters.ball_id`도 FK → `balls.id`로 확정. `trees` 표 깨짐과 다이어그램의 UK 표기 수정
-> 2026-12-03 개정 (#93): 유나이트 편지는 볼 대신 주력 포켓몬 얼굴 우표로 트리에 보여 `unite_letters.ball_id`를 두지 않음. 유나이트 이미지는 포켓몬마다 전신·우표 2장이고 `unite_characters.slug`(영어 이름)로 주소를 만든다. **계획** 신고 표 `public_letter_reports`·`unite_letter_reports`, 유나이트 편지 `unite_letters`, 유나이트 포켓몬 목록 `unite_characters`, 편지의 운영자 확인 칸 `reviewed_at` 추가. 근거: [TD-17~21](../planning/mvp-reset/decisions-2026-12-03.md)
+> 2026-12-03 개정 (#93): 유나이트 편지는 볼 대신 주력 포켓몬 얼굴 우표로 트리에 보여 `unite_letters.ball_id`를 두지 않음. 유나이트 이미지는 포켓몬마다 전신·우표 2장이고 `unite_characters.slug`(영어 이름)로 주소를 만든다. **계획** 신고 표 `public_letter_reports`·`unite_letter_reports`, 유나이트 편지 `unite_letters`, 유나이트 포켓몬 목록 `unite_characters`, 편지의 운영자 확인 칸 `reviewed_at` 추가. 근거: [TD-17~22](../planning/mvp-reset/decisions-2026-12-03.md)
 > 근거: [기능 정의서](features.md), [정책 정의서](policies.md) · DBMS: **MySQL 8.0.16 이상** (운영은 배포 인프라 제공, 로컬·테스트는 MySQL 8.4 LTS). 2026-11-19 PostgreSQL에서 전환 (#33)
 
 ## 다이어그램
