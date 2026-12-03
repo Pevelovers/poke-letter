@@ -7,12 +7,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pokeletter.TestcontainersConfiguration;
 import com.pokeletter.global.error.ApiException;
 import com.pokeletter.global.error.ErrorCode;
+import com.pokeletter.global.ratelimit.TooManyRequestsException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
@@ -58,6 +60,14 @@ class GlobalExceptionHandlerTests {
 			.andExpect(status().isUnprocessableContent())
 			.andExpect(jsonPath("$.code").value("INAPPROPRIATE_CONTENT"))
 			.andExpect(jsonPath("$.fields.content").value("부적절한 표현이 있어요."));
+	}
+
+	@Test
+	void 횟수_제한_예외는_429와_Retry_After_헤더로_답한다() throws Exception {
+		mockMvc.perform(get("/test/errors/too-many"))
+			.andExpect(status().isTooManyRequests())
+			.andExpect(header().string("Retry-After", "42"))
+			.andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"));
 	}
 
 	@Test
@@ -124,6 +134,11 @@ class GlobalExceptionHandlerTests {
 		@GetMapping("/api-fields")
 		void apiFields() {
 			throw new ApiException(ErrorCode.INAPPROPRIATE_CONTENT, Map.of("content", "부적절한 표현이 있어요."));
+		}
+
+		@GetMapping("/too-many")
+		void tooMany() {
+			throw new TooManyRequestsException(42);
 		}
 
 		@PostMapping("/body")
