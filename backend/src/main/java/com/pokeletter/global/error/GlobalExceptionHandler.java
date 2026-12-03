@@ -2,6 +2,7 @@ package com.pokeletter.global.error;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.pokeletter.global.ratelimit.TooManyRequestsException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
@@ -39,8 +40,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(ApiException.class)
 	ResponseEntity<ErrorResponse> handleApiException(ApiException exception) {
 		ErrorCode code = exception.errorCode();
-		return ResponseEntity.status(code.status())
-			.body(new ErrorResponse(code.name(), code.message(), exception.fields()));
+		ResponseEntity.BodyBuilder response = ResponseEntity.status(code.status());
+		if (exception instanceof TooManyRequestsException tooMany) {
+			response.header(HttpHeaders.RETRY_AFTER, String.valueOf(tooMany.retryAfterSeconds()));
+		}
+		return response.body(new ErrorResponse(code.name(), code.message(), exception.fields()));
 	}
 
 	@ExceptionHandler({ AccessDeniedException.class, AuthenticationException.class })

@@ -62,8 +62,10 @@ spring:
 
 server:
   port: 8080
-  # 리버스 프록시 뒤에서 https 콜백 주소를 만들기 위해 X-Forwarded-* 헤더를 쓴다
-  forward-headers-strategy: framework
+  # 리버스 프록시(Caddy) 뒤에서 https 콜백 주소와 사용자 IP(Rate Limit, POL-ABU-01)를 얻기 위해 X-Forwarded-* 헤더를 쓴다.
+  # native = Tomcat RemoteIpValve: 요청이 내부 주소(10/8, 172.16/12, 192.168/16, 127/8 등)에서 왔을 때만 헤더를 믿는다.
+  # 운영에서는 Caddy만 app에 접속할 수 있고, Caddy는 사용자가 보낸 X-Forwarded-For를 지우고 실제 IP로 다시 쓴다
+  forward-headers-strategy: native
   servlet:
     session:
       # 로그인 유지 30일 (POL-ACC-03). 세션은 서버 메모리에 있어 재배포하면 풀린다
