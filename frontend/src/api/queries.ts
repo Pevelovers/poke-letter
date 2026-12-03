@@ -40,8 +40,8 @@ export const treeQuery = (treeId: string, page: number) =>
     queryFn: () => apiRequest<TreeResponse>(`/trees/${treeId}`, { query: { page } }),
   })
 
-export const createTree = (name: string) =>
-  apiRequest<CreateTreeResponse>('/trees', { method: 'POST', body: { name } })
+export const createTree = (nickname: string) =>
+  apiRequest<CreateTreeResponse>('/trees', { method: 'POST', body: { nickname } })
 
 export const logout = () => apiRequest<void>('/auth/logout', { method: 'POST' })
 

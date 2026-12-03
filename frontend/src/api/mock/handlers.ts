@@ -61,8 +61,13 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const tree = findOwnedTree({ ...state, provider })
       return {
         provider,
+        nickname: tree?.ownerNickname ?? null,
         tree: tree
-          ? { treeId: tree.treeId, name: tree.name, messageCount: tree.messages.length }
+          ? {
+              treeId: tree.treeId,
+              ownerNickname: tree.ownerNickname,
+              messageCount: tree.messages.length,
+            }
           : null,
       }
     },
@@ -81,15 +86,19 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     (state, _params, body): CreateTreeResponse => {
       const provider = state.provider ?? 'kakao'
       const existing = findOwnedTree({ ...state, provider })
-      const name = (body as CreateTreeRequest).name.trim()
+      const nickname = (body as CreateTreeRequest).nickname.trim()
       const tree = existing ?? {
         treeId: randomTreeId(),
-        name,
+        ownerNickname: nickname,
         ownerProvider: provider,
         messages: [],
       }
       saveMockState({ ...state, provider, trees: { ...state.trees, [tree.treeId]: tree } })
-      return { treeId: tree.treeId, name: tree.name, shareUrl: shareUrl(tree.treeId) }
+      return {
+        treeId: tree.treeId,
+        ownerNickname: tree.ownerNickname,
+        shareUrl: shareUrl(tree.treeId),
+      }
     },
   ],
   [
@@ -98,7 +107,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     (state, [treeId], _body, query): TreeResponse => {
       const tree = state.trees[treeId] ?? {
         treeId,
-        name: '친구의 트리',
+        ownerNickname: '친구',
         ownerProvider: null,
         messages: [],
       }
@@ -107,7 +116,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const revealed = isMockRevealed(REVEAL_AT)
       return {
         treeId: tree.treeId,
-        name: tree.name,
+        ownerNickname: tree.ownerNickname,
         isOwner: tree.ownerProvider !== null && tree.ownerProvider === state.provider,
         revealed,
         messageCount: tree.messages.length,
@@ -123,6 +132,8 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
             character: revealed ? characterView(message) : null,
             createdAt: message.createdAt,
           })),
+        // 목은 함께 지낼 포켓몬 배치를 아직 저장하지 않는다
+        companions: [],
         page: { number: page, size: PAGE_SIZE, totalPages },
       }
     },
@@ -139,7 +150,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const request = body as CreateMessageRequest
       const tree = state.trees[treeId] ?? {
         treeId,
-        name: '친구의 트리',
+        ownerNickname: '친구',
         ownerProvider: null,
         messages: [],
       }

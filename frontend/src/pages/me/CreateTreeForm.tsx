@@ -7,21 +7,22 @@ import { ActionButton } from '@/components/common/ActionButton'
 import { TextField } from '@/components/common/TextField'
 import { strings } from '@/config/strings'
 
-const NAME_MAX = 20
+/** 트리 주인 닉네임 최대 길이 (POL-TRE-02) */
+const NICKNAME_MAX = 10
 
-/** 트리 이름을 받아 트리를 만든다 (F-TRE-01, US-01) */
+/** 트리 주인 닉네임을 받아 트리를 만든다 (F-TRE-01, US-01, POL-TRE-02) */
 export function CreateTreeForm() {
   const queryClient = useQueryClient()
-  const [name, setName] = useState('')
+  const [nickname, setNickname] = useState('')
   const [error, setError] = useState<string>()
 
   const mutation = useMutation({
     mutationFn: createTree,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.me }),
     onError: (cause) => {
-      // 거절돼도 입력한 이름은 지우지 않아 바로 고칠 수 있게 한다 (US-01 E1)
-      if (cause instanceof ApiError && cause.code === 'INAPPROPRIATE_NAME') {
-        setError(strings.me.inappropriateName)
+      // 거절돼도 입력한 닉네임은 지우지 않아 바로 고칠 수 있게 한다 (US-01 E1)
+      if (cause instanceof ApiError && cause.code === 'INAPPROPRIATE_NICKNAME') {
+        setError(strings.me.inappropriateNickname)
       } else if (cause instanceof ApiError && cause.code === 'TREE_ALREADY_EXISTS') {
         void queryClient.invalidateQueries({ queryKey: queryKeys.me })
       } else {
@@ -32,12 +33,12 @@ export function CreateTreeForm() {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (name.trim() === '') {
-      setError(strings.me.nameRequired)
+    if (nickname.trim() === '') {
+      setError(strings.me.nicknameRequired)
       return
     }
     setError(undefined)
-    mutation.mutate(name.trim())
+    mutation.mutate(nickname.trim())
   }
 
   return (
@@ -45,15 +46,16 @@ export function CreateTreeForm() {
       <TextField
         label={strings.me.createTitle}
         placeholder={strings.me.createPlaceholder}
-        value={name}
+        value={nickname}
         onValueChange={(value) => {
-          setName(value)
+          setNickname(value)
           setError(undefined)
         }}
-        maxLength={NAME_MAX}
+        maxLength={NICKNAME_MAX}
         error={error}
         autoComplete="off"
       />
+      <p className="text-sm text-muted-foreground">{strings.me.createHint}</p>
       <ActionButton type="submit" pending={mutation.isPending} pendingLabel={strings.me.creating}>
         {strings.me.createSubmit}
       </ActionButton>
