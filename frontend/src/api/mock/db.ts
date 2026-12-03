@@ -15,7 +15,7 @@ export interface MockMessage {
 
 export interface MockTree {
   treeId: string
-  name: string
+  ownerNickname: string
   ownerProvider: LoginProvider | null
   messages: MockMessage[]
 }
@@ -27,13 +27,13 @@ export interface MockState {
 }
 
 // 저장 형식이 바뀌면 이름을 바꿔 예전 목 데이터를 버린다
-const STORAGE_KEY = 'pokeletter:mock-db-v2'
+const STORAGE_KEY = 'pokeletter:mock-db-v3'
 
 function demoTree(): MockTree {
   const start = Date.parse('2026-12-01T09:00:00+09:00')
   return {
     treeId: DEMO_TREE_ID,
-    name: '지우의 트리',
+    ownerNickname: '지우',
     ownerProvider: null,
     messages: mockNicknames.map((nickname, index) => ({
       messageId: index + 1,

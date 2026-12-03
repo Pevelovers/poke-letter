@@ -93,7 +93,11 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
       headerLeft={<BackHeader title={strings.write.title} onBack={onBack} />}
       className="gap-5"
     >
-      {tree && <p className="text-sm text-muted-foreground">{strings.write.to(tree.name)}</p>}
+      {tree && (
+        <p className="text-sm text-muted-foreground">
+          {strings.write.to(strings.common.treeTitle(tree.ownerNickname))}
+        </p>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <TextField
           label={strings.write.nickname}
