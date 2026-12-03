@@ -126,15 +126,16 @@ class AuthFlowTests {
 	}
 
 	@Test
-	void 탈퇴하면_계정과_트리가_지워진다() throws Exception {
+	void 탈퇴하면_바로_지우지_않고_신청_시각을_적는다() throws Exception {
 		User user = userRepository.saveAndFlush(new User(Provider.KAKAO, "1234"));
 		treeRepository.saveAndFlush(new Tree("aB3dE5fG7h", user));
 
 		mockMvc.perform(delete("/api/v1/me").with(loginAs(user)).with(csrf()))
 			.andExpect(status().isNoContent());
 
-		assertThat(userRepository.findById(user.getId())).isEmpty();
-		assertThat(treeRepository.findByPublicId("aB3dE5fG7h")).isEmpty();
+		// 7일 유예 (POL-PRV-03, TD-10). 실제 삭제는 WithdrawalTests에서 본다
+		assertThat(userRepository.findById(user.getId())).get().extracting(User::getWithdrawnAt).isNotNull();
+		assertThat(treeRepository.findByPublicId("aB3dE5fG7h")).isPresent();
 	}
 
 	@Test

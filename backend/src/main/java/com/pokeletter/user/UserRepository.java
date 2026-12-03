@@ -1,5 +1,6 @@
 package com.pokeletter.user;
 
+import java.time.Instant;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -19,5 +20,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
 	@Query("delete from User u where u.id = :id")
 	int deleteWithCascade(@Param("id") Long id);
+
+	/**
+	 * 탈퇴 신청 시각이 {@code cutoff} 이전인 계정을 모두 지운다. 트리, 메시지, 공용 편지, 답장 기록, 신고는 DB의
+	 * ON DELETE CASCADE가 지운다 (#91).
+	 */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("delete from User u where u.withdrawnAt <= :cutoff")
+	int deleteWithdrawnBefore(@Param("cutoff") Instant cutoff);
 
 }

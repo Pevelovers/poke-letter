@@ -6,8 +6,10 @@ package com.pokeletter.user;
  * @param provider 로그인 제공자 ({@code google}, {@code kakao}, {@code naver})
  * @param nickname 트리 주인 닉네임. 트리를 만들 때 정하므로 아직 없으면 {@code null}
  * @param tree 내 트리. 없으면 {@code null}
+ * @param withdrawalCancelled 이번 로그인에서 탈퇴 신청을 취소했으면 {@code true}. 로그인 뒤 처음 한 번만 {@code true}이고
+ * FE는 "탈퇴 신청이 취소되었어요"를 보여 준다 (TD-10)
  */
-public record MeResponse(String provider, String nickname, TreeSummary tree) {
+public record MeResponse(String provider, String nickname, TreeSummary tree, boolean withdrawalCancelled) {
 
 	/**
 	 * @param treeId 공유 ID ({@code trees.public_id})
