@@ -1,5 +1,7 @@
 package com.pokeletter.message;
 
+import java.util.List;
+
 /** 메시지 API의 요청·응답 ({@code docs/api/api-spec.md} 4장). */
 public final class MessageDtos {
 
@@ -28,6 +30,23 @@ public final class MessageDtos {
 	 */
 	public record CreateMessageResponse(long messageId, String nickname, BallView ball, boolean shiny,
 			CharacterView character) {
+	}
+
+	/**
+	 * 트리 주인이 여는 메시지 하나. 공개 후에만 준다 (POL-RVL-01, 03).
+	 *
+	 * @param character 이로치면 {@code imageUrl}이 이로치 이미지다
+	 * @param createdAt 보낸 시각, ISO-8601 KST ({@code +09:00})
+	 */
+	public record MessageView(long messageId, String nickname, String content, boolean shiny,
+			CharacterView character, BallView ball, String createdAt) {
+	}
+
+	/** {@code GET /api/v1/trees/{treeId}/messages} 응답. 오래된 순 (POL-TRE-04). */
+	public record MessagePage(List<MessageView> messages, PageInfo page) {
+	}
+
+	public record PageInfo(int number, int size, int totalPages) {
 	}
 
 	public record BallView(int ballId, String name, String imageUrl) {
