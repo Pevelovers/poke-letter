@@ -141,8 +141,12 @@ class MessageBoxApiTests {
 	}
 
 	@Test
-	void 페이지_크기는_1에서_100이다() throws Exception {
-		for (String size : List.of("0", "101")) {
+	void 페이지_크기는_1에서_50이다() throws Exception {
+		mockMvc
+			.perform(get("/api/v1/trees/{treeId}/messages", tree.getPublicId()).param("size", "50")
+				.with(loginAs(owner)))
+			.andExpect(status().isOk());
+		for (String size : List.of("0", "51")) {
 			mockMvc
 				.perform(get("/api/v1/trees/{treeId}/messages", tree.getPublicId()).param("size", size)
 					.with(loginAs(owner)))

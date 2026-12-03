@@ -69,7 +69,7 @@ class MessageController {
 	@Operation(summary = "메시지 열어 보기",
 			description = "트리 주인만 공개 후에 본다 (POL-RVL-01, 03). 오래된 순 (POL-TRE-04). 로그인 필요")
 	@ApiResponse(responseCode = "200", description = "성공")
-	@ApiResponse(responseCode = "400", description = "page가 음수이거나 size가 1~100 밖 (INVALID_INPUT)")
+	@ApiResponse(responseCode = "400", description = "page가 음수이거나 size가 1~50 밖 (INVALID_INPUT)")
 	@ApiResponse(responseCode = "401", description = "로그인 필요 (UNAUTHORIZED)")
 	@ApiResponse(responseCode = "403", description = "트리 주인 아님 (FORBIDDEN) 또는 공개 전 (NOT_REVEALED)")
 	@ApiResponse(responseCode = "404", description = "트리 없음 (TREE_NOT_FOUND)")
@@ -78,8 +78,8 @@ class MessageController {
 			@Parameter(description = "공유 ID (영숫자 10자)") @PathVariable String treeId,
 			@Parameter(description = "페이지, 0부터") @RequestParam(defaultValue = "0") @Min(value = 0,
 					message = "0 이상이어야 해요.") int page,
-			@Parameter(description = "페이지 크기, 기본 20") @RequestParam(defaultValue = "20") @Min(value = 1,
-					message = "1~100이어야 해요.") @Max(value = 100, message = "1~100이어야 해요.") int size) {
+			@Parameter(description = "페이지 크기, 기본 20, 최대 50") @RequestParam(defaultValue = "20") @Min(value = 1,
+					message = "1~50이어야 해요.") @Max(value = 50, message = "1~50이어야 해요.") int size) {
 		return ResponseEntity.ok()
 			.cacheControl(CacheControl.noStore())
 			.body(messageBoxService.list(treeId, principal.userId(), page, size));
