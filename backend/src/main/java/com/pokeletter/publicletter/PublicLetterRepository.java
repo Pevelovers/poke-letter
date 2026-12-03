@@ -5,7 +5,9 @@ import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 /**
@@ -42,6 +44,11 @@ public interface PublicLetterRepository extends JpaRepository<PublicLetter, Long
 	/** 같은 작성자의 같은 요청 번호로 저장된 편지 (POL-PUB-11). 볼을 함께 읽는다. */
 	@Query("select l from PublicLetter l join fetch l.ball where l.author.id = :authorId and l.requestId = :requestId")
 	Optional<PublicLetter> findByAuthorIdAndRequestId(Long authorId, String requestId);
+
+	/** 신고를 저장하고 세는 동안 같은 편지의 다른 신고를 기다리게 한다. 편지 행만 잠근다. */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select l from PublicLetter l where l.id = :id")
+	Optional<PublicLetter> findByIdForUpdate(Long id);
 
 	/** 하루 한도용. 숨긴 편지도 센다 (한도는 보낸 횟수다). */
 	long countByAuthorIdAndCreatedAtGreaterThanEqual(Long authorId, Instant since);
