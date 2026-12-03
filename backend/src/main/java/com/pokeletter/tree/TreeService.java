@@ -3,9 +3,11 @@ package com.pokeletter.tree;
 import com.pokeletter.appconfig.AppProperties;
 import com.pokeletter.character.PackCharacter;
 import com.pokeletter.character.ShinySprite;
+import com.pokeletter.filter.ImpersonationFilter;
 import com.pokeletter.filter.ProfanityFilter;
 import com.pokeletter.global.error.ApiException;
 import com.pokeletter.global.error.ErrorCode;
+import com.pokeletter.global.input.InputText;
 import com.pokeletter.message.Message;
 import com.pokeletter.message.MessageRepository;
 import com.pokeletter.tree.TreeDtos.Decoration;
@@ -20,7 +22,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -57,6 +58,8 @@ class TreeService {
 
 	private final ProfanityFilter profanityFilter;
 
+	private final ImpersonationFilter impersonationFilter;
+
 	private final AppProperties appProperties;
 
 	private final Clock clock;
@@ -64,13 +67,15 @@ class TreeService {
 	private final TransactionTemplate transactionTemplate;
 
 	TreeService(TreeRepository treeRepository, UserRepository userRepository, MessageRepository messageRepository,
-			TreeIdGenerator idGenerator, ProfanityFilter profanityFilter, AppProperties appProperties, Clock clock,
+			TreeIdGenerator idGenerator, ProfanityFilter profanityFilter, ImpersonationFilter impersonationFilter,
+			AppProperties appProperties, Clock clock,
 			TransactionTemplate transactionTemplate) {
 		this.treeRepository = treeRepository;
 		this.userRepository = userRepository;
 		this.messageRepository = messageRepository;
 		this.idGenerator = idGenerator;
 		this.profanityFilter = profanityFilter;
+		this.impersonationFilter = impersonationFilter;
 		this.appProperties = appProperties;
 		this.clock = clock;
 		this.transactionTemplate = transactionTemplate;
@@ -112,15 +117,13 @@ class TreeService {
 		return treeRepository.saveAndFlush(new Tree(publicId, user));
 	}
 
-	/** 앞뒤 공백을 지운 뒤 1~10자, 욕설·음담패설은 마스킹하지 않고 거절한다 (POL-TRE-02, POL-FLT-06). */
+	/**
+	 * 앞뒤 공백을 지운 뒤 1~10자(코드 포인트). 욕설·음담패설과 운영자 사칭 단어는 마스킹하지 않고 거절한다 (POL-TRE-02,
+	 * POL-FLT-06, TD-15).
+	 */
 	private String validateNickname(String rawNickname) {
-		String nickname = rawNickname == null ? "" : rawNickname.strip();
-		int length = nickname.codePointCount(0, nickname.length());
-		if (length < 1 || length > MAX_NICKNAME_LENGTH) {
-			throw new ApiException(ErrorCode.INVALID_INPUT,
-					Map.of("nickname", "1~" + MAX_NICKNAME_LENGTH + "자로 입력해 주세요."));
-		}
-		if (profanityFilter.contains(nickname)) {
+		String nickname = InputText.require("nickname", rawNickname, 1, MAX_NICKNAME_LENGTH);
+		if (profanityFilter.contains(nickname) || impersonationFilter.contains(nickname)) {
 			// 어떤 단어가 걸렸는지는 응답에 넣지 않는다
 			throw new ApiException(ErrorCode.INAPPROPRIATE_NICKNAME);
 		}
