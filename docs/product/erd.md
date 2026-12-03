@@ -1,10 +1,11 @@
 # ERD
 
-> 버전 1.2 · 2026-11-20 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.3 · 2026-12-03 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%)
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). `characters.shiny_image_url` 계획을 없애고 마이그레이션 번호를 실제 파일에 맞춤
 > 2026-12-02 개정 (#81): `messages.request_id`(중복 저장 방지 번호)와 UNIQUE (`tree_id`, `request_id`) 추가 계획. 계획 마이그레이션 V3에 함께 묶음
+> 2026-12-03 개정 (#89, 테이블 검토 [TD-*](../planning/mvp-reset/decisions-2026-12-03.md)): **계획** `public_letters`(공용 편지), `reply_openings`(답장을 연 기록), `users.withdrawn_at`(탈퇴 7일 유예) 추가. 함께 지낼 포켓몬을 없애 `tree_companions` 계획 삭제. 공용 트리·답장·랜딩 순위는 표 없이 계산. `del_yn`은 두지 않음. 시각은 KST로 저장. 마이그레이션은 별도 `[db]` 이슈에서 한다
 > 근거: [기능 정의서](features.md), [정책 정의서](policies.md) · DBMS: **MySQL 8.0.16 이상** (운영은 배포 인프라 제공, 로컬·테스트는 MySQL 8.4 LTS). 2026-11-19 PostgreSQL에서 전환 (#33)
 
 ## 다이어그램
@@ -15,21 +16,23 @@ erDiagram
     trees ||--o{ messages : "receives"
     characters ||--o{ messages : "gifted as"
     balls ||--o{ messages : "decorated with"
-    trees ||--o{ tree_companions : "lives with (최대 6)"
-    characters ||--o{ tree_companions : "placed as"
+    users ||--o{ public_letters : "writes (계획)"
+    balls ||--o{ public_letters : "decorated with (계획)"
+    users ||--o{ reply_openings : "opened reply (계획)"
 
     users {
         bigint id PK
         varchar provider "KAKAO | GOOGLE | NAVER"
         varchar provider_user_id
-        varchar nickname "1~10자, 트리 만들 때 정함, 변경 불가"
-        datetime created_at "UTC"
+        varchar nickname "1~10자, 트리 만들 때 정함, 변경 불가, 중복 허용"
+        datetime withdrawn_at "계획: 탈퇴 신청 시각, NULL이면 정상"
+        datetime created_at "KST"
     }
     trees {
         bigint id PK
         varchar public_id UK "공유 URL용 10자"
         bigint owner_id FK,UK
-        datetime created_at "UTC"
+        datetime created_at "KST"
     }
     messages {
         bigint id PK
@@ -40,15 +43,22 @@ erDiagram
         int character_id FK
         boolean shiny "이로치 당첨"
         int ball_id FK
-        datetime created_at "UTC"
+        datetime created_at "KST"
     }
-    tree_companions {
-        bigint id PK
-        bigint tree_id FK
-        smallint slot "1~6"
-        int character_id FK
-        boolean shiny "이로치 당첨"
-        datetime created_at "UTC"
+    public_letters {
+        bigint id PK "계획"
+        bigint author_id FK,UK "users.id"
+        int dex_no "기본 종 (리전폼·이로치 묶음)"
+        varchar content "1~500자, 마스킹 후"
+        int ball_id FK
+        char request_id UK "중복 저장 방지 번호(UUID)"
+        boolean hidden "신고 5건 자동 또는 운영자"
+        datetime created_at "KST"
+    }
+    reply_openings {
+        bigint user_id PK,FK "계획"
+        int dex_no PK
+        datetime opened_at "KST"
     }
     characters {
         int id PK
@@ -75,6 +85,9 @@ erDiagram
 
 ## 테이블 상세
 
+- **시각은 KST로 저장한다** (2026-12-03 TD-13, 이전: UTC). DB(`default-time-zone='+09:00'`)·JVM·서버를 모두 `Asia/Seoul`로 맞춘다. 설정은 `[infra]` 이슈에서 하며, 그전까지 로컬 MySQL은 UTC다
+- **삭제 표시 칸(`del_yn`)을 두지 않는다** (TD-11). 지우는 것은 행 삭제이고, 되돌릴 필요가 있는 곳에만 상태 칸을 둔다: `users.withdrawn_at`(탈퇴 7일 안 복구), `public_letters.hidden`(신고 숨김 되돌림)
+
 ### users — 트리 주인 계정
 
 | 컬럼 | 타입 | 제약 | 설명 |
@@ -82,8 +95,9 @@ erDiagram
 | id | `bigint` | PK, AUTO_INCREMENT | |
 | provider | `varchar(10)` | NOT NULL, CHECK (`KAKAO`,`GOOGLE`,`NAVER`) | POL-ACC-04 |
 | provider_user_id | `varchar(255)` | NOT NULL, **utf8mb4_bin** (대소문자 구분) | 제공자 고유 ID. 로그에 남기지 않음 (POL-PRV-05) |
-| nickname | `varchar(10)` | NULL, CHECK (공백만 불가) | 트리 주인 닉네임. 로그인 직후에는 없고 트리를 만들 때 한 번 정한다. 바꿀 수 없다. 필터를 통과한 값만 저장 (POL-TRE-02, POL-FLT-06). V2 (#58) |
-| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, UTC | |
+| nickname | `varchar(10)` | NULL, CHECK (공백만 불가) | 트리 주인 닉네임. 로그인 직후에는 없고 트리를 만들 때 한 번 정한다. 바꿀 수 없다. 필터(욕설, 운영자 사칭 단어)를 통과한 값만 저장 (POL-TRE-02, POL-FLT-06). **UNIQUE를 걸지 않는다**: 닉네임은 겹쳐도 되고 사람은 `id`와 (`provider`, `provider_user_id`)로 구분한다 (TD-15). V2 (#58) |
+| withdrawn_at | `datetime(6)` | NULL | **(계획, TD-10)** 탈퇴 신청 시각. NULL이면 정상, 값이 있으면 7일 유예 중이라 없는 사람처럼 숨긴다. 7일 안에 로그인하면 NULL로 되돌린다. 하루 한 번 도는 작업이 7일 지난 계정을 실제 삭제한다 (POL-PRV-03) |
+| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | |
 
 - UNIQUE (`provider`, `provider_user_id`)
 - 이메일·이름 등 제공자에게서 받는 정보는 컬럼 자체가 없다 (POL-PRV-01). `nickname`은 사용자가 직접 입력한 값이다
@@ -94,48 +108,75 @@ erDiagram
 |---|---|---|---|
 | id | `bigint` | PK, AUTO_INCREMENT | 내부용. URL에 노출하지 않음 |
 | public_id | `varchar(10)` | NOT NULL, UNIQUE, **utf8mb4_bin** (대소문자 구분) | 공유 링크 ID (POL-TRE-03, A-03) |
-| owner_id | `bigint` | NOT NULL, UNIQUE, FK → users.id ON DELETE CASCADE | UNIQUE로 1인 1트리 보장 (POL-TRE-01) |
+| owner_id | `bigint` | NOT NULL, UNIQUE, FK → users.id ON DELETE CASCADE | UNIQUE로 1인 1트리 보장 (POL-TRE-01). 탈퇴 7일 뒤 계정을 지울 때 함께 지워진다 |
 
 - 트리 이름 컬럼(`name`)은 V2에서 지웠다. 화면에는 트리 주인 닉네임(`users.nickname`)으로 `{닉네임} 의 트리`를 보여 준다 (#58)
-| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, UTC | |
+| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | |
 
 ### messages — 메시지 (장식)
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | `bigint` | PK, AUTO_INCREMENT | |
-| tree_id | `bigint` | NOT NULL, FK → trees.id ON DELETE CASCADE | 탈퇴 시 함께 삭제 (POL-PRV-03) |
+| tree_id | `bigint` | NOT NULL, FK → trees.id ON DELETE CASCADE | 탈퇴 7일 뒤 실제 삭제할 때 함께 삭제 (POL-PRV-03) |
 | request_id | `char(36)` | NOT NULL | 중복 저장 방지 번호(멱등성 키). FE가 만든 UUID 문자열. 사람을 식별하는 값이 아니며 중복 판단 외에 쓰지 않는다 (#81). **V3에서 추가 예정** |
 | nickname | `varchar(10)` | NOT NULL | 마스킹 후 (POL-MSG-02) |
-| content | `varchar(500)` | NOT NULL | 마스킹 후, 일반 텍스트 (POL-MSG-01, 07) |
+| content | `varchar(500)` | NOT NULL | 마스킹 후, 일반 텍스트 (POL-MSG-01, 07). 줄바꿈은 `\n`으로 바꿔 저장한다 (TD-12) |
 | character_id | `integer` | NOT NULL, FK → characters.id | 포켓몬 팩의 행을 가리킨다 (POL-CHR-02) |
 | shiny | `boolean` | NOT NULL, default `false` | 이로치 당첨 (POL-CHR-12). 공개 전에도 트리에 반짝임으로 보인다. **V3에서 추가 예정** |
 | ball_id | `integer` | NOT NULL, FK → balls.id | 장식으로 달리는 볼. **작성자가 고른다** (기본값 몬스터볼). 12/25 전에 트리에 보인다 |
-| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, UTC | 장식 배치 순서 (POL-TRE-04) |
+| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | 장식 배치 순서 (POL-TRE-04) |
 
 - `selection_type`(직접/랜덤)은 숨김 랜덤을 없애며 V3에서 삭제한다 (POL-CHR-04, 2026-11-20)
 - UNIQUE (`tree_id`, `request_id`) — 같은 트리에 같은 편지가 두 번 저장되지 않게 하는 마지막 안전장치. 재요청은 트리 행 잠금 뒤 이 키로 먼저 찾아 처음 저장한 편지를 돌려준다 (#81, [API 명세](../api/api-spec.md)). **V3에서 추가 예정**
 - INDEX (`tree_id`, `created_at`) — 트리 화면 조회와 페이지 넘김
 - INDEX (`tree_id`, `character_id`) — 모아보기 집계
 - 삭제는 행 삭제(hard delete)다 (POL-MSG-06)
-- MySQL `utf8mb4`의 `varchar(n)`은 글자 수 기준이라 한글·이모지 길이 제한과 맞는다. 앱에서도 같은 기준으로 검증한다
+- MySQL `utf8mb4`의 `varchar(n)`은 글자(코드 포인트) 수 기준이라 한글·이모지 길이 제한과 맞는다. 앱에서도 같은 기준(`codePointCount`)으로 검증한다 (TD-12)
 - MySQL 기본 콜레이션(`utf8mb4_0900_ai_ci`)은 대소문자를 구분하지 않는다. 대소문자가 다른 값을 구분해야 하는 컬럼(공유 ID, 제공자 고유 ID, 볼 아이템 키)은 `utf8mb4_bin`으로 둔다
 - 길이 초과는 MySQL `STRICT` 모드에서만 오류가 난다(아니면 잘려서 저장). 운영 DB의 `sql_mode`와 상관없이 앱에서 먼저 검증한다
 
-### tree_companions — 트리 주인이 배치한 포켓몬 (함께 지내는 포켓몬)
+### ~~tree_companions~~ — 계획 삭제 (2026-12-03)
+
+함께 지낼 포켓몬을 없애(TD-06) 이 표는 만들지 않는다. 마이그레이션된 적이 없다. 트리 옆 포켓몬은 `reply_openings`와 공용 편지에서 계산한다.
+
+### public_letters — 포켓몬 공용 트리 편지 (계획, TD-02)
+
+개인 트리 메시지(`messages`)와 따로 둔다. 작성자(로그인 필수), 포켓몬(받는 쪽), 읽기 권한(누구나), 제한(1인 하루 한도), 신고 유무가 모두 달라서다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
 | id | `bigint` | PK, AUTO_INCREMENT | |
-| tree_id | `bigint` | NOT NULL, FK → trees.id ON DELETE CASCADE | 탈퇴 시 함께 삭제 (POL-PRV-03) |
-| slot | `smallint` | NOT NULL, CHECK 1~6 | 칸 번호. 화면에서 걸어 다니기 시작하는 순서에만 쓴다 (POL-CMP-01) |
-| character_id | `integer` | NOT NULL, FK → characters.id | 메시지와 같은 캐릭터 팩의 행 |
-| shiny | `boolean` | NOT NULL, default `false` | 이로치 당첨 (POL-CMP-03). FE가 뽑아 보낸다 |
-| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, UTC | |
+| author_id | `bigint` | NOT NULL | `users.id`. 탈퇴 7일 뒤 실제 삭제할 때 함께 삭제한다 (POL-PRV-03). FK·CASCADE로 할지 삭제 작업에서 지울지는 `[db]` 이슈에서 정한다 |
+| dex_no | `integer` | NOT NULL | 받는 포켓몬의 기본 종(도감 번호). 리전폼·이로치는 기본 종 트리에 묶는다 (POL-PUB-01) |
+| content | `varchar(500)` | NOT NULL | 마스킹 후, 일반 텍스트 (POL-PUB-04, 10) |
+| ball_id | `integer` | NOT NULL | `balls.id`. 장식으로 달리는 볼 |
+| request_id | `char(36)` | NOT NULL | 중복 저장 방지 번호 (POL-PUB-11) |
+| hidden | `boolean` | NOT NULL, default `false` | 숨김. 신고 5건이면 자동으로, 또는 운영자가 SQL로 바꾼다. 되돌릴 수 있다 (POL-RPT) |
+| created_at | `datetime(6)` | NOT NULL, KST | |
 
-- UNIQUE (`tree_id`, `slot`) — 트리당 최대 6행
-- 저장은 트리의 행을 모두 지우고 새로 넣는다(한 트랜잭션). 6칸 전체를 한 번에 바꾸는 정책(POL-CMP-05)과 맞추고, 칸 이동·빈칸 처리를 단순하게 하기 위해서다
-- 같은 `character_id`가 여러 칸에 들어갈 수 있다
+- UNIQUE (`author_id`, `request_id`) — 같은 편지 재전송 방지. 하루 한도 확인보다 먼저 이 키로 찾는다 (TD-16)
+- INDEX (`dex_no`, `created_at`) — 트리 보기
+- INDEX (`created_at`) — 랜딩 3시간 집계
+- INDEX (`author_id`, `dex_no`) — 하루 한도, 답장 계산
+- 인덱스는 구현 때 EXPLAIN으로 확정한다 (예: 집계용 `(hidden, created_at, dex_no)`)
+- 작성자 닉네임은 저장하지 않고 계정 닉네임(`users.nickname`)을 쓴다 (MR-01)
+- 신고 기록 표(`reports`)는 아직 정하지 않았다 [미정]
+
+### reply_openings — 답장을 연 기록 (계획, TD-09)
+
+트리 주인이 포켓몬 답장을 연 사실만 적는다. 이 포켓몬이 트리 옆을 걸어 다닌다 (POL-CMP-08, 12).
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| user_id | `bigint` | NOT NULL | `users.id` (트리 주인) |
+| dex_no | `integer` | NOT NULL | 답장을 보낸 포켓몬의 기본 종 |
+| opened_at | `datetime(6)` | NOT NULL, KST | 처음 연 시각 |
+
+- PRIMARY KEY (`user_id`, `dex_no`) — 포켓몬마다 한 번만 적는다
+- 답장 문구와 이로치는 저장하지 않는다. 이로치는 FE가 화면에 보여 줄 때마다 뽑는다 (POL-CMP-11)
+- 트리 옆 포켓몬 = 답장이 왔고(숨기지 않은 공용 편지 1통 이상, 작성자 비탈퇴) **그리고** 이 표에 있는 포켓몬. 편지가 숨겨지면 행은 그대로 두고 계산에서 빠진다
+- 탈퇴 7일 뒤 실제 삭제할 때 함께 지운다
 
 ### characters — 캐릭터 팩 (포켓몬)
 
@@ -180,6 +221,12 @@ erDiagram
 | 마스킹 전 원문 | 저장하지 않음 | POL-FLT-03 |
 | 대체 캐릭터 팩 | DB가 아니라 FE 에셋 + 매핑 규칙 | 아래 참고 |
 | 공지 배너 문구, 공개 시각, 활성 팩, 켜진 로그인 제공자 | 서버 설정(환경 변수) | |
+| 포켓몬 공용 트리 | 표 없음. 트리가 있는지와 편지 수는 `public_letters`를 세서 안다 (TD-03) | POL-PUB-02 |
+| 포켓몬 답장 | 표 없음. 트리 주인이 숨기지 않은 공용 편지를 보낸 포켓몬을 `public_letters`에서 묶어 계산한다. 문구는 볼 때 현재 문구를 쓴다 (TD-04) | POL-PUB-07, 09 |
+| 랜딩 3시간 순위 | 3시간마다 한 번 세어 고정. 서버 메모리에 둘지 작은 결과 표에 둘지는 구현 때 정한다 | POL-LND-01 |
+| 트리 옆 포켓몬 6마리 선택, 이로치 | FE가 새로고침마다 뽑는다. 저장하지 않음 | POL-CMP-10, 11 |
+| 일일 서버 지표 | DB 표 없이 서버의 `metrics.csv` 파일 (TD-14) | POL-OPS-07 |
+| 고유 답장 문구 | DB 표인지 설정 파일인지 [미정] | POL-PUB-09 |
 
 ## 대체 팩 매핑
 
@@ -204,6 +251,21 @@ FROM messages WHERE tree_id = :treeId
 GROUP BY character_id, shiny ORDER BY first_received;
 ```
 
+```sql
+-- (계획) 내 트리의 포켓몬 답장 (TD-04). 숨기지 않은 편지가 1통 이상인 포켓몬마다 1통
+SELECT dex_no, min(created_at) AS first_letter_at
+FROM public_letters WHERE author_id = :userId AND hidden = false
+GROUP BY dex_no;
+
+-- (계획) 랜딩 순위: 직전 3시간 구간 (TD-03). 숨긴 편지와 탈퇴 유예 중인 작성자의 편지는 세지 않는다
+SELECT p.dex_no, count(*) AS letters
+FROM public_letters p JOIN users u ON u.id = p.author_id
+WHERE p.created_at >= :from AND p.created_at < :to
+  AND p.hidden = false AND u.withdrawn_at IS NULL
+GROUP BY p.dex_no ORDER BY letters DESC;
+```
+
+- 답장이 달리는 시각 = max(공개 시각, `first_letter_at`) (POL-PUB-07)
 - 랜덤 선택은 FE가 하므로 서버의 랜덤 후보 쿼리는 없다 (POL-CHR-03, 2026-11-20)
 
 ## 마이그레이션 계획
@@ -213,12 +275,14 @@ GROUP BY character_id, shiny ORDER BY first_received;
 | `V1__create_users_trees_characters_messages.sql` | 위 5개 테이블(users, trees, characters, balls, messages), 제약, 인덱스 |
 | `V2__replace_tree_name_with_owner_nickname.sql` | `users.nickname` 추가(NULL, 공백만 불가 CHECK), `trees.name`과 그 CHECK 삭제 (#58) |
 | (계획) `V3` | `messages.shiny` 추가, `messages.selection_type`과 그 CHECK 삭제 (#38, MR-20). `messages.request_id` `CHAR(36) NOT NULL`과 UNIQUE (`tree_id`, `request_id`) 추가 (#81). 메시지 API 구현 전이라 기존 행이 없어 NOT NULL로 추가할 수 있다. 운영 DB에 행이 있으면 구현 시 다시 확인한다 |
-| (계획) 이후 버전 | `tree_companions` 테이블, UNIQUE (`tree_id`, `slot`), CHECK (`slot` 1~6). 함께 지낼 포켓몬(P1)을 구현할 때 추가한다 (#44, MR-20) |
+| ~~(계획) 이후 버전 `tree_companions`~~ | 2026-12-03 계획 삭제. 함께 지낼 포켓몬을 없앴다 (TD-06) |
+| (계획) 새 버전 | `users.withdrawn_at DATETIME(6) NULL` 추가, `public_letters`·`reply_openings` 테이블과 위 제약·인덱스 (TD-02·09·10). 별도 `[db]` 이슈에서 구현 전에 확인받는다. 이미 `main`에 병합된 V1·V2는 고치지 않는다 |
 | (시드) `scripts/seed-characters` | PokéAPI → characters, balls. 배포 환경에서 1회 실행, 다시 실행해도 같은 결과(idempotent). 세대는 `pokemon-form` → `version_group` → `generation`, 타입은 `pokemon.types`에서 받는다 (POL-CHR-07) |
 
 ## 용량 추정
 
 - 메시지 1행 ≈ 최대 2 KB (내용 500자 × 한글 UTF-8 3바이트 + 나머지 컬럼과 인덱스)
 - 트리당 최대 200개(A-08) → 트리 하나에 최대 약 0.4 MB
-- 함께 지내는 포켓몬은 트리당 최대 6행, 1행 수십 바이트라 용량에 거의 영향이 없다
+- 공용 편지 1행 ≈ 최대 2 KB. 1인 하루 3통이라 사용자 1명당 하루 최대 약 6 KB다
+- 답장을 연 기록은 1행 수십 바이트, 사용자당 많아야 수십 행이라 용량에 거의 영향이 없다
 - 500 MB 기준으로 꽉 찬 트리 약 1,200개 분량이다. 실제로는 대부분 트리가 훨씬 적게 받을 것으로 보지만, **사용자 수는 추정 근거가 없다**
