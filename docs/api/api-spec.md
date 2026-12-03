@@ -1,6 +1,6 @@
 # API 명세
 
-> 버전 1.7 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.8 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
@@ -9,6 +9,7 @@
 > 2026-12-02 개정 (#81, BE 메시지 API 구현 전이라 실제 영향 없음): 메시지 보내기 요청에 중복 저장 방지 번호 `requestId`(필수) 추가. 같은 트리에 같은 `requestId`가 다시 오면 새로 저장하지 않고 `200 OK`로 처음 저장한 편지를 돌려준다
 > 2026-12-03 개정 (#89, 테이블 검토 [TD-*](../planning/mvp-reset/decisions-2026-12-03.md)): `DELETE /me`를 7일 유예로 바꿈. `GET /trees/{treeId}`의 `companions` 의미 변경(직접 고른 포켓몬 → 12/25 이후 답장을 연 포켓몬, `slot`·`shiny` 없음)과 주인 전용 `replies` 추가. `PUT /trees/{treeId}/companions` 삭제. 글자 수는 코드 포인트, 줄바꿈 1자. 닉네임 사칭 단어 거절. `companions`는 지금 구현에서 항상 빈 배열이라 형태가 바뀌어도 실제 영향은 없다 (BE DTO 수정은 별도 이슈)
 > 2026-12-04 개정 (#96): 6장 포켓몬 공용 트리 계약 확정. `GET /trees/{treeId}`의 `replies`·`companions` 항목 형태 확정(`pokemon` 객체), 답장 열기 API, 공용 편지 신고, 랜딩. 새 에러 코드. 공용 트리는 구현 전이라 실제 영향 없음
+> 2026-12-04 개정 (#97): 7장 유나이트 작별 트리 계약 확정. `GET /config`에 `uniteCloseAt` 추가(필드 추가라 하위 호환). 유나이트 닉네임에 운영자 사칭 단어 거절, 서버 IP 제한. 유나이트는 구현 전이라 실제 영향 없음
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 
@@ -33,18 +34,18 @@
 |---|---|---|
 | 400 | `INVALID_INPUT` | 길이, 필수값 등 검증 실패. `fields`에 필드별 사유를 넣는다 |
 | 422 | `INAPPROPRIATE_CONTENT` | 메시지 닉네임·내용에 욕설·음담패설이 있고 `allowMasking=false`. 저장하지 않는다. `fields`에 칸 이름과 사유만 넣고 감지된 단어는 넣지 않는다 (POL-FLT-07) |
-| 400 | `INAPPROPRIATE_NICKNAME` | 트리 주인 닉네임에 욕설·음담패설이나 **운영자 사칭 단어**("운영자", "관리자", "포케레터", "PokéLetter", "admin" 등, 2026-12-03 TD-15)가 있음. 감지된 단어는 응답에 넣지 않는다 (POL-FLT-06, POL-TRE-02). 2026-12-01 `INAPPROPRIATE_NAME`에서 변경 (#58) |
+| 400 | `INAPPROPRIATE_NICKNAME` | 트리 주인 닉네임, **유나이트 편지 작성자 닉네임**(사칭 단어만, 2026-12-04 TD-30)에 욕설·음담패설이나 **운영자 사칭 단어**("운영자", "관리자", "포케레터", "PokéLetter", "admin" 등, 2026-12-03 TD-15)가 있음. 감지된 단어는 응답에 넣지 않는다 (POL-FLT-06, POL-TRE-02). 2026-12-01 `INAPPROPRIATE_NAME`에서 변경 (#58) |
 | 401 | `UNAUTHORIZED` | 로그인 필요 |
 | 403 | `FORBIDDEN` | 내 트리가 아님, CSRF 실패 |
 | 403 | `NOT_REVEALED` | 공개 시각 전에 내용을 요청함 |
 | 404 | `TREE_NOT_FOUND` / `MESSAGE_NOT_FOUND` / `CHARACTER_NOT_FOUND` / `BALL_NOT_FOUND` | 트리 주인이 탈퇴를 신청해 7일 유예 중이면 그 트리도 `TREE_NOT_FOUND`다 (POL-PRV-03) |
-| 404 | `POKEMON_NOT_FOUND` / `LETTER_NOT_FOUND` / `REPLY_NOT_FOUND` | 공용 트리의 도감 번호, 공용 편지, 답장이 없음. 숨긴 편지와 탈퇴 유예 중인 작성자의 편지도 없는 것으로 본다 (6장) |
+| 404 | `POKEMON_NOT_FOUND` / `LETTER_NOT_FOUND` / `REPLY_NOT_FOUND` / `UNITE_CHARACTER_NOT_FOUND` | 공용 트리의 도감 번호, 공용 편지, 답장이 없음. 숨긴 편지와 탈퇴 유예 중인 작성자의 편지도 없는 것으로 본다 (6장) |
 | 404 | `NOT_FOUND` | 알 수 없는 주소. 어느 엔드포인트에도 맞지 않는 경로를 요청함 ("요청한 주소를 찾을 수 없어요.") |
 | 409 | `TREE_ALREADY_EXISTS` | 이미 트리가 있음 (POL-TRE-01) |
 | 409 | `TREE_FULL` | 트리당 최대 메시지 수 초과 (POL-ABU-03). 이미 저장된 `requestId`의 재요청은 `200 OK`로 원래 편지를 돌려준다 (#81) |
 | 409 | `NICKNAME_REQUIRED` | 닉네임을 정하지 않은 계정이 공용 편지를 씀 (POL-PUB-03) |
 | 409 | `DAILY_LETTER_LIMIT` / `POKEMON_DAILY_LIMIT` | 공용 편지 하루 3통 / 같은 포켓몬 하루 1통 초과 (POL-PUB-05) |
-| 403 | `LETTERS_CLOSED` | 1/31 이후 읽기 전용이라 편지를 받지 않음 (US-09) |
+| 403 | `LETTERS_CLOSED` | 편지를 받지 않는 기간. 공용 트리는 1/31 이후(US-09), 유나이트 트리는 2027-03-23 09:00 이후 |
 | 429 | `TOO_MANY_REQUESTS` | Rate Limit 초과. `Retry-After` 헤더 포함 (POL-ABU-01) |
 | 500 | `INTERNAL_ERROR` | |
 
@@ -72,7 +73,8 @@ FE가 시작할 때 한 번 부른다.
   "serverTime": "2026-12-01T10:00:00+09:00",
   "loginProviders": ["google", "kakao"],
   "characterPack": "pokemon",
-  "notice": null
+  "notice": null,
+  "uniteCloseAt": "2027-03-23T09:00:00+09:00"
 }
 ```
 
@@ -82,6 +84,7 @@ FE가 시작할 때 한 번 부른다.
 | loginProviders | 켜진 제공자만 (POL-ACC-02) |
 | characterPack | `pokemon` 또는 `ornament`. `ornament`면 FE는 포켓몬 선택기 대신 오너먼트 선택기를 보여 준다 (POL-IP-02) |
 | notice | 공지 배너 문구 또는 `null` (F-OPS-03) |
+| uniteCloseAt | 유나이트 작별 트리 접수 마감 시각. 서버 설정 `UNITE_CLOSE_AT` (2026-12-04 #97, TD-23) |
 
 ## 2. 인증
 
@@ -524,6 +527,96 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - 3시간마다(0·3·6·9·12·15·18·21시 KST) 한 번 세어 다음 구간까지 고정한다. 집계 뒤 숨김은 다음 집계에 반영한다. 공동 1등이면 요청마다 무작위로 하나
 - **출시 후에 붙여도 된다** (2026-12-04 결정, #96). 그때까지 FE는 랜딩에서 인기 트리 대신 트리 찾기 입구를 크게 보여 준다
 
+## 7. 유나이트 작별 트리
+
+> 2026-12-04 계약 확정 (#97). 근거: [결정 기록 TD-17~23·29~31](../planning/mvp-reset/decisions-2026-12-03.md), 표는 [ERD](../product/erd.md)의 `unite_characters`, `unite_letters`, `unite_letter_reports`
+
+### 공통 규칙
+
+- **트리는 하나다.** 트리 번호가 없다. 주소는 `/unite-tree`로 고정이고 트리 자체는 저장하지 않는다 (TD-23)
+- **로그인 없이 쓴다** (POL-UNI-01). 그래서 `mine`(내 편지) 표시가 없다
+- **볼이 없다.** 장식은 주력 포켓몬 얼굴 **우표**다. FE가 우표 모양으로 가공한다 (TD-22)
+- **`uniteCharacter` 객체:** 유나이트 포켓몬. 이미지 주소는 저장하지 않고 서버가 `slug`로 만든다 (TD-22)
+  ```json
+  { "uniteCharacterId": 35900, "dexNo": 359, "name": "앱솔", "slug": "absol", "imageUrl": "/unite/full/absol.webp", "stampImageUrl": "/unite/stamp/absol.webp" }
+  ```
+  - `imageUrl`: 전신 — 포켓몬 선택 화면, 열린 편지
+  - `stampImageUrl`: 얼굴 확대 — 트리의 우표 장식
+  - 대체 팩이면 오너먼트 이름과 이미지로 바꿔 준다 (POL-UNI-05). 이미지를 못 불러오면 FE는 기본 오너먼트를 보여 준다 (POL-IP-03)
+- **공개:** 12/25 00:00 KST(`revealAt`, 다른 트리와 같음) 전에는 닉네임과 우표만 보이고 내용은 숨긴다. 공개 후 도착한 편지는 바로 공개된다 (POL-UNI-04)
+- **접수 마감:** 2027-03-23 09:00 KST(`uniteCloseAt`). 1/31 읽기 전용은 유나이트에 적용하지 않는다 (MR-19)
+- **세지 않는 편지:** 숨긴 편지(`hidden`)는 목록·편지 수 어디에도 넣지 않는다
+
+### `GET /unite-characters` — 유나이트 포켓몬 목록 (누구나)
+
+포켓몬 선택 화면(F-UNI-03)이 한 번 받아 FE에서 검색한다.
+
+```json
+{ "characters": [ { "uniteCharacterId": 35900, "dexNo": 359, "name": "앱솔", "slug": "absol", "imageUrl": "/unite/full/absol.webp", "stampImageUrl": "/unite/stamp/absol.webp" } ] }
+```
+- 활성(`active`) 포켓몬만, `sort_order` 순. 많아야 약 80개라 페이지 없이 전부 준다
+- `Cache-Control: public, max-age=86400` + `ETag` (`GET /characters`와 같음)
+
+### `GET /unite-tree` — 유나이트 트리 보기 (누구나)
+
+쿼리: `page` (0부터, 기본 0), `size` (기본 20, 1~50)
+
+```json
+{
+  "revealed": false,
+  "acceptingLetters": true,
+  "closeAt": "2027-03-23T09:00:00+09:00",
+  "letterCount": 1204,
+  "decorations": [
+    { "letterId": 501, "nickname": "유나이트3년차", "uniteCharacter": { "uniteCharacterId": 35900, "dexNo": 359, "name": "앱솔", "slug": "absol", "imageUrl": "/unite/full/absol.webp", "stampImageUrl": "/unite/stamp/absol.webp" }, "createdAt": "2026-12-19T21:14:00+09:00" }
+  ],
+  "page": { "number": 0, "size": 20, "totalPages": 61 }
+}
+```
+- **한 페이지 크기는 화면 디자인에서 정하고 `size`로 요청한다** (2026-12-04 결정). 범위 밖이면 `400 INVALID_INPUT` (`fields.size`)
+- 최근 편지부터 (`created_at DESC, id DESC`)
+- **내용은 이 응답에 없다.** 우표(주력 포켓몬)는 공개 전에도 보인다 (TD-22). 공개 후에는 우표를 눌러 아래 "편지 열기"로 읽는다
+- `acceptingLetters`: 마감 전이면 `true`. `false`면 FE가 "편지 남기기"를 숨기고 읽기만 한다 (F-UNI-05)
+- 같은 요청에 같은 응답이라 짧게 캐시할 수 있다 (예: `max-age=5`)
+
+### `GET /unite-tree/letters/{letterId}` — 편지 열기 (누구나, 공개 후)
+
+```json
+{ "letterId": 501, "nickname": "유나이트3년차", "content": "3년 동안 고마웠어.", "uniteCharacter": { "uniteCharacterId": 35900, "dexNo": 359, "name": "앱솔", "slug": "absol", "imageUrl": "/unite/full/absol.webp", "stampImageUrl": "/unite/stamp/absol.webp" }, "createdAt": "2026-12-19T21:14:00+09:00" }
+```
+- 공개 전 `403 NOT_REVEALED`. 숨긴 편지나 없는 편지면 `404 LETTER_NOT_FOUND`
+- FE는 편지지에 전신 이미지(`imageUrl`)를 보여 준다
+
+### `POST /unite-tree/letters` — 작별 편지 쓰기 (누구나)
+
+요청
+```json
+{ "requestId": "8e2a1c4b-7d3f-4a90-b1e6-5c0d9f2a3b17", "nickname": "유나이트3년차", "content": "3년 동안 고마웠어.", "uniteCharacterId": 35900, "allowMasking": false }
+```
+응답 `201 Created` (처음 저장) · `200 OK` (같은 `requestId` 재요청) — 위 트리 보기의 `decorations` 항목 하나와 같은 모양
+
+- 볼이 없다 (TD-22). 로그인이 없어 **CSRF 대상이 아니다** (익명 개인 트리 메시지와 같음, POL-ABU-04)
+- 검증: `nickname` 1~10자, `content` 1~500자 (공통 글자 수 기준), `uniteCharacterId` 필수(활성 유나이트 포켓몬, 아니면 `404 UNITE_CHARACTER_NOT_FOUND`)
+- **닉네임**
+  - 욕설·음담패설은 개인 트리 메시지 닉네임처럼 **가린다** (`allowMasking`, POL-FLT-02·07)
+  - **운영자 사칭 단어**("운영자", "관리자", "포케레터", "PokéLetter", "admin" 등)가 있으면 가리지 않고 **`400 INAPPROPRIATE_NICKNAME`으로 거절한다** (2026-12-04 TD-30). 누구나 읽는 트리 하나라 공지를 사칭한 글을 막는다. 감지된 단어는 응답에 넣지 않는다
+- **`requestId`:** 표 전체에서 하나다(`UNIQUE (request_id)`). 같은 번호가 다시 오면 저장하지 않고 `200 OK`로 처음 저장한 편지를 돌려준다. 그 밖의 규칙은 개인 트리 메시지와 같다 (#81)
+- **서버 도배 방지:** 개인 트리 메시지와 같은 **IP 기준 1분 5회, 1시간 30회**, 넘으면 `429 TOO_MANY_REQUESTS` + `Retry-After` (2026-12-04 TD-29, POL-ABU-01·02). 카운터는 개인 트리 메시지와 따로 센다. IP는 메모리에서만 쓴다. 화면의 5분 대기(POL-UNI-03)는 그대로 둔다
+- **처리 순서:** IP 제한 → 입력 검증 → 같은 `requestId` 확인(있으면 `200`) → 마감 확인 → 닉네임·내용 필터 → 저장
+- 에러
+  | HTTP | code | 상황 |
+  |---|---|---|
+  | 400 | `INVALID_INPUT` | 길이, 필수값, `requestId` 형식 |
+  | 400 | `INAPPROPRIATE_NICKNAME` | 닉네임에 운영자 사칭 단어 |
+  | 422 | `INAPPROPRIATE_CONTENT` | 욕설이 있고 `allowMasking=false` |
+  | 403 | `LETTERS_CLOSED` | 2027-03-23 09:00 KST 이후 |
+  | 404 | `UNITE_CHARACTER_NOT_FOUND` | 활성 유나이트 포켓몬이 아님 |
+  | 429 | `TOO_MANY_REQUESTS` | IP 제한 초과 |
+
+### `POST /unite-letters/{letterId}/reports` — 유나이트 편지 신고 (로그인, CSRF)
+
+[공용 편지 신고](#post-public-lettersletteridreports--공용-편지-신고-로그인-csrf)와 같다. 로그인한 회원만, 본문 없음, 다시 신고해도 `204`, 5건이면 자동 숨김(`reviewed_at`이 없을 때), 비로그인 `401`, 숨긴 편지나 없는 편지 `404 LETTER_NOT_FOUND` (TD-17·18·28)
+
 ---
 
 ## 권한 요약
@@ -544,6 +637,9 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 | `GET /pokemon-trees/{dexNo}/letters/{letterId}` | ✓ | | | ✓ |
 | `POST /pokemon-trees/{dexNo}/letters`, `POST /public-letters/{id}/reports` | | ✓ | | |
 | `POST /trees/{id}/replies/{dexNo}/open` | | | ✓ | ✓ |
+| `GET /unite-characters`, `GET /unite-tree`, `POST /unite-tree/letters` | ✓ | | | |
+| `GET /unite-tree/letters/{letterId}` | ✓ | | | ✓ |
+| `POST /unite-letters/{id}/reports` | | ✓ | | |
 | `GET /characters` | ✓ | | | |
 | `GET /balls` | ✓ | | | |
 | `GET /trees/{id}/collection` | | | ✓ | ✓ |
@@ -551,7 +647,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 ## 보안 구현 메모
 
-- `SecurityConfig`: `/api/v1/config`, `GET /api/v1/trees/*`, `POST /api/v1/trees/*/messages`, `GET /api/v1/characters`, `GET /api/v1/balls`, `GET /api/v1/pokemon-trees/**`, `GET /api/v1/landing`, `GET /t/*`, OAuth 경로, 헬스 체크만 `permitAll`. 나머지는 인증 필요
+- `SecurityConfig`: `/api/v1/config`, `GET /api/v1/trees/*`, `POST /api/v1/trees/*/messages`, `GET /api/v1/characters`, `GET /api/v1/balls`, `GET /api/v1/pokemon-trees/**`, `GET /api/v1/landing`, `GET /api/v1/unite-characters`, `GET /api/v1/unite-tree/**`, `POST /api/v1/unite-tree/letters`, `GET /t/*`, OAuth 경로, 헬스 체크만 `permitAll`. 나머지는 인증 필요
 - 트리 주인 확인은 컨트롤러가 아니라 서비스 계층에서 `tree.owner_id == 로그인 사용자`로 한다
 - 공개 여부 확인(`now >= revealAt`)도 서비스 계층에서 하고, 테스트에서 시각을 바꿀 수 있도록 `Clock`을 주입한다
-- `SecurityConfig`는 CSRF를 켠 상태다(`csrf.spa()`). SPA는 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보낸다. 익명 메시지 작성(`POST /api/v1/trees/*/messages`)만 CSRF 대상에서 뺀다 (POL-ABU-04)
+- `SecurityConfig`는 CSRF를 켠 상태다(`csrf.spa()`). SPA는 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보낸다. 익명 작성(`POST /api/v1/trees/*/messages`, `POST /api/v1/unite-tree/letters`)만 CSRF 대상에서 뺀다 (POL-ABU-04)
