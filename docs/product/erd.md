@@ -1,12 +1,13 @@
 # ERD
 
-> 버전 1.4 · 2026-12-03 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.5 · 2026-12-03 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%)
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). `characters.shiny_image_url` 계획을 없애고 마이그레이션 번호를 실제 파일에 맞춤
 > 2026-12-02 개정 (#81): `messages.request_id`(중복 저장 방지 번호)와 UNIQUE (`tree_id`, `request_id`) 추가 계획. 계획 마이그레이션 V3에 함께 묶음
 > 2026-12-03 개정 (#89, 테이블 검토 [TD-*](../planning/mvp-reset/decisions-2026-12-03.md)): **계획** `public_letters`(공용 편지), `reply_openings`(답장을 연 기록), `users.withdrawn_at`(탈퇴 7일 유예) 추가. 함께 지낼 포켓몬을 없애 `tree_companions` 계획 삭제. 공용 트리·답장·랜딩 순위는 표 없이 계산. `del_yn`은 두지 않음. 시각은 KST로 저장. 마이그레이션은 별도 `[db]` 이슈에서 한다
 > 2026-12-03 개정 (#91): 탈퇴 7일 뒤 실제 삭제는 **계정 행만 지우고 나머지는 FK `ON DELETE CASCADE`로 함께 지운다**로 확정(`public_letters.author_id`, `reply_openings.user_id`). 트리·메시지와 같은 규칙. `public_letters.ball_id`도 FK → `balls.id`로 확정. `trees` 표 깨짐과 다이어그램의 UK 표기 수정
+> 2026-12-03 개정 (#93): 유나이트 편지는 볼 대신 주력 포켓몬 얼굴 우표로 트리에 보여 `unite_letters.ball_id`를 두지 않음. 유나이트 이미지는 포켓몬마다 전신·우표 2장이고 `unite_characters.slug`(영어 이름)로 주소를 만든다. **계획** 신고 표 `public_letter_reports`·`unite_letter_reports`, 유나이트 편지 `unite_letters`, 유나이트 포켓몬 목록 `unite_characters`, 편지의 운영자 확인 칸 `reviewed_at` 추가. 근거: [TD-17~22](../planning/mvp-reset/decisions-2026-12-03.md)
 > 근거: [기능 정의서](features.md), [정책 정의서](policies.md) · DBMS: **MySQL 8.0.16 이상** (운영은 배포 인프라 제공, 로컬·테스트는 MySQL 8.4 LTS). 2026-11-19 PostgreSQL에서 전환 (#33)
 
 ## 다이어그램
@@ -20,6 +21,11 @@ erDiagram
     users ||--o{ public_letters : "writes (계획)"
     balls ||--o{ public_letters : "decorated with (계획)"
     users ||--o{ reply_openings : "opened reply (계획)"
+    public_letters ||--o{ public_letter_reports : "reported (계획)"
+    users ||--o{ public_letter_reports : "reports (계획)"
+    unite_characters ||--o{ unite_letters : "main pokemon (계획)"
+    unite_letters ||--o{ unite_letter_reports : "reported (계획)"
+    users ||--o{ unite_letter_reports : "reports (계획)"
 
     users {
         bigint id PK
@@ -54,6 +60,36 @@ erDiagram
         int ball_id FK
         char request_id "중복 저장 방지 번호(UUID), UK(author_id, request_id) 복합"
         boolean hidden "신고 5건 자동 또는 운영자"
+        datetime reviewed_at "계획: 운영자 확인 시각, 이후 자동 숨김 안 함"
+        datetime created_at "KST"
+    }
+    unite_letters {
+        bigint id PK "계획, 익명"
+        char request_id UK "중복 저장 방지 번호(UUID)"
+        varchar nickname "1~10자, 마스킹 후, 매번 입력"
+        varchar content "1~500자, 마스킹 후"
+        int unite_character_id FK "주력 포켓몬, 트리에서 우표로 보임"
+        boolean hidden "신고 5건 자동 또는 운영자"
+        datetime reviewed_at "운영자 확인 시각"
+        datetime created_at "KST"
+    }
+    unite_characters {
+        int id PK "계획, 도감 번호 x 100 + 폼 번호"
+        int dex_no
+        varchar form "base | alola | galar | mega-x 등"
+        varchar name_ko
+        varchar slug UK "영어 이름, 이미지 파일 이름 (absol)"
+        int sort_order
+        boolean active
+    }
+    public_letter_reports {
+        bigint public_letter_id PK,FK "계획, CASCADE"
+        bigint reporter_id PK,FK "users.id, CASCADE"
+        datetime created_at "KST"
+    }
+    unite_letter_reports {
+        bigint unite_letter_id PK,FK "계획, CASCADE"
+        bigint reporter_id PK,FK "users.id, CASCADE"
         datetime created_at "KST"
     }
     reply_openings {
@@ -155,6 +191,7 @@ erDiagram
 | ball_id | `integer` | NOT NULL, FK → balls.id | 장식으로 달리는 볼. `messages.ball_id`와 같이 FK로 잇는다. 볼은 지우지 않고 `active`로 숨기므로 FK로 막히는 일이 없다 (2026-12-03 결정 #91) |
 | request_id | `char(36)` | NOT NULL | 중복 저장 방지 번호 (POL-PUB-11) |
 | hidden | `boolean` | NOT NULL, default `false` | 숨김. 신고 5건이면 자동으로, 또는 운영자가 SQL로 바꾼다. 되돌릴 수 있다 (POL-RPT) |
+| reviewed_at | `datetime(6)` | NULL | **(계획, TD-18)** 운영자가 내용을 확인한 시각. 숨김을 되돌릴 때 함께 채운다. 값이 있으면 신고가 더 쌓여도 자동으로 숨기지 않는다. 편지는 고칠 수 없어 한 번 확인이면 충분하다 |
 | created_at | `datetime(6)` | NOT NULL, KST | |
 
 - UNIQUE (`author_id`, `request_id`) — 같은 편지 재전송 방지. 하루 한도 확인보다 먼저 이 키로 찾는다 (TD-16)
@@ -163,7 +200,7 @@ erDiagram
 - INDEX (`author_id`, `dex_no`) — 하루 한도, 답장 계산
 - 인덱스는 구현 때 EXPLAIN으로 확정한다 (예: 집계용 `(hidden, created_at, dex_no)`)
 - 작성자 닉네임은 저장하지 않고 계정 닉네임(`users.nickname`)을 쓴다 (MR-01)
-- 신고 기록 표(`reports`)는 아직 정하지 않았다 [미정]
+- 신고는 `public_letter_reports`에 적는다 (아래)
 
 ### reply_openings — 답장을 연 기록 (계획, TD-09)
 
@@ -179,6 +216,62 @@ erDiagram
 - 답장 문구와 이로치는 저장하지 않는다. 이로치는 FE가 화면에 보여 줄 때마다 뽑는다 (POL-CMP-11)
 - 트리 옆 포켓몬 = 답장이 왔고(숨기지 않은 공용 편지 1통 이상, 작성자 비탈퇴) **그리고** 이 표에 있는 포켓몬. 편지가 숨겨지면 행은 그대로 두고 계산에서 빠진다
 - 탈퇴 7일 뒤 계정을 지울 때 FK CASCADE로 함께 지워진다 (#91)
+
+### public_letter_reports · unite_letter_reports — 신고 (계획, TD-17)
+
+공용 편지 신고를 적는다. 편지 종류마다 표를 하나씩 둔다. 두 표의 모양은 같고, 가리키는 편지만 다르다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| public_letter_id / unite_letter_id | `bigint` | NOT NULL, FK → `public_letters.id` / `unite_letters.id` ON DELETE CASCADE | 신고한 편지. 편지가 지워지면 신고도 지워진다 |
+| reporter_id | `bigint` | NOT NULL, FK → users.id ON DELETE CASCADE | 신고한 사람. **로그인한 회원만 신고한다** (POL-RPT-01). 신고자가 탈퇴해 7일 뒤 지워지면 신고도 지워진다 (#91) |
+| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | 신고 시각 |
+
+- PRIMARY KEY (편지, `reporter_id`) — 같은 사람의 중복 신고는 1건이다. 다시 누르면 새로 저장하지 않는다 (POL-RPT-02)
+- 신고 사유는 받지 않는다 (TD-17). 필요해지면 NULL 허용 칸으로 추가한다
+- **자동 숨김:** 신고를 저장한 뒤 그 편지의 신고 수가 5 이상이고 `reviewed_at`이 비어 있으면 `hidden = true`로 바꾼다. 신고자가 탈퇴해 신고 수가 5 아래로 줄어도 이미 숨긴 편지는 그대로 둔다 (되돌리기는 운영자만)
+- 편지 종류마다 표를 나눈 이유: 두 편지 표에 각각 FK를 걸 수 있어 "한 칸만 채우기" 같은 규칙이 필요 없다. 신고 양이 적어 운영자가 두 표를 따로 보는 부담도 작다 (TD-17)
+
+### unite_letters — 유나이트 작별 편지 (계획, TD-19)
+
+유나이트 작별 트리(트리 1개)의 편지. 로그인 없이 쓰므로 작성자 계정이 없다 (POL-UNI-01). 포켓몬 공용 편지와 작성자·닉네임·포켓몬·한도·답장이 모두 달라 따로 둔다 (TD-02와 같은 이유).
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | `bigint` | PK, AUTO_INCREMENT | |
+| request_id | `char(36)` | NOT NULL, UNIQUE | 중복 저장 방지 번호. 같은 번호가 다시 오면 처음 저장한 편지를 돌려준다 (`messages`와 같은 방식). 작성자가 없어 번호만으로 찾는다 [제안] |
+| nickname | `varchar(10)` | NOT NULL | 편지마다 직접 입력, 마스킹 후 (POL-UNI-01, 06) |
+| content | `varchar(500)` | NOT NULL | 마스킹 후, 일반 텍스트 |
+| unite_character_id | `integer` | NOT NULL, FK → unite_characters.id | 주력 포켓몬 (POL-UNI-02). 트리에는 이 포켓몬의 얼굴 우표가 장식으로 달린다 |
+| hidden | `boolean` | NOT NULL, default `false` | 신고 5건 자동 또는 운영자 숨김 (POL-RPT) |
+| reviewed_at | `datetime(6)` | NULL | 운영자 확인 시각. `public_letters.reviewed_at`과 같다 (TD-18) |
+| created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | 장식 배치 순서 |
+
+- INDEX (`created_at`) — 트리 보기와 페이지 넘김
+- **볼 칸이 없다** (2026-12-03 TD-22). 유나이트 트리는 볼 오너먼트 대신 주력 포켓몬 얼굴 우표를 달아, 볼을 고르지 않는다
+- 작성자가 없어 탈퇴 삭제와 무관하다. 서비스 종료(2027-03-23) 때 모든 데이터와 함께 지운다 (MR-19)
+- 도배 방지는 화면에서 5분 대기만 한다 (POL-UNI-03). 서버 제한은 도배가 생기면 추가한다
+
+### unite_characters — 유나이트 포켓몬 목록 (계획, TD-20)
+
+유나이트 편지에서 고르는 주력 포켓몬. 유나이트에 나오는 포켓몬만 넣는다 (약 80종). `characters`(포켓몬 팩)와 따로 둔다. 같은 번호 규칙을 쓰면 `characters`의 번호와 겹치고(피카츄 2500), 세대·타입 같은 필수 칸이 필요 없어서다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | `integer` | PK | `도감 번호 × 100 + 폼 번호`. `characters`와 같은 규칙이지만 표가 달라 겹쳐도 된다. 다시 시드해도 바뀌지 않는다 (편지가 참조) |
+| dex_no | `integer` | NOT NULL | 전국도감 번호 |
+| form | `varchar(20)` | NOT NULL, default `base` | 유나이트에 나오는 폼 (`alola`, `galar`, `mega-x`, `mega-y` 등) |
+| name_ko | `varchar(50)` | NOT NULL | 화면 이름 |
+| slug | `varchar(40)` | NOT NULL, UNIQUE, **utf8mb4_bin** | 영어 이름. 소문자, 띄어쓰기·특수문자는 `-`, 폼은 뒤에 붙인다 (`absol`, `mr-mime`, `ninetales-alola`, `mewtwo-mega-x`). **이미지 파일 이름이다** (TD-22) |
+| sort_order | `integer` | NOT NULL | 선택기 정렬 |
+| active | `boolean` | NOT NULL, default `true` | 선택기에 노출할지. 행은 지우지 않는다 |
+
+- UNIQUE (`dex_no`, `form`)
+- 데이터는 시드로 넣는다. 목록을 어디에 둘지(이미지 폴더의 목록 파일 등)는 시드 이슈에서 정한다 [미정]
+- **이미지는 포켓몬마다 2장**이고 주소는 저장하지 않고 `slug`로 만든다 (이로치 주소를 일반 주소에서 만드는 것과 같은 방식, #80) (TD-22)
+  - 전신 `/unite/full/{slug}.webp` — 포켓몬 선택 화면, 열린 편지
+  - 얼굴 확대 `/unite/stamp/{slug}.webp` — 유나이트 트리의 장식. FE가 우표 모양으로 가공한다
+- 대체 팩으로 바꾸면 `characters`와 같이 `dex_no`로 오너먼트에 대응시킨다 (POL-IP-02, POL-UNI-05)
 
 ### characters — 캐릭터 팩 (포켓몬)
 
@@ -224,11 +317,13 @@ erDiagram
 | 대체 캐릭터 팩 | DB가 아니라 FE 에셋 + 매핑 규칙 | 아래 참고 |
 | 공지 배너 문구, 공개 시각, 활성 팩, 켜진 로그인 제공자 | 서버 설정(환경 변수) | |
 | 포켓몬 공용 트리 | 표 없음. 트리가 있는지와 편지 수는 `public_letters`를 세서 안다 (TD-03) | POL-PUB-02 |
+| 유나이트 작별 트리 | 표 없음. 트리가 전체에 하나라 구분할 번호·주인·`tree_id`가 필요 없고, `unite_letters`의 편지는 모두 이 트리의 편지다. 공개 시각은 `REVEAL_AT`을 같이 쓰고, 접수 마감(2027-03-23 09:00 KST)은 서버 설정(예: `UNITE_CLOSE_AT`), 제목·소개 문구는 FE 문구 설정에 둔다. 작별 트리가 더 생기면 그때 표를 만든다 (2026-12-03 TD-23) | POL-UNI-01, 04 |
 | 포켓몬 답장 | 표 없음. 트리 주인이 숨기지 않은 공용 편지를 보낸 포켓몬을 `public_letters`에서 묶어 계산한다. 문구는 볼 때 현재 문구를 쓴다 (TD-04) | POL-PUB-07, 09 |
 | 랜딩 3시간 순위 | 3시간마다 한 번 세어 고정. 서버 메모리에 둘지 작은 결과 표에 둘지는 구현 때 정한다 | POL-LND-01 |
 | 트리 옆 포켓몬 6마리 선택, 이로치 | FE가 새로고침마다 뽑는다. 저장하지 않음 | POL-CMP-10, 11 |
 | 일일 서버 지표 | DB 표 없이 서버의 `metrics.csv` 파일 (TD-14) | POL-OPS-07 |
 | 고유 답장 문구 | DB 표인지 설정 파일인지 [미정] | POL-PUB-09 |
+| 유나이트 포켓몬 이미지 파일 | DB도 저장소도 아닌 **배포 서버 폴더**(`full/`, `stamp/`). Caddy가 `/unite/*`로 제공한다. 공개 저장소에 커밋하지 않는다 (TD-21, #94) | POL-UNI-05 |
 
 ## 대체 팩 매핑
 
@@ -270,6 +365,16 @@ GROUP BY p.dex_no ORDER BY letters DESC;
 - 답장이 달리는 시각 = max(공개 시각, `first_letter_at`) (POL-PUB-07)
 - 랜덤 선택은 FE가 하므로 서버의 랜덤 후보 쿼리는 없다 (POL-CHR-03, 2026-11-20)
 
+```sql
+-- (계획) 운영자: 숨겨진 편지와 신고 수 보기 (POL-RPT-03). 유나이트는 unite_letters / unite_letter_reports
+SELECT p.id, p.content, p.created_at, count(r.reporter_id) AS reports
+FROM public_letters p LEFT JOIN public_letter_reports r ON r.public_letter_id = p.id
+WHERE p.hidden = true GROUP BY p.id ORDER BY p.created_at;
+
+-- (계획) 운영자: 확인해 보니 멀쩡해서 되돌림. 이후 신고가 쌓여도 자동으로 숨기지 않는다 (TD-18)
+UPDATE public_letters SET hidden = false, reviewed_at = NOW(6) WHERE id = :id;
+```
+
 ## 마이그레이션 계획
 
 | 파일 | 내용 |
@@ -278,7 +383,7 @@ GROUP BY p.dex_no ORDER BY letters DESC;
 | `V2__replace_tree_name_with_owner_nickname.sql` | `users.nickname` 추가(NULL, 공백만 불가 CHECK), `trees.name`과 그 CHECK 삭제 (#58) |
 | (계획) `V3` | `messages.shiny` 추가, `messages.selection_type`과 그 CHECK 삭제 (#38, MR-20). `messages.request_id` `CHAR(36) NOT NULL`과 UNIQUE (`tree_id`, `request_id`) 추가 (#81). 메시지 API 구현 전이라 기존 행이 없어 NOT NULL로 추가할 수 있다. 운영 DB에 행이 있으면 구현 시 다시 확인한다 |
 | ~~(계획) 이후 버전 `tree_companions`~~ | 2026-12-03 계획 삭제. 함께 지낼 포켓몬을 없앴다 (TD-06) |
-| (계획) 새 버전 | `users.withdrawn_at DATETIME(6) NULL` 추가, `public_letters`·`reply_openings` 테이블과 위 제약·인덱스 (TD-02·09·10). 별도 `[db]` 이슈에서 구현 전에 확인받는다. 이미 `main`에 병합된 V1·V2는 고치지 않는다 |
+| (계획) 새 버전 | `users.withdrawn_at DATETIME(6) NULL` 추가, `public_letters`·`reply_openings` 테이블과 위 제약·인덱스 (TD-02·09·10), `public_letters.reviewed_at`, `unite_characters`·`unite_letters`·`public_letter_reports`·`unite_letter_reports` 테이블 (TD-17~20). 별도 `[db]` 이슈에서 구현 전에 확인받는다. 이미 `main`에 병합된 V1·V2는 고치지 않는다 |
 | (시드) `scripts/seed-characters` | PokéAPI → characters, balls. 배포 환경에서 1회 실행, 다시 실행해도 같은 결과(idempotent). 세대는 `pokemon-form` → `version_group` → `generation`, 타입은 `pokemon.types`에서 받는다 (POL-CHR-07) |
 
 ## 용량 추정
