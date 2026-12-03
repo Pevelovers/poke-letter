@@ -1,6 +1,6 @@
 # API 명세
 
-> 버전 1.6 · 2026-12-03 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.7 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
@@ -8,6 +8,7 @@
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). 낡은 내용 정리: CSRF 현재 상태, `NOT_FOUND` 에러, `fields` 형식, #74 전 대체 팩 빈 목록
 > 2026-12-02 개정 (#81, BE 메시지 API 구현 전이라 실제 영향 없음): 메시지 보내기 요청에 중복 저장 방지 번호 `requestId`(필수) 추가. 같은 트리에 같은 `requestId`가 다시 오면 새로 저장하지 않고 `200 OK`로 처음 저장한 편지를 돌려준다
 > 2026-12-03 개정 (#89, 테이블 검토 [TD-*](../planning/mvp-reset/decisions-2026-12-03.md)): `DELETE /me`를 7일 유예로 바꿈. `GET /trees/{treeId}`의 `companions` 의미 변경(직접 고른 포켓몬 → 12/25 이후 답장을 연 포켓몬, `slot`·`shiny` 없음)과 주인 전용 `replies` 추가. `PUT /trees/{treeId}/companions` 삭제. 글자 수는 코드 포인트, 줄바꿈 1자. 닉네임 사칭 단어 거절. `companions`는 지금 구현에서 항상 빈 배열이라 형태가 바뀌어도 실제 영향은 없다 (BE DTO 수정은 별도 이슈)
+> 2026-12-04 개정 (#96): 6장 포켓몬 공용 트리 계약 확정. `GET /trees/{treeId}`의 `replies`·`companions` 항목 형태 확정(`pokemon` 객체), 답장 열기 API, 공용 편지 신고, 랜딩. 새 에러 코드. 공용 트리는 구현 전이라 실제 영향 없음
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 
@@ -37,9 +38,13 @@
 | 403 | `FORBIDDEN` | 내 트리가 아님, CSRF 실패 |
 | 403 | `NOT_REVEALED` | 공개 시각 전에 내용을 요청함 |
 | 404 | `TREE_NOT_FOUND` / `MESSAGE_NOT_FOUND` / `CHARACTER_NOT_FOUND` / `BALL_NOT_FOUND` | 트리 주인이 탈퇴를 신청해 7일 유예 중이면 그 트리도 `TREE_NOT_FOUND`다 (POL-PRV-03) |
+| 404 | `POKEMON_NOT_FOUND` / `LETTER_NOT_FOUND` / `REPLY_NOT_FOUND` | 공용 트리의 도감 번호, 공용 편지, 답장이 없음. 숨긴 편지와 탈퇴 유예 중인 작성자의 편지도 없는 것으로 본다 (6장) |
 | 404 | `NOT_FOUND` | 알 수 없는 주소. 어느 엔드포인트에도 맞지 않는 경로를 요청함 ("요청한 주소를 찾을 수 없어요.") |
 | 409 | `TREE_ALREADY_EXISTS` | 이미 트리가 있음 (POL-TRE-01) |
 | 409 | `TREE_FULL` | 트리당 최대 메시지 수 초과 (POL-ABU-03). 이미 저장된 `requestId`의 재요청은 `200 OK`로 원래 편지를 돌려준다 (#81) |
+| 409 | `NICKNAME_REQUIRED` | 닉네임을 정하지 않은 계정이 공용 편지를 씀 (POL-PUB-03) |
+| 409 | `DAILY_LETTER_LIMIT` / `POKEMON_DAILY_LIMIT` | 공용 편지 하루 3통 / 같은 포켓몬 하루 1통 초과 (POL-PUB-05) |
+| 403 | `LETTERS_CLOSED` | 1/31 이후 읽기 전용이라 편지를 받지 않음 (US-09) |
 | 429 | `TOO_MANY_REQUESTS` | Rate Limit 초과. `Retry-After` 헤더 포함 (POL-ABU-01) |
 | 500 | `INTERNAL_ERROR` | |
 
@@ -171,10 +176,10 @@ OAuth 앱 등록 결과 (2026-11-18)
     { "messageId": 101, "nickname": "피카츄친구", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "shiny": true, "character": null, "createdAt": "2026-12-02T21:14:00+09:00" }
   ],
   "companions": [
-    { "dexNo": 385, "character": { "characterId": 38500, "name": "지라치", "imageUrl": "https://.../sprites/pokemon/385.png", "shinyImageUrl": "https://.../sprites/pokemon/shiny/385.png" } }
+    { "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://.../sprites/pokemon/385.png", "shinyImageUrl": "https://.../sprites/pokemon/shiny/385.png" } }
   ],
   "replies": [
-    { "dexNo": 385, "character": { "characterId": 38500, "name": "지라치", "imageUrl": "https://..." }, "repliedAt": "2026-12-25T00:00:00+09:00" }
+    { "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "opened": false, "repliedAt": "2026-12-25T00:00:00+09:00" }
   ],
   "page": { "number": 0, "size": 10, "totalPages": 3 }
 }
@@ -189,12 +194,11 @@ OAuth 앱 등록 결과 (2026-11-18)
   - 6마리로 줄이지 않는다. 많아야 수십 마리이고, **6마리를 무작위로 고르는 것과 이로치(한 마리당 2%)는 FE가 새로고침마다 뽑는다** (POL-CMP-10, 11). 서버가 무작위를 하지 않으므로 같은 요청에 같은 응답이 나가 캐시·ETag를 쓸 수 있다
   - `slot`과 `shiny`는 없앴다. 이로치는 저장하지 않으므로 FE가 뽑은 결과에 따라 `imageUrl` 또는 `shinyImageUrl`을 쓴다
   - 숨겨진 답장(POL-PUB-07)의 포켓몬은 넣지 않는다. 숨김을 되돌리면 다시 들어간다
-  - [제안] 항목 형태(`dexNo` + 그 종의 기본 폼 `character`)는 공용 트리 `[api]` 이슈에서 확정한다. 지금 구현은 항상 빈 배열이다
+  - 항목 형태는 [6장](#6-포켓몬-공용-트리) `pokemon` 객체로 확정했다 (2026-12-04 #96). 지금 구현은 항상 빈 배열이다
 - `replies`: **포켓몬 답장 장식. 트리 주인(`isOwner = true`)에게만 넣고, 방문자 응답에는 필드째 넣지 않는다** (POL-PUB-08, 2026-12-03 TD-05)
   - 친구 편지 `decorations`와 섞지 않고 따로 **페이지 없이 전부** 준다. `messageCount`, `full`, `page`는 친구 편지만 센다 (답장은 200개 제한 밖, POL-PUB-07)
   - 답장 1통 = 트리 주인이 숨기지 않은 공용 편지를 1통 이상 보낸 포켓몬 하나. 공개 전에는 빈 배열이다
-  - 답장 문구는 이 응답에 넣지 않는다. 답장을 여는 API는 별도 `[api]` 이슈에서 정한다 [미정]. 답장 장식의 볼도 [미정]
-  - [제안] 항목 형태는 공용 트리 `[api]` 이슈에서 확정한다
+  - 항목 형태, 몬스터볼 고정, `opened`, 답장 열기 API는 [6장](#6-포켓몬-공용-트리)에 있다 (2026-12-04 #96)
 - `ball`: 장식으로 달린 볼. 작성자가 고른 것이라 공개 전에도 보여 준다 (POL-CHR-10). 대체 팩이면 일반 크리스마스 볼로 바꿔 돌려준다 (POL-IP-02)
 
 ### ~~`PUT /trees/{treeId}/companions`~~ — 삭제 (2026-12-03)
@@ -365,16 +369,160 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - 전체 수, 수집률, 빈칸은 내려주지 않는다 (POL-CHR-05)
 - 같은 포켓몬이라도 이로치는 따로 묶는다 (POL-CHR-12)
 
-## 6. 포켓몬 공용 트리 (계약은 별도 `[api]` 이슈)
+## 6. 포켓몬 공용 트리
 
-트리 보기, 편지 쓰기, 랜딩 순위, 답장 목록, 답장 열기의 요청·응답은 공용 트리 `[api]` 이슈에서 정한다. 2026-12-03 테이블 검토에서 정해 계약이 따라야 할 것만 적는다 ([TD-*](../planning/mvp-reset/decisions-2026-12-03.md)).
+> 2026-12-04 계약 확정 (#96). 근거: [결정 기록 TD-*](../planning/mvp-reset/decisions-2026-12-03.md), 표는 [ERD](../product/erd.md)의 `public_letters`, `reply_openings`, `reply_texts`, `public_letter_reports`
 
-- **글자 수:** 편지 `content` 1~500자, 위 공통 글자 수 기준과 같다
-- **중복 저장 방지:** 공용 편지도 `requestId`(UUID)를 받는다. 같은 사람(`author_id`)이 같은 `requestId`로 다시 보내면 새로 저장하지 않고 처음 저장한 편지를 돌려준다. 이 확인을 **하루 한도(1인 3통, 같은 포켓몬 1통) 확인보다 먼저** 한다 (POL-PUB-11, TD-16). 예: 오늘 3번째 편지의 재전송은 한도 초과가 아니라 처음 저장한 편지를 받는다
-- **하루 한도:** KST 자정 기준 (POL-PUB-05)
-- **숨김:** 숨긴 편지(신고 5건 자동 또는 운영자)는 공용 트리에서 보이지 않고 랜딩 순위에서 세지 않는다. 그 편지로만 온 답장도 숨긴다. 랜딩 순위는 3시간마다 세어 고정하므로 집계 뒤 숨김은 다음 집계에 반영한다 (POL-PUB-07, POL-LND-01)
-- **탈퇴 유예:** 작성자가 탈퇴 유예 중이면 그 사람의 편지를 트리·순위·답장에서 뺀다 (POL-PUB-12)
-- **답장 열기 API: 별도 `[api]` 이슈에서 정함** [미정] (개봉 화면에서 친구 편지와 같이 여는지 따로 여는지도 함께)
+### 공통 규칙
+
+- **트리 = 기본 종.** 주소의 `{dexNo}`는 전국도감 번호다. 리전폼·이로치는 기본 종 트리 하나로 묶는다 (POL-PUB-01)
+- **`pokemon` 객체:** 트리를 대표하는 포켓몬. 그 종의 기본 폼(`characters`의 `form = base`)으로 만든다
+  ```json
+  { "dexNo": 385, "name": "지라치", "imageUrl": "https://.../sprites/pokemon/385.png", "shinyImageUrl": "https://.../sprites/pokemon/shiny/385.png" }
+  ```
+  대체 팩이면 오너먼트 이름과 이미지로 바꿔 준다 (POL-IP-02)
+- **트리가 있는지:** 숨기지 않은 편지가 1통 이상 있으면 트리가 있다 (POL-PUB-02). 트리를 따로 저장하지 않는다
+- **세지 않는 편지:** 숨긴 편지(`hidden`)와 탈퇴 유예 중인 작성자의 편지는 목록·편지 수·답장·순위 어디에도 넣지 않는다 (POL-PUB-07, 12)
+- **글자 수:** `content` 1~500자, 공통 글자 수 기준과 같다
+- **1/31 이후:** 읽기 전용이라 편지 쓰기가 막힌다 (US-09). 트리 보기 응답의 `acceptingLetters`로 알 수 있다
+
+### `GET /pokemon-trees` — 트리가 있는 포켓몬 목록 (누구나)
+
+트리 찾기 화면(US-13)이 쓴다. 이름 검색은 FE가 `GET /characters`로 하고, 이 목록으로 "트리 있음/없음"과 편지 수를 표시한다.
+
+```json
+{ "trees": [ { "dexNo": 385, "letterCount": 42 }, { "dexNo": 25, "letterCount": 17 } ] }
+```
+- 편지 수가 많은 순 (인기순 노출). 편지가 없는 포켓몬은 넣지 않는다
+- 많아야 1,025개(전체 종 수)라 페이지 없이 전부 준다. `Cache-Control: public, max-age=60`
+
+### `GET /pokemon-trees/{dexNo}` — 포켓몬 트리 보기 (누구나)
+
+쿼리: `page` (0부터, 기본 0), 페이지당 10개 (개인 트리와 같음)
+
+```json
+{
+  "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." },
+  "revealed": false,
+  "acceptingLetters": true,
+  "letterCount": 42,
+  "decorations": [
+    { "letterId": 9001, "nickname": "하늘", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": true, "createdAt": "2026-12-19T21:14:00+09:00" }
+  ],
+  "me": { "dailyLimit": 3, "sentToday": 1, "sentToThisPokemonToday": true, "replyReserved": true, "nicknameRequired": false },
+  "page": { "number": 0, "size": 10, "totalPages": 5 }
+}
+```
+- **최근 편지부터** 보여 준다 (US-16). 정렬은 `created_at DESC, id DESC`
+- **편지가 없는 포켓몬도 `200 OK`다.** `letterCount = 0`, 빈 `decorations` → FE가 "아직 지라치 트리가 없어요. 첫 편지를 보내 보세요"를 보여 준다 (MR-10). 없는 도감 번호면 `404 POKEMON_NOT_FOUND`
+- **내용은 이 응답에 없다.** 공개 후에는 장식을 눌러 아래 "편지 열기"로 읽는다
+- `mine`: 로그인한 사람이 쓴 편지면 `true`. 비로그인이면 항상 `false`
+- **`me`: 로그인했을 때만 넣고, 비로그인이면 필드째 뺀다.** 쓰기 전에 한도를 알려 주기 위한 칸이다 (2026-12-04 결정)
+  - `dailyLimit`(3), `sentToday`: 오늘(KST 자정 기준) 보낸 공용 편지 수. 숨긴 편지도 센다(한도는 보낸 횟수다)
+  - `sentToThisPokemonToday`: 오늘 이 포켓몬에게 이미 보냈는지
+  - `replyReserved`: 이 포켓몬의 답장이 이미 예약됐는지(숨기지 않은 편지가 있음). `true`면 FE가 "지라치의 답장은 이미 예약되어 있어요"를 보여 준다 (US-14 E3)
+  - `nicknameRequired`: 닉네임이 없는 계정이면 `true` → FE가 닉네임 정하기로 보낸다 (POL-PUB-03)
+  - FE는 `sentToday >= dailyLimit`이거나 `sentToThisPokemonToday`면 "편지 쓰기" 버튼을 막고 이유를 보여 준다 (US-14 E1·E2)
+- 이 응답은 로그인 여부에 따라 달라지므로 공유 캐시에 두지 않는다
+
+### `GET /pokemon-trees/{dexNo}/letters/{letterId}` — 편지 열기 (누구나, 공개 후)
+
+```json
+{ "letterId": 9001, "nickname": "하늘", "content": "지라치야 메리 크리스마스!", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": true, "createdAt": "2026-12-19T21:14:00+09:00" }
+```
+- 공개 전 `403 NOT_REVEALED` (POL-PUB-06). 공개 후 도착한 편지는 바로 열 수 있다
+- 숨긴 편지, 탈퇴 유예 중인 작성자의 편지, 다른 트리의 편지면 `404 LETTER_NOT_FOUND`
+
+### `POST /pokemon-trees/{dexNo}/letters` — 편지 쓰기 (로그인, CSRF)
+
+요청
+```json
+{ "requestId": "5c1d6a0e-2f1b-4e8a-9a63-0d7c2b1e4f90", "content": "지라치야 메리 크리스마스!", "ballId": 4, "allowMasking": false }
+```
+응답 `201 Created` (처음 저장) · `200 OK` (같은 `requestId` 재요청)
+```json
+{
+  "letter": { "letterId": 9001, "nickname": "하늘", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": true, "createdAt": "2026-12-19T21:14:00+09:00" },
+  "me": { "dailyLimit": 3, "sentToday": 2, "sentToThisPokemonToday": true, "replyReserved": true, "nicknameRequired": false }
+}
+```
+- 닉네임 칸은 없다. 계정 닉네임으로 보낸다 (MR-01). 포켓몬도 고르지 않는다 (트리가 곧 받는 포켓몬, MR-02)
+- `requestId`, `allowMasking`, `content` 검증은 개인 트리 메시지 보내기와 같다 (#81, POL-PUB-10, 11)
+- **처리 순서** (TD-16)
+  1. 로그인·CSRF → 입력 검증 → 닉네임 확인 → 볼·포켓몬 확인 → 욕설 필터
+  2. **같은 사람의 같은 `requestId`가 이미 있으면 `200 OK`로 처음 저장한 편지를 돌려준다** (한도를 세지 않는다)
+  3. 하루 한도 확인 → 저장
+- 같은 사람이 동시에 두 통을 보내 한도를 넘지 않도록, 한도 확인과 저장은 그 사용자 행을 잠근 뒤(`SELECT ... FOR UPDATE`) 한다
+- 에러
+  | HTTP | code | 상황 |
+  |---|---|---|
+  | 401 | `UNAUTHORIZED` | 로그인 안 함 → FE는 로그인 후 이 화면으로 돌아온다 (US-14) |
+  | 409 | `NICKNAME_REQUIRED` | 닉네임이 없는 계정 (POL-PUB-03) |
+  | 409 | `DAILY_LETTER_LIMIT` | 오늘 3통을 이미 보냄 ("오늘은 편지를 모두 보냈어요. 내일 다시 보내 주세요") |
+  | 409 | `POKEMON_DAILY_LIMIT` | 오늘 이 포켓몬에게 이미 보냄 ("지라치에게는 내일 다시 보낼 수 있어요") |
+  | 403 | `LETTERS_CLOSED` | 1/31 이후 읽기 전용 (US-09) |
+  | 404 | `POKEMON_NOT_FOUND` / `BALL_NOT_FOUND` | 없는 도감 번호, 활성 볼이 아님 |
+  | 422 | `INAPPROPRIATE_CONTENT` | 개인 트리와 같다 |
+- 12/25 이후에 보내면 편지는 바로 공개되고, 처음 보낸 포켓몬이면 답장도 바로 트리 주인의 트리에 달린다 (MR-05)
+
+### 내 트리의 답장 — `GET /trees/{treeId}`의 `replies` (트리 주인)
+
+[3장 트리 보기](#get-treestreeid--트리-보기-누구나)의 `replies` 항목 형태다.
+
+```json
+"replies": [
+  { "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "opened": false, "repliedAt": "2026-12-25T00:00:00+09:00" }
+]
+```
+- 트리 주인에게만 넣고 방문자 응답에는 필드째 뺀다 (POL-PUB-08). 페이지 없이 전부, `repliedAt` 오름차순
+- **공개 전에는 빈 배열이다.** 공개 후에는 숨기지 않은 편지를 1통 이상 보낸 포켓몬마다 1개다 (POL-PUB-07)
+- `repliedAt` = max(공개 시각, 그 포켓몬에게 보낸 숨기지 않은 편지 중 가장 이른 시각)
+- **`ball`은 항상 몬스터볼이다** (2026-12-04 결정). 대체 팩이면 일반 크리스마스 볼로 바꿔 준다
+- `opened`: 트리 주인이 이 답장을 열었는지(`reply_openings`에 있는지)
+- 답장 문구는 이 응답에 없다. 아래 "답장 열기"로 받는다
+- FE는 친구 편지 장식과 **같은 모양**으로 트리에 섞어 달고, 보낸 사람 자리에 `pokemon.name`을 보여 준다 (MR-03)
+
+### `POST /trees/{treeId}/replies/{dexNo}/open` — 답장 열기 (트리 주인, CSRF, 공개 후)
+
+트리 주인이 답장 장식을 **하나씩 눌러** 연다 (2026-12-04 결정). 열면 그 포켓몬이 트리 옆을 걷기 시작한다 (POL-CMP-08).
+
+응답 `200 OK`
+```json
+{ "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "text": "하늘, 편지 고마워! 소원 하나를 꼭 이뤄 줄게. — 지라치", "repliedAt": "2026-12-25T00:00:00+09:00", "openedAt": "2026-12-25T00:03:10+09:00" }
+```
+- 처음 열면 `reply_openings`에 (사용자, 도감 번호, 시각)을 적는다. **다시 열어도 같은 응답이고 `openedAt`은 처음 연 시각 그대로다** (같은 요청을 여러 번 보내도 결과가 같다). 다시 읽을 때도 이 API를 쓴다
+- `text`: `reply_texts`에서 이 포켓몬의 고유 답장, 없으면 공통 문구. 문구 안의 `{nickname}`은 트리 주인 닉네임, `{pokemon}`은 포켓몬 이름으로 바꾼다. 볼 때마다 현재 문구를 쓴다 (POL-PUB-09)
+- 공개 전 `403 NOT_REVEALED`, 트리 주인이 아니면 `403 FORBIDDEN`, 답장이 없거나 숨겨졌으면 `404 REPLY_NOT_FOUND`
+- 트리 주인은 답장을 지울 수 없다. 삭제 API가 없다 (POL-PUB-07)
+
+### 트리 옆 포켓몬 — `GET /trees/{treeId}`의 `companions` (누구나) · 출시 후 가능
+
+```json
+"companions": [ { "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." } } ]
+```
+- 트리 주인이 연 답장 중 지금 숨겨지지 않은 답장의 포켓몬 전체, `openedAt` 오름차순 (POL-CMP-08~12)
+- 6마리 무작위와 이로치(한 마리당 2%)는 FE가 새로고침마다 뽑는다. 서버는 무작위를 하지 않는다
+- **걷기 연출은 출시 후에 붙여도 된다** (2026-12-04 결정, #96). 그때까지 FE는 이 필드를 무시해도 된다
+
+### `POST /public-letters/{letterId}/reports` — 공용 편지 신고 (로그인, CSRF)
+
+요청 본문 없음 (사유를 받지 않는다, TD-17). 응답 `204 No Content`
+- **같은 사람이 다시 신고해도 `204`다.** 새로 저장하지 않고 1건으로 센다. FE는 누를 때마다 "신고했어요"를 보여 준다 (2026-12-04 결정). 응답에 "이미 신고함" 여부를 넣지 않는다
+- **자기 편지도 신고할 수 있다** (2026-12-04 결정)
+- 공개 전에도 신고할 수 있다. 닉네임만 보고 판단한다 (US-16 E3)
+- 신고를 저장한 뒤 그 편지의 신고가 5건 이상이고 운영자 확인(`reviewed_at`)이 없으면 숨긴다 (POL-RPT-02, 03)
+- 비로그인 `401 UNAUTHORIZED` → FE는 로그인으로 안내한다 (POL-RPT-01). 숨긴 편지나 없는 편지면 `404 LETTER_NOT_FOUND`
+- 유나이트 편지 신고는 같은 형태로 `POST /unite-letters/{letterId}/reports`다 (#97)
+
+### `GET /landing` — 랜딩 인기 트리 (누구나) · 출시 후 가능
+
+```json
+{ "popular": { "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "letterCount": 12, "basis": "RECENT", "from": "2026-12-19T12:00:00+09:00", "to": "2026-12-19T15:00:00+09:00" } }
+```
+- `basis`: `RECENT`(방금 끝난 3시간 구간에서 가장 많이 받음, `letterCount`는 그 구간 편지 수) 또는 `ALL_TIME`(3시간 동안 편지가 없어 누적 1등, `from`·`to`는 `null`) (POL-LND-01, 02)
+- 트리가 하나도 없으면 `{ "popular": null }` → FE가 "아직 포켓몬 트리가 없어요. 첫 편지를 보내 보세요"를 보여 준다
+- 3시간마다(0·3·6·9·12·15·18·21시 KST) 한 번 세어 다음 구간까지 고정한다. 집계 뒤 숨김은 다음 집계에 반영한다. 공동 1등이면 요청마다 무작위로 하나
+- **출시 후에 붙여도 된다** (2026-12-04 결정, #96). 그때까지 FE는 랜딩에서 인기 트리 대신 트리 찾기 입구를 크게 보여 준다
 
 ---
 
@@ -392,6 +540,10 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 | `GET /trees/{id}/messages`, `.../{messageId}` | | | ✓ | ✓ |
 | `DELETE /trees/{id}/messages/{messageId}` | | | ✓ | |
 | `GET /trees/{id}/messages/export` | | | ✓ | ✓ |
+| `GET /pokemon-trees`, `GET /pokemon-trees/{dexNo}`, `GET /landing` | ✓ | | | |
+| `GET /pokemon-trees/{dexNo}/letters/{letterId}` | ✓ | | | ✓ |
+| `POST /pokemon-trees/{dexNo}/letters`, `POST /public-letters/{id}/reports` | | ✓ | | |
+| `POST /trees/{id}/replies/{dexNo}/open` | | | ✓ | ✓ |
 | `GET /characters` | ✓ | | | |
 | `GET /balls` | ✓ | | | |
 | `GET /trees/{id}/collection` | | | ✓ | ✓ |
@@ -399,7 +551,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 ## 보안 구현 메모
 
-- `SecurityConfig`: `/api/v1/config`, `GET /api/v1/trees/*`, `POST /api/v1/trees/*/messages`, `GET /api/v1/characters`, `GET /api/v1/balls`, `GET /t/*`, OAuth 경로, 헬스 체크만 `permitAll`. 나머지는 인증 필요
+- `SecurityConfig`: `/api/v1/config`, `GET /api/v1/trees/*`, `POST /api/v1/trees/*/messages`, `GET /api/v1/characters`, `GET /api/v1/balls`, `GET /api/v1/pokemon-trees/**`, `GET /api/v1/landing`, `GET /t/*`, OAuth 경로, 헬스 체크만 `permitAll`. 나머지는 인증 필요
 - 트리 주인 확인은 컨트롤러가 아니라 서비스 계층에서 `tree.owner_id == 로그인 사용자`로 한다
 - 공개 여부 확인(`now >= revealAt`)도 서비스 계층에서 하고, 테스트에서 시각을 바꿀 수 있도록 `Clock`을 주입한다
 - `SecurityConfig`는 CSRF를 켠 상태다(`csrf.spa()`). SPA는 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보낸다. 익명 메시지 작성(`POST /api/v1/trees/*/messages`)만 CSRF 대상에서 뺀다 (POL-ABU-04)
