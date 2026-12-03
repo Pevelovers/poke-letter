@@ -88,7 +88,7 @@ public class MessageService {
 		Integer characterId = required("characterId", request.characterId());
 		Integer ballId = required("ballId", request.ballId());
 
-		Tree tree = treeRepository.findByPublicId(publicTreeId)
+		Tree tree = treeRepository.findVisibleByPublicId(publicTreeId)
 			.orElseThrow(() -> new ApiException(ErrorCode.TREE_NOT_FOUND));
 		PackCharacter character = characterRepository
 			.findByIdAndPackAndActiveTrue(characterId, appProperties.characterPack().id())
