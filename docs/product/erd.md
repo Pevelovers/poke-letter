@@ -6,7 +6,7 @@
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). `characters.shiny_image_url` 계획을 없애고 마이그레이션 번호를 실제 파일에 맞춤
 > 2026-12-02 개정 (#81): `messages.request_id`(중복 저장 방지 번호)와 UNIQUE (`tree_id`, `request_id`) 추가 계획. 계획 마이그레이션 V3에 함께 묶음
 > 2026-12-03 개정 (#89, 테이블 검토 [TD-*](../planning/mvp-reset/decisions-2026-12-03.md)): **계획** `public_letters`(공용 편지), `reply_openings`(답장을 연 기록), `users.withdrawn_at`(탈퇴 7일 유예) 추가. 함께 지낼 포켓몬을 없애 `tree_companions` 계획 삭제. 공용 트리·답장·랜딩 순위는 표 없이 계산. `del_yn`은 두지 않음. 시각은 KST로 저장. 마이그레이션은 별도 `[db]` 이슈에서 한다
-> 2026-12-03 개정 (#91): 탈퇴 7일 뒤 실제 삭제는 **계정 행만 지우고 나머지는 FK `ON DELETE CASCADE`로 함께 지운다**로 확정(`public_letters.author_id`, `reply_openings.user_id`). 트리·메시지와 같은 규칙. `trees` 표 깨짐과 다이어그램의 UK 표기 수정
+> 2026-12-03 개정 (#91): 탈퇴 7일 뒤 실제 삭제는 **계정 행만 지우고 나머지는 FK `ON DELETE CASCADE`로 함께 지운다**로 확정(`public_letters.author_id`, `reply_openings.user_id`). 트리·메시지와 같은 규칙. `public_letters.ball_id`도 FK → `balls.id`로 확정. `trees` 표 깨짐과 다이어그램의 UK 표기 수정
 > 근거: [기능 정의서](features.md), [정책 정의서](policies.md) · DBMS: **MySQL 8.0.16 이상** (운영은 배포 인프라 제공, 로컬·테스트는 MySQL 8.4 LTS). 2026-11-19 PostgreSQL에서 전환 (#33)
 
 ## 다이어그램
@@ -152,7 +152,7 @@ erDiagram
 | author_id | `bigint` | NOT NULL, FK → users.id ON DELETE CASCADE | 작성자. 탈퇴 7일 뒤 계정을 지울 때 함께 지워진다 (POL-PRV-03, 2026-12-03 결정 #91) |
 | dex_no | `integer` | NOT NULL | 받는 포켓몬의 기본 종(도감 번호). 리전폼·이로치는 기본 종 트리에 묶는다 (POL-PUB-01) |
 | content | `varchar(500)` | NOT NULL | 마스킹 후, 일반 텍스트 (POL-PUB-04, 10) |
-| ball_id | `integer` | NOT NULL | `balls.id`. 장식으로 달리는 볼 |
+| ball_id | `integer` | NOT NULL, FK → balls.id | 장식으로 달리는 볼. `messages.ball_id`와 같이 FK로 잇는다. 볼은 지우지 않고 `active`로 숨기므로 FK로 막히는 일이 없다 (2026-12-03 결정 #91) |
 | request_id | `char(36)` | NOT NULL | 중복 저장 방지 번호 (POL-PUB-11) |
 | hidden | `boolean` | NOT NULL, default `false` | 숨김. 신고 5건이면 자동으로, 또는 운영자가 SQL로 바꾼다. 되돌릴 수 있다 (POL-RPT) |
 | created_at | `datetime(6)` | NOT NULL, KST | |
