@@ -8,6 +8,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -20,6 +21,9 @@ import org.hibernate.annotations.CreationTimestamp;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class User {
+
+	/** 탈퇴 신청 뒤 실제로 지우기까지 기다리는 기간. 이 안에 로그인하면 복구한다 (POL-PRV-03, TD-10). */
+	public static final Duration WITHDRAWAL_GRACE = Duration.ofDays(7);
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,6 +55,27 @@ public class User {
 	public User(Provider provider, String providerUserId) {
 		this.provider = provider;
 		this.providerUserId = providerUserId;
+	}
+
+	/** 탈퇴를 신청한다. 이미 신청했으면 처음 시각을 유지한다. */
+	public void requestWithdrawal(Instant now) {
+		if (this.withdrawnAt == null) {
+			this.withdrawnAt = now;
+		}
+	}
+
+	/** 유예 기간 안에 다시 로그인해 탈퇴 신청을 취소한다. */
+	public void cancelWithdrawal() {
+		this.withdrawnAt = null;
+	}
+
+	public boolean isWithdrawing() {
+		return withdrawnAt != null;
+	}
+
+	/** 탈퇴 신청 뒤 7일이 지났으면 {@code true}. 이 계정은 복구하지 않고 지운다. */
+	public boolean withdrawalExpired(Instant now) {
+		return withdrawnAt != null && !now.isBefore(withdrawnAt.plus(WITHDRAWAL_GRACE));
 	}
 
 	/** 닉네임을 정한다. 한 번 정하면 바꿀 수 없다 (POL-TRE-02). */

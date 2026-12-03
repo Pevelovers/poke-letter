@@ -75,7 +75,7 @@ public class MessageBoxService {
 	}
 
 	private Tree ownedTree(String publicTreeId, Long viewerId) {
-		Tree tree = treeRepository.findByPublicId(publicTreeId)
+		Tree tree = treeRepository.findVisibleByPublicId(publicTreeId)
 			.orElseThrow(() -> new ApiException(ErrorCode.TREE_NOT_FOUND));
 		if (!tree.getOwner().getId().equals(viewerId)) {
 			throw new ApiException(ErrorCode.FORBIDDEN);

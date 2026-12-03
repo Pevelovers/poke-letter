@@ -10,6 +10,12 @@ public interface TreeRepository extends JpaRepository<Tree, Long> {
 
 	Optional<Tree> findByPublicId(String publicId);
 
+	/**
+	 * 남에게 보여 줄 트리. 트리 주인이 탈퇴 유예 중이면 없는 트리로 본다 (POL-PRV-03). 주인 계정을 함께 읽는다.
+	 */
+	@Query("select t from Tree t join fetch t.owner o where t.publicId = :publicId and o.withdrawnAt is null")
+	Optional<Tree> findVisibleByPublicId(String publicId);
+
 	boolean existsByOwnerId(Long ownerId);
 
 	Optional<Tree> findByOwnerId(Long ownerId);

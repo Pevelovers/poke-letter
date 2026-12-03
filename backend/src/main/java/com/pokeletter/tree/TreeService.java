@@ -142,7 +142,7 @@ class TreeService {
 	 */
 	@Transactional(readOnly = true)
 	TreeResponse view(String publicId, Long viewerId, int page) {
-		Tree tree = treeRepository.findByPublicId(publicId)
+		Tree tree = treeRepository.findVisibleByPublicId(publicId)
 			.orElseThrow(() -> new ApiException(ErrorCode.TREE_NOT_FOUND));
 		boolean isOwner = viewerId != null && viewerId.equals(tree.getOwner().getId());
 		boolean revealed = appProperties.isRevealed(clock.instant());
@@ -159,7 +159,7 @@ class TreeService {
 	/** 공유 링크 미리보기용 트리 주인 닉네임. 없는 트리면 비어 있다. */
 	@Transactional(readOnly = true)
 	Optional<String> ownerNickname(String publicId) {
-		return treeRepository.findByPublicId(publicId).map(tree -> tree.getOwner().getNickname());
+		return treeRepository.findVisibleByPublicId(publicId).map(tree -> tree.getOwner().getNickname());
 	}
 
 	/** 공개 전에는 포켓몬을 넣지 않는다 (POL-RVL-01). 볼과 이로치 여부는 공개 전에도 준다 (POL-CHR-10, 12). */
