@@ -1,6 +1,6 @@
 # ERD
 
-> 버전 1.6 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.7 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%)
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). `characters.shiny_image_url` 계획을 없애고 마이그레이션 번호를 실제 파일에 맞춤
@@ -9,6 +9,7 @@
 > 2026-12-03 개정 (#91): 탈퇴 7일 뒤 실제 삭제는 **계정 행만 지우고 나머지는 FK `ON DELETE CASCADE`로 함께 지운다**로 확정(`public_letters.author_id`, `reply_openings.user_id`). 트리·메시지와 같은 규칙. `public_letters.ball_id`도 FK → `balls.id`로 확정. `trees` 표 깨짐과 다이어그램의 UK 표기 수정
 > 2026-12-03 개정 (#93): 유나이트 편지는 볼 대신 주력 포켓몬 얼굴 우표로 트리에 보여 `unite_letters.ball_id`를 두지 않음. 유나이트 이미지는 포켓몬마다 전신·우표 2장이고 `unite_characters.slug`(영어 이름)로 주소를 만든다. **계획** 신고 표 `public_letter_reports`·`unite_letter_reports`, 유나이트 편지 `unite_letters`, 유나이트 포켓몬 목록 `unite_characters`, 편지의 운영자 확인 칸 `reviewed_at` 추가. 근거: [TD-17~22](../planning/mvp-reset/decisions-2026-12-03.md)
 > 2026-12-04 개정 (#96): **계획** 답장 문구 표 `reply_texts` 추가(공통 문구 + 포켓몬별 고유 답장, 운영자가 SQL로 추가). 근거: [TD-24](../planning/mvp-reset/decisions-2026-12-03.md)
+> 2026-12-04 개정 (#98, #99, #126): V3 마이그레이션 적용(`V3__add_message_shiny_and_request_id.sql`). 시각 KST 저장 설정 적용
 > 근거: [기능 정의서](features.md), [정책 정의서](policies.md) · DBMS: **MySQL 8.0.16 이상** (운영은 배포 인프라 제공, 로컬·테스트는 MySQL 8.4 LTS). 2026-11-19 PostgreSQL에서 전환 (#33)
 
 ## 다이어그램
@@ -129,7 +130,7 @@ erDiagram
 
 ## 테이블 상세
 
-- **시각은 KST로 저장한다** (2026-12-03 TD-13, 이전: UTC). DB(`default-time-zone='+09:00'`)·JVM·서버를 모두 `Asia/Seoul`로 맞춘다. 설정은 `[infra]` 이슈에서 하며, 그전까지 로컬 MySQL은 UTC다
+- **시각은 KST로 저장한다** (2026-12-03 TD-13, 이전: UTC). DB(`default-time-zone='+09:00'`)·JVM·서버를 모두 `Asia/Seoul`로 맞춘다. 설정: compose의 MySQL·app `TZ`(#99), 앱 `hibernate.jdbc.time_zone`과 `preferred_instant_jdbc_type: TIMESTAMP`(#126). Hibernate 6부터 `Instant`는 이 설정이 없으면 `time_zone`을 무시하고 UTC로 저장한다. V1 마이그레이션 주석의 "UTC로 저장"은 병합된 파일이라 고치지 않았다
 - **탈퇴 7일 뒤 실제 삭제는 `users` 행 하나만 지운다** (2026-12-03 결정 #91). 그 사람에게 딸린 행(`trees` → `messages`, `public_letters`, `reply_openings`)은 모두 FK `ON DELETE CASCADE`로 DB가 함께 지운다. 사용자에게 딸린 표를 새로 만들면 같은 방식으로 연결해 삭제 누락을 막는다. 이유: 트리·메시지가 V1부터 이 방식이라 규칙이 하나가 되고, 삭제 작업 코드에 표를 빠뜨려 개인정보가 남는 일을 막는다
 - **삭제 표시 칸(`del_yn`)을 두지 않는다** (TD-11). 지우는 것은 행 삭제이고, 되돌릴 필요가 있는 곳에만 상태 칸을 둔다: `users.withdrawn_at`(탈퇴 7일 안 복구), `public_letters.hidden`(신고 숨김 되돌림)
 
@@ -164,16 +165,16 @@ erDiagram
 |---|---|---|---|
 | id | `bigint` | PK, AUTO_INCREMENT | |
 | tree_id | `bigint` | NOT NULL, FK → trees.id ON DELETE CASCADE | 탈퇴 7일 뒤 실제 삭제할 때 함께 삭제 (POL-PRV-03) |
-| request_id | `char(36)` | NOT NULL | 중복 저장 방지 번호(멱등성 키). FE가 만든 UUID 문자열. 사람을 식별하는 값이 아니며 중복 판단 외에 쓰지 않는다 (#81). **V3에서 추가 예정** |
+| request_id | `char(36)` | NOT NULL | 중복 저장 방지 번호(멱등성 키). FE가 만든 UUID 문자열. 사람을 식별하는 값이 아니며 중복 판단 외에 쓰지 않는다 (#81). V3에서 추가 |
 | nickname | `varchar(10)` | NOT NULL | 마스킹 후 (POL-MSG-02) |
 | content | `varchar(500)` | NOT NULL | 마스킹 후, 일반 텍스트 (POL-MSG-01, 07). 줄바꿈은 `\n`으로 바꿔 저장한다 (TD-12) |
 | character_id | `integer` | NOT NULL, FK → characters.id | 포켓몬 팩의 행을 가리킨다 (POL-CHR-02) |
-| shiny | `boolean` | NOT NULL, default `false` | 이로치 당첨 (POL-CHR-12). 공개 전에도 트리에 반짝임으로 보인다. **V3에서 추가 예정** |
+| shiny | `boolean` | NOT NULL, default `false` | 이로치 당첨 (POL-CHR-12). 공개 전에도 트리에 반짝임으로 보인다. V3에서 추가 |
 | ball_id | `integer` | NOT NULL, FK → balls.id | 장식으로 달리는 볼. **작성자가 고른다** (기본값 몬스터볼). 12/25 전에 트리에 보인다 |
 | created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | 장식 배치 순서 (POL-TRE-04) |
 
-- `selection_type`(직접/랜덤)은 숨김 랜덤을 없애며 V3에서 삭제한다 (POL-CHR-04, 2026-11-20)
-- UNIQUE (`tree_id`, `request_id`) — 같은 트리에 같은 편지가 두 번 저장되지 않게 하는 마지막 안전장치. 재요청은 트리 행 잠금 뒤 이 키로 먼저 찾아 처음 저장한 편지를 돌려준다 (#81, [API 명세](../api/api-spec.md)). **V3에서 추가 예정**
+- `selection_type`(직접/랜덤)은 숨김 랜덤을 없애며 V3에서 삭제했다 (POL-CHR-04, 2026-11-20)
+- UNIQUE (`tree_id`, `request_id`) — 같은 트리에 같은 편지가 두 번 저장되지 않게 하는 마지막 안전장치. 재요청은 트리 행 잠금 뒤 이 키로 먼저 찾아 처음 저장한 편지를 돌려준다 (#81, [API 명세](../api/api-spec.md)). V3에서 추가
 - INDEX (`tree_id`, `created_at`) — 트리 화면 조회와 페이지 넘김
 - INDEX (`tree_id`, `character_id`) — 모아보기 집계
 - 삭제는 행 삭제(hard delete)다 (POL-MSG-06)
@@ -404,7 +405,7 @@ UPDATE public_letters SET hidden = false, reviewed_at = NOW(6) WHERE id = :id;
 |---|---|
 | `V1__create_users_trees_characters_messages.sql` | 위 5개 테이블(users, trees, characters, balls, messages), 제약, 인덱스 |
 | `V2__replace_tree_name_with_owner_nickname.sql` | `users.nickname` 추가(NULL, 공백만 불가 CHECK), `trees.name`과 그 CHECK 삭제 (#58) |
-| (계획) `V3` | `messages.shiny` 추가, `messages.selection_type`과 그 CHECK 삭제 (#38, MR-20). `messages.request_id` `CHAR(36) NOT NULL`과 UNIQUE (`tree_id`, `request_id`) 추가 (#81). 메시지 API 구현 전이라 기존 행이 없어 NOT NULL로 추가할 수 있다. 운영 DB에 행이 있으면 구현 시 다시 확인한다 |
+| `V3__add_message_shiny_and_request_id.sql` | `messages.shiny` 추가, `messages.selection_type`과 그 CHECK 삭제 (#38, MR-20). `messages.request_id` `CHAR(36) NOT NULL`과 UNIQUE (`tree_id`, `request_id`) 추가 (#81). 기존 행이 있어도 적용되도록 `request_id`는 `UUID()`로 채운 뒤 NOT NULL로 바꾼다 (#98) |
 | ~~(계획) 이후 버전 `tree_companions`~~ | 2026-12-03 계획 삭제. 함께 지낼 포켓몬을 없앴다 (TD-06) |
 | (계획) 새 버전 | `users.withdrawn_at DATETIME(6) NULL` 추가, `public_letters`·`reply_openings` 테이블과 위 제약·인덱스 (TD-02·09·10), `public_letters.reviewed_at`, `unite_characters`·`unite_letters`·`public_letter_reports`·`unite_letter_reports`·`reply_texts` 테이블과 공통 답장 문구 한 줄 (TD-17~20, 24). 별도 `[db]` 이슈에서 구현 전에 확인받는다. 이미 `main`에 병합된 V1·V2는 고치지 않는다 |
 | (시드) `scripts/seed-characters` | PokéAPI → characters, balls. 배포 환경에서 1회 실행, 다시 실행해도 같은 결과(idempotent). 세대는 `pokemon-form` → `version_group` → `generation`, 타입은 `pokemon.types`에서 받는다 (POL-CHR-07) |
