@@ -1,0 +1,48 @@
+package com.pokeletter.global.input;
+
+import com.pokeletter.global.error.ApiException;
+import com.pokeletter.global.error.ErrorCode;
+import java.util.Map;
+
+/**
+ * 세 트리가 같이 쓰는 글 입력 규칙 ({@code docs/api/api-spec.md} 공통, TD-12).
+ *
+ * <ul>
+ * <li>글자 수는 유니코드 코드 포인트로 센다. FE {@code Array.from(value).length}, DB {@code VARCHAR(n)}과 같은 기준이다.
+ * 🎄는 1자, 👨‍👩‍👧는 5자다.
+ * <li>저장 전에 {@code \r\n}, {@code \r}을 {@code \n}으로 바꾸고, 바꾼 뒤에 센다. 줄바꿈은 1자다.
+ * </ul>
+ */
+public final class InputText {
+
+	private InputText() {
+	}
+
+	/** {@code null}은 빈 문자열로, {@code \r\n}·{@code \r}은 {@code \n}으로 바꾼다. */
+	public static String normalizeNewlines(String raw) {
+		if (raw == null) {
+			return "";
+		}
+		return raw.replace("\r\n", "\n").replace('\r', '\n');
+	}
+
+	/** 코드 포인트 개수. */
+	public static int length(String value) {
+		return value.codePointCount(0, value.length());
+	}
+
+	/**
+	 * 줄바꿈을 정규화하고 앞뒤 공백을 지운 뒤 {@code min}~{@code max}자인지 확인한다. 아니면 {@code 400 INVALID_INPUT}
+	 * ({@code fields.<field>}).
+	 * @return 정규화하고 앞뒤 공백을 지운 값
+	 */
+	public static String require(String field, String raw, int min, int max) {
+		String value = normalizeNewlines(raw).strip();
+		int length = length(value);
+		if (length < min || length > max) {
+			throw new ApiException(ErrorCode.INVALID_INPUT, Map.of(field, min + "~" + max + "자로 입력해 주세요."));
+		}
+		return value;
+	}
+
+}
