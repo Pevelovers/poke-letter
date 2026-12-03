@@ -1,6 +1,6 @@
 # API 명세
 
-> 버전 1.8 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.9 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
@@ -10,6 +10,7 @@
 > 2026-12-03 개정 (#89, 테이블 검토 [TD-*](../planning/mvp-reset/decisions-2026-12-03.md)): `DELETE /me`를 7일 유예로 바꿈. `GET /trees/{treeId}`의 `companions` 의미 변경(직접 고른 포켓몬 → 12/25 이후 답장을 연 포켓몬, `slot`·`shiny` 없음)과 주인 전용 `replies` 추가. `PUT /trees/{treeId}/companions` 삭제. 글자 수는 코드 포인트, 줄바꿈 1자. 닉네임 사칭 단어 거절. `companions`는 지금 구현에서 항상 빈 배열이라 형태가 바뀌어도 실제 영향은 없다 (BE DTO 수정은 별도 이슈)
 > 2026-12-04 개정 (#96): 6장 포켓몬 공용 트리 계약 확정. `GET /trees/{treeId}`의 `replies`·`companions` 항목 형태 확정(`pokemon` 객체), 답장 열기 API, 공용 편지 신고, 랜딩. 새 에러 코드. 공용 트리는 구현 전이라 실제 영향 없음
 > 2026-12-04 개정 (#97): 7장 유나이트 작별 트리 계약 확정. `GET /config`에 `uniteCloseAt` 추가(필드 추가라 하위 호환). 유나이트 닉네임에 운영자 사칭 단어 거절, 서버 IP 제한. 유나이트는 구현 전이라 실제 영향 없음
+> 2026-12-04 개정 (#17): 메시지 열어 보기 `size` 범위를 1~50으로 정함(유나이트 트리와 같음). 오래된 순 정렬과 확인 순서 명시
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 
@@ -273,7 +274,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 ### `GET /trees/{treeId}/messages` — 메시지 열어 보기 (트리 주인)
 
-쿼리: `page`, `size`(기본 20)
+쿼리: `page`(0부터), `size`(기본 20, 1~50. 범위 밖이면 `400 INVALID_INPUT`). 오래된 순(`createdAt`, 같으면 먼저 저장된 순) (POL-TRE-04)
 
 공개 전 → `403 NOT_REVEALED`
 공개 후 →
@@ -293,7 +294,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   "page": { "number": 0, "size": 20, "totalPages": 2 }
 }
 ```
-- 주인이 아니면 `403 FORBIDDEN`
+- 주인이 아니면 `403 FORBIDDEN`. 확인 순서: 트리 없음 `404 TREE_NOT_FOUND` → 주인 아님 `403 FORBIDDEN` → 공개 전 `403 NOT_REVEALED`. 그래서 주인이 아닌 사람은 공개 전에도 `FORBIDDEN`을 받는다
 
 ### `GET /trees/{treeId}/messages/{messageId}` — 메시지 하나 열기 (트리 주인)
 
