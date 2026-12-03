@@ -1,6 +1,7 @@
 package com.pokeletter.appconfig;
 
 import com.pokeletter.character.CharacterPack;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -13,6 +14,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties("pokeletter.app")
 public record AppProperties(OffsetDateTime revealAt, CharacterPack characterPack, String notice) {
+
+	/** {@code 현재 시각 ≥ 공개 시각}이면 공개 (POL-RVL-02). 현재 시각은 서버의 {@code Clock}에서 얻는다 (POL-RVL-04). */
+	public boolean isRevealed(Instant now) {
+		return !now.isBefore(revealAt.toInstant());
+	}
 
 	/** 공지가 없으면 {@code null}. */
 	public String noticeOrNull() {
