@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.pokeletter.TestcontainersConfiguration;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,7 +36,7 @@ class ConfigApiTests {
 	@BeforeEach
 	void 서버_시각을_고정한다() {
 		given(clock.instant()).willReturn(Instant.parse("2026-12-01T01:00:00Z"));
-		given(clock.getZone()).willReturn(ZoneOffset.UTC);
+		given(clock.getZone()).willReturn(ZoneId.of("Asia/Seoul"));
 	}
 
 	@Test

@@ -242,6 +242,37 @@ class SchemaConstraintTests {
 			.isEqualTo(false);
 	}
 
+	@Test
+	void 시각은_KST_벽시계_시각으로_저장된다() {
+		User user = userRepository.saveAndFlush(new User(Provider.KAKAO, "kst"));
+		String expected = user.getCreatedAt()
+			.atZone(java.time.ZoneId.of("Asia/Seoul"))
+			.toLocalDateTime()
+			.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+
+		Object stored = entityManager
+			.createNativeQuery("SELECT DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s') FROM users WHERE id = :id")
+			.setParameter("id", user.getId())
+			.getSingleResult();
+
+		// 운영자가 SQL로 볼 때 9시간을 더하지 않아도 되게 한다 (TD-13)
+		assertThat(stored).isEqualTo(expected);
+		// 다시 읽어도 같은 순간이다
+		entityManager.clear();
+		assertThat(userRepository.findById(user.getId())).get()
+			.extracting(User::getCreatedAt)
+			.isEqualTo(user.getCreatedAt().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+	}
+
+	@Test
+	void DB가_직접_채운_시각도_KST다() {
+		Object diffMinutes = entityManager
+			.createNativeQuery("SELECT TIMESTAMPDIFF(MINUTE, UTC_TIMESTAMP(), NOW())")
+			.getSingleResult();
+
+		assertThat(((Number) diffMinutes).longValue()).isEqualTo(9 * 60);
+	}
+
 	private static String requestId() {
 		return java.util.UUID.randomUUID().toString();
 	}

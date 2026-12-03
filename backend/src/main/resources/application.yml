@@ -14,7 +14,12 @@ spring:
     properties:
       hibernate:
         jdbc:
-          time_zone: UTC
+          # DB에 KST 벽시계 시각으로 저장한다. DB·JVM·서버 모두 KST다 (TD-13)
+          time_zone: Asia/Seoul
+        # Hibernate 6부터 Instant는 기본으로 UTC(TIMESTAMP_UTC)로 저장해 위 time_zone을 무시한다.
+        # 일반 TIMESTAMP로 저장하게 해 위 시간대(KST)를 따르게 한다
+        type:
+          preferred_instant_jdbc_type: TIMESTAMP
   flyway:
     locations: classpath:db/migration
   # OAuth 로그인 (POL-ACC-01). 키는 환경 변수로만 넣는다 (POL-OPS-04).
