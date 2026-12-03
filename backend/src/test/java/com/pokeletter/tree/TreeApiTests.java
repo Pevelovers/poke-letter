@@ -26,7 +26,6 @@ import com.pokeletter.character.PackCharacterRepository;
 import com.pokeletter.filter.ProfanityFilter;
 import com.pokeletter.message.Message;
 import com.pokeletter.message.MessageRepository;
-import com.pokeletter.message.SelectionType;
 import com.pokeletter.user.Provider;
 import com.pokeletter.user.User;
 import com.pokeletter.user.UserRepository;
@@ -35,6 +34,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -241,6 +241,25 @@ class TreeApiTests {
 	}
 
 	@Test
+	void 이로치_장식은_공개_전에도_shiny이고_공개_후에는_이로치_이미지다() throws Exception {
+		Tree tree = treeOf("지우");
+		PackCharacter pikachu = characterRepository.save(new PackCharacter(2500, "pokemon", 25, "base", "피카츄",
+				"https://raw/sprites/pokemon/25.png", (short) 1, "electric", null, 1));
+		Ball ball = ballRepository.save(new Ball(4, "poke-ball", "몬스터볼", "https://img/items/poke-ball.png", 1));
+		messageRepository
+			.saveAndFlush(new Message(tree, UUID.randomUUID().toString(), "웅이", "내용", pikachu, true, ball));
+
+		mockMvc.perform(get("/api/v1/trees/{treeId}", tree.getPublicId()))
+			.andExpect(jsonPath("$.decorations[0].shiny").value(true))
+			.andExpect(jsonPath("$.decorations[0].character").value(nullValue()));
+
+		now(REVEAL);
+		mockMvc.perform(get("/api/v1/trees/{treeId}", tree.getPublicId()))
+			.andExpect(jsonPath("$.decorations[0].shiny").value(true))
+			.andExpect(jsonPath("$.decorations[0].character.imageUrl").value("https://raw/sprites/pokemon/shiny/25.png"));
+	}
+
+	@Test
 	void 트리_주인이_보면_isOwner가_true다() throws Exception {
 		Tree tree = treeOf("지우");
 		User other = userRepository.saveAndFlush(new User(Provider.GOOGLE, "other"));
@@ -337,7 +356,7 @@ class TreeApiTests {
 		Ball ball = ballRepository.save(new Ball(4, "poke-ball", "몬스터볼", "https://img/items/poke-ball.png", 1));
 		List<Message> messages = new ArrayList<>();
 		for (int i = 0; i < count; i++) {
-			messages.add(new Message(tree, "작성자" + i, "내용", pikachu, SelectionType.CHOSEN, ball));
+			messages.add(new Message(tree, UUID.randomUUID().toString(), "작성자" + i, "내용", pikachu, false, ball));
 		}
 		// 같은 시각에 저장돼도 id 순으로 정렬된다
 		return messageRepository.saveAllAndFlush(messages);
