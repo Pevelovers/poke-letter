@@ -166,6 +166,25 @@ class TreeApiTests {
 	}
 
 	@Test
+	void 운영자_사칭_닉네임은_거절한다() throws Exception {
+		User user = userRepository.saveAndFlush(new User(Provider.KAKAO, "1"));
+
+		mockMvc.perform(createTree(user, "포케레터 운영자"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INAPPROPRIATE_NICKNAME"))
+			.andExpect(jsonPath("$", not(hasKey("fields"))));
+
+		assertThat(treeRepository.existsByOwnerId(user.getId())).isFalse();
+	}
+
+	@Test
+	void 닉네임은_이모지도_1자로_센다() throws Exception {
+		User user = userRepository.saveAndFlush(new User(Provider.KAKAO, "1"));
+
+		mockMvc.perform(createTree(user, "🎄".repeat(10))).andExpect(status().isCreated());
+	}
+
+	@Test
 	void 이미_트리가_있으면_409이다() throws Exception {
 		User user = userRepository.saveAndFlush(new User(Provider.KAKAO, "1"));
 		mockMvc.perform(createTree(user, "지우")).andExpect(status().isCreated());
