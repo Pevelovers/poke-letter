@@ -23,6 +23,9 @@ import org.hibernate.annotations.CreationTimestamp;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Tree {
 
+	/** 트리 하나가 받을 수 있는 메시지 수 (POL-ABU-03). */
+	public static final int MAX_MESSAGES = 200;
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;

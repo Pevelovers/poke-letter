@@ -1,0 +1,98 @@
+package com.pokeletter.tree;
+
+import com.pokeletter.appconfig.AppProperties;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import java.nio.charset.StandardCharsets;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import org.springframework.web.util.HtmlUtils;
+
+/**
+ * 공유 링크 HTML (F-TRE-08). 메신저 미리보기 봇은 JavaScript를 실행하지 않으므로 서버가 트리별 Open Graph 메타 태그를
+ * 채워 돌려준다.
+ *
+ * <p>FE의 {@code index.html}을 어디서 얻을지(배포 구조)는 아직 정하지 않았다. 지금은 메타 태그만 든 최소 HTML을
+ * 템플릿으로 쓰고, {@link #render}가 어떤 {@code index.html}에도 메타 태그를 끼울 수 있게 해 둔다.
+ */
+@Tag(name = "트리")
+@RestController
+class SharePageController {
+
+	private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+
+	private static final DateTimeFormatter REVEAL_DATE = DateTimeFormatter.ofPattern("M월 d일", Locale.KOREAN);
+
+	/** FE {@code index.html}을 받기 전까지 쓰는 최소 HTML. */
+	static final String DEFAULT_TEMPLATE = """
+			<!doctype html>
+			<html lang="ko">
+			  <head>
+			    <meta charset="UTF-8" />
+			    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+			    <title>PokéLetter</title>
+			  </head>
+			  <body>
+			    <div id="root"></div>
+			  </body>
+			</html>
+			""";
+
+	private static final String SERVICE_NAME = "PokéLetter";
+
+	private final TreeService treeService;
+
+	private final AppProperties appProperties;
+
+	SharePageController(TreeService treeService, AppProperties appProperties) {
+		this.treeService = treeService;
+		this.appProperties = appProperties;
+	}
+
+	@Operation(summary = "공유 링크 HTML",
+			description = "JSON API가 아니다. 트리 주인 닉네임을 HTML 이스케이프해 og:title에 넣은 HTML을 돌려준다. "
+					+ "없는 트리면 공통 메타 태그로 돌려주고 화면(SPA)이 \"트리를 찾을 수 없어요\"를 보여 준다. 로그인 없이 부를 수 있다")
+	@ApiResponse(responseCode = "200", description = "HTML")
+	@GetMapping(path = "/t/{treeId}", produces = "text/html;charset=UTF-8")
+	String sharePage(@PathVariable String treeId) {
+		String title = treeService.ownerNickname(treeId)
+			.map(nickname -> nickname + " 의 트리에 메시지를 남겨 주세요")
+			.orElse(SERVICE_NAME);
+		String description = SERVICE_NAME + " · "
+				+ appProperties.revealAt().atZoneSameInstant(KST).format(REVEAL_DATE) + "에 열려요";
+		String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
+		return render(DEFAULT_TEMPLATE, title, description, baseUrl + "/og/default.png");
+	}
+
+	/** {@code <title>}을 바꾸고 {@code </head>} 앞에 Open Graph 메타 태그를 넣는다. 값은 모두 HTML 이스케이프한다. */
+	static String render(String indexHtml, String title, String description, String imageUrl) {
+		String escapedTitle = escape(title);
+		String tags = meta("og:type", "website") + meta("og:title", escapedTitle)
+				+ meta("og:description", escape(description))
+				+ meta("og:image", escape(imageUrl));
+		return indexHtml.replaceFirst("<title>[^<]*</title>", "<title>" + escapeReplacement(escapedTitle) + "</title>")
+			.replaceFirst("</head>", escapeReplacement(tags) + "</head>");
+	}
+
+	/** {@code < > " & '}만 바꾼다. 응답이 UTF-8이라 한글·{@code é}는 그대로 둔다. */
+	private static String escape(String text) {
+		return HtmlUtils.htmlEscape(text, StandardCharsets.UTF_8.name());
+	}
+
+	private static String meta(String property, String escapedContent) {
+		return "  <meta property=\"" + property + "\" content=\"" + escapedContent + "\" />\n  ";
+	}
+
+	/** {@link String#replaceFirst}의 치환 문자열에서 {@code $}와 {@code \}를 글자 그대로 쓴다. */
+	private static String escapeReplacement(String text) {
+		return Matcher.quoteReplacement(text);
+	}
+
+}
