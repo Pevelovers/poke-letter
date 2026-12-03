@@ -122,9 +122,23 @@ DB_PASSWORD=<생성한 비밀번호>
 | IN-4 | **백업:** 하루 1회 `mysqldump`를 Oracle 오브젝트 스토리지(무료 10 GB)에 보관한다. VM 디스크에만 두면 VM과 함께 잃는다. 종료할 때 백업도 함께 삭제한다 (PV-4) |
 | IN-5 | 로컬 개발은 지금처럼 Docker Compose의 PostgreSQL을 쓰고, 운영만 Supabase를 쓴다 |
 
+## 시간대 (2026-12-03 결정, TD-13)
+
+**DB·자바·배포 서버를 모두 KST(`Asia/Seoul`)로 통일한다.** 하루 한도(KST 자정), 랜딩 3시간 구간, 공개 시각(12/25 00:00 KST)이 모두 KST 기준이고, 운영자가 SQL로 직접 숨길 때 9시간 계산이 필요 없다. 한국은 서머타임이 없다 ([테이블 검토 결정](mvp-reset/decisions-2026-12-03.md)).
+
+- MySQL `default-time-zone='+09:00'`, JVM `TZ=Asia/Seoul`, `spring.jpa.properties.hibernate.jdbc.time_zone=Asia/Seoul`, compose 서비스마다 `TZ=Asia/Seoul`
+- 발견한 허점: 지금은 시간대 설정이 어디에도 없다. 로컬 MySQL은 UTC라 `DEFAULT CURRENT_TIMESTAMP`도 UTC이고, 자바는 실행 컴퓨터 시간대를 따라 맥(KST)과 서버(UTC)에서 결과가 달라진다
+- 설정은 `[infra]` 이슈에서 한다. 이미 저장된 데이터의 시각을 옮길지는 그때 확인한다 (운영 배포 전이면 필요 없음)
+
+## 일일 지표 (2026-12-03 결정, TD-14)
+
+- **서버 지표 스크립트:** 매일 밤 cron이 DB `COUNT`·DB 크기와 Caddy 접속 기록(요청 수, 최대 RPS, p95, 5xx)을 계산해 `metrics.csv`에 하루 한 줄 남긴다. DB 표는 만들지 않는다. Caddy 접속 기록이 켜져 있는지 확인한다
+- **GA4 + GTM:** 사용자 행동·유입·퍼널. 12/18 배포 전에 설치한다. GTM 계정에는 2단계 인증을 건다 (GTM 권한 = 사이트에 스크립트를 넣을 수 있는 권한)
+- 세부 규칙은 [정책](../product/policies.md) POL-OPS-07, POL-PRV-07과 [기능](../product/features.md) F-OPS-08, F-OPS-12
+
 ## 트래픽 대비 (2026-12-01 개정)
 
-Oracle VM 1대는 **용량이 고정**이다. 12/15에 실측으로 12/24~25 부하를 예측하고, VM 1대로 버틸 수 있는지 판단한다. 모자라면 방어 장치를 먼저 쓰고, 그래도 모자라면 유료 확장이나 GCP 대체 계획을 꺼낸다. 세부: [트래픽 대비 계획](traffic-plan.md) (POL-OPS-06).
+Oracle VM 1대는 **용량이 고정**이다. (2026-12-03 변경, 12/18 일괄 배포: 아래 12/15 판단 일정은 다시 정한다 [미정]) 12/15에 실측으로 12/24~25 부하를 예측하고, VM 1대로 버틸 수 있는지 판단한다. 모자라면 방어 장치를 먼저 쓰고, 그래도 모자라면 유료 확장이나 GCP 대체 계획을 꺼낸다. 세부: [트래픽 대비 계획](traffic-plan.md) (POL-OPS-06).
 
 ## 보안: CVE-2026-114938 (Java4Shell)
 

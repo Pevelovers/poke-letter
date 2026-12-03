@@ -8,10 +8,10 @@ import { renderRoute } from '@/test/render'
 describe('TreeViewPage', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('트리 이름, 장식, 남은 날, 메시지 남기기 버튼을 보여 준다', async () => {
+  it('트리 제목, 장식, 남은 날, 메시지 남기기 버튼을 보여 준다', async () => {
     renderRoute('/t/demoTree01')
 
-    expect(await screen.findByRole('heading', { name: '지우의 트리' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '지우 의 트리' })).toBeInTheDocument()
     expect(screen.getByText('장식 13개')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(10)
     expect(screen.getByRole('link', { name: '메시지 남기기' })).toHaveAttribute(

@@ -25,3 +25,5 @@
 | [landing.md](landing.md) | 랜딩: 3시간 인기 트리 선정 규칙 |
 | [schedule.md](schedule.md) | 배포 순서, 운영 기간 분리 |
 | [infra-choice.md](infra-choice.md) | 서버 선택: Oracle Cloud Always Free (확정) |
+| [decisions-2026-12-01.md](decisions-2026-12-01.md) | 미정 사항 확정 `MR-01`~`MR-23` |
+| [decisions-2026-12-03.md](decisions-2026-12-03.md) | 테이블 검토 결정과 12/18 일괄 배포 `TD-01`~`TD-16` |

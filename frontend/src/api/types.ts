@@ -15,16 +15,19 @@ export interface AppConfigResponse {
 
 export interface MeResponse {
   provider: LoginProvider
-  tree: { treeId: string; name: string; messageCount: number } | null
+  /** 트리 주인 닉네임. 트리를 만들 때 정하므로 트리가 없으면 null (#58) */
+  nickname: string | null
+  tree: { treeId: string; ownerNickname: string; messageCount: number } | null
 }
 
 export interface CreateTreeRequest {
-  name: string
+  /** 트리 주인 닉네임. 앞뒤 공백을 지운 뒤 1~10자, 바꿀 수 없다 (POL-TRE-02) */
+  nickname: string
 }
 
 export interface CreateTreeResponse {
   treeId: string
-  name: string
+  ownerNickname: string
   shareUrl: string
 }
 
@@ -52,6 +55,13 @@ export interface Decoration {
   createdAt: string
 }
 
+/** 트리 주인이 배치한 포켓몬 (POL-CMP). 공개 전에도 누구나 받는다 */
+export interface Companion {
+  slot: number
+  shiny: boolean
+  character: CharacterView
+}
+
 export interface PageInfo {
   number: number
   size: number
@@ -60,12 +70,14 @@ export interface PageInfo {
 
 export interface TreeResponse {
   treeId: string
-  name: string
+  ownerNickname: string
   isOwner: boolean
   revealed: boolean
   messageCount: number
   full: boolean
   decorations: Decoration[]
+  /** 0~6개, slot 오름차순. 페이지와 상관없이 항상 전체 */
+  companions: Companion[]
   page: PageInfo
 }
 

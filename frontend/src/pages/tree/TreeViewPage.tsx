@@ -43,7 +43,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
       {tree.data && (
         <>
           <section className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl">{tree.data.name}</h1>
+            <h1 className="text-2xl">{strings.common.treeTitle(tree.data.ownerNickname)}</h1>
             {config && (
               <RevealBadge revealAt={config.revealAt} revealed={tree.data.revealed} now={now} />
             )}

@@ -1,12 +1,13 @@
 # API 명세
 
-> 버전 1.5 · 2026-12-02 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.6 · 2026-12-03 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
 > 2026-12-02 개정 (#70): 공개 후에도 트리에 볼을 그대로 달고(이로치 볼 반짝임 유지), 포켓몬 스프라이트는 열린 편지지에 보여 준다. 방문자는 공개 후 볼을 눌러 포켓몬만 본다
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). 낡은 내용 정리: CSRF 현재 상태, `NOT_FOUND` 에러, `fields` 형식, #74 전 대체 팩 빈 목록
 > 2026-12-02 개정 (#81, BE 메시지 API 구현 전이라 실제 영향 없음): 메시지 보내기 요청에 중복 저장 방지 번호 `requestId`(필수) 추가. 같은 트리에 같은 `requestId`가 다시 오면 새로 저장하지 않고 `200 OK`로 처음 저장한 편지를 돌려준다
+> 2026-12-03 개정 (#89, 테이블 검토 [TD-*](../planning/mvp-reset/decisions-2026-12-03.md)): `DELETE /me`를 7일 유예로 바꿈. `GET /trees/{treeId}`의 `companions` 의미 변경(직접 고른 포켓몬 → 12/25 이후 답장을 연 포켓몬, `slot`·`shiny` 없음)과 주인 전용 `replies` 추가. `PUT /trees/{treeId}/companions` 삭제. 글자 수는 코드 포인트, 줄바꿈 1자. 닉네임 사칭 단어 거절. `companions`는 지금 구현에서 항상 빈 배열이라 형태가 바뀌어도 실제 영향은 없다 (BE DTO 수정은 별도 이슈)
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 
@@ -17,6 +18,8 @@
 - **시각:** ISO-8601, 오프셋 포함 (`2026-12-25T00:00:00+09:00`)
 - **인증:** OAuth 로그인 후 세션 쿠키 (`HttpOnly`, `Secure`, `SameSite=Lax`)
 - **CSRF:** 로그인이 필요한 `POST`·`DELETE`는 `X-XSRF-TOKEN` 헤더를 보내야 한다. 값은 `XSRF-TOKEN` 쿠키에서 읽는다 (POL-ABU-04). 익명 메시지 작성은 세션이 없으므로 대상이 아니다
+- **글자 수:** 모든 길이 검증(`nickname`, `content` 등)은 **유니코드 코드 포인트**로 센다. FE(`Array.from(value).length`)·BE(`codePointCount`)·DB(`VARCHAR(n)`)가 같은 기준이다. 서버는 저장 전에 `\r\n`, `\r`을 `\n`으로 바꾸고, 줄바꿈은 1자로 센다. 예: 🎄 300개는 300자, 👨‍👩‍👧는 5자 (2026-12-03 TD-12, [정책 공통](../product/policies.md#공통))
+- **시간대:** 서버·DB 모두 KST(`Asia/Seoul`)로 동작한다 (TD-13). 응답 시각은 지금처럼 오프셋을 붙여 준다
 - **ID:** 트리는 `treeId` = `trees.public_id`(10자 문자열), 메시지는 숫자 `messageId`, 캐릭터는 숫자 `characterId`
 
 ### 에러 응답
@@ -29,11 +32,11 @@
 |---|---|---|
 | 400 | `INVALID_INPUT` | 길이, 필수값 등 검증 실패. `fields`에 필드별 사유를 넣는다 |
 | 422 | `INAPPROPRIATE_CONTENT` | 메시지 닉네임·내용에 욕설·음담패설이 있고 `allowMasking=false`. 저장하지 않는다. `fields`에 칸 이름과 사유만 넣고 감지된 단어는 넣지 않는다 (POL-FLT-07) |
-| 400 | `INAPPROPRIATE_NICKNAME` | 트리 주인 닉네임에 욕설·음담패설이 있음. 감지된 단어는 응답에 넣지 않는다 (POL-FLT-06). 2026-12-01 `INAPPROPRIATE_NAME`에서 변경 (#58) |
+| 400 | `INAPPROPRIATE_NICKNAME` | 트리 주인 닉네임에 욕설·음담패설이나 **운영자 사칭 단어**("운영자", "관리자", "포케레터", "PokéLetter", "admin" 등, 2026-12-03 TD-15)가 있음. 감지된 단어는 응답에 넣지 않는다 (POL-FLT-06, POL-TRE-02). 2026-12-01 `INAPPROPRIATE_NAME`에서 변경 (#58) |
 | 401 | `UNAUTHORIZED` | 로그인 필요 |
 | 403 | `FORBIDDEN` | 내 트리가 아님, CSRF 실패 |
 | 403 | `NOT_REVEALED` | 공개 시각 전에 내용을 요청함 |
-| 404 | `TREE_NOT_FOUND` / `MESSAGE_NOT_FOUND` / `CHARACTER_NOT_FOUND` / `BALL_NOT_FOUND` | |
+| 404 | `TREE_NOT_FOUND` / `MESSAGE_NOT_FOUND` / `CHARACTER_NOT_FOUND` / `BALL_NOT_FOUND` | 트리 주인이 탈퇴를 신청해 7일 유예 중이면 그 트리도 `TREE_NOT_FOUND`다 (POL-PRV-03) |
 | 404 | `NOT_FOUND` | 알 수 없는 주소. 어느 엔드포인트에도 맞지 않는 경로를 요청함 ("요청한 주소를 찾을 수 없어요.") |
 | 409 | `TREE_ALREADY_EXISTS` | 이미 트리가 있음 (POL-TRE-01) |
 | 409 | `TREE_FULL` | 트리당 최대 메시지 수 초과 (POL-ABU-03). 이미 저장된 `requestId`의 재요청은 `200 OK`로 원래 편지를 돌려준다 (#81) |
@@ -108,6 +111,8 @@ OAuth 앱 등록 결과 (2026-11-18)
 
 > 위 두 경로는 `/api/v1` 아래가 아니다. 리버스 프록시에서 함께 백엔드로 넘겨야 한다.
 
+- **탈퇴 유예 중 로그인 (2026-12-03 TD-10):** 탈퇴를 신청하고 7일이 지나지 않은 계정으로 로그인하면 탈퇴 신청을 자동으로 취소(복구)한다. FE는 "탈퇴 신청이 취소되었어요" 안내를 보여 준다. 이 사실을 FE에 알리는 방법(이동 주소의 쿼리, `GET /me` 필드 등)은 `[be]` 탈퇴 유예 구현 이슈에서 정한다 [미정]
+
 ### `GET /me` — 내 정보 (로그인)
 
 ```json
@@ -125,9 +130,14 @@ OAuth 앱 등록 결과 (2026-11-18)
 
 `204 No Content`
 
-### `DELETE /me` — 탈퇴 (로그인, CSRF)
+### `DELETE /me` — 탈퇴 신청 (로그인, CSRF)
 
-계정, 트리, 받은 메시지를 즉시 삭제하고 세션을 끝낸다 (POL-PRV-03). `204 No Content`
+**탈퇴를 신청하고 세션을 끝낸다.** 바로 지우지 않고 7일 동안 비활성으로 둔다 (POL-PRV-03, 2026-12-03 변경 TD-10, 이전: 계정·트리·받은 메시지를 즉시 삭제). `204 No Content`
+
+- 서버는 `users.withdrawn_at`에 신청 시각을 적는다
+- 7일 동안은 없는 사람처럼 숨긴다: 그 사람의 트리는 `GET /trees/{treeId}`와 `GET /t/{treeId}`에서 없는 트리로 보이고(`404 TREE_NOT_FOUND`, "트리를 찾을 수 없어요"), `POST /trees/{treeId}/messages`도 `404 TREE_NOT_FOUND`다. 쓴 공용 편지는 공용 트리·랜딩 순위·답장 계산에서 뺀다
+- 7일 안에 같은 계정으로 로그인하면 자동으로 복구한다 (위 "탈퇴 유예 중 로그인")
+- 7일이 지나면 하루 한 번 도는 작업이 계정, 트리, 받은 메시지, 쓴 공용 편지, 답장을 연 기록을 영구 삭제한다. 그 뒤에는 같은 소셜 계정으로 새로 가입할 수 있다
 
 ## 3. 트리
 
@@ -142,7 +152,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 { "treeId": "aB3dE5fG7h", "ownerNickname": "지우", "shareUrl": "https://pokeletter.duckdns.org/t/aB3dE5fG7h" }
 ```
 - 트리 이름은 받지 않는다. 트리 주인 **닉네임**을 받고, 화면에는 `지우 의 트리`처럼 보인다. 문구는 FE가 조합한다 (#58)
-- `nickname`: 앞뒤 공백을 지운 뒤 1~10자. 계정에 저장하며 **바꿀 수 없다**. 욕설·음담패설이 있으면 마스킹하지 않고 `400 INAPPROPRIATE_NICKNAME`으로 거절한다 (POL-TRE-02, POL-FLT-06)
+- `nickname`: 앞뒤 공백을 지운 뒤 1~10자(코드 포인트). 계정에 저장하며 **바꿀 수 없다**. 다른 사람과 겹쳐도 된다. 욕설·음담패설이나 운영자 사칭 단어가 있으면 마스킹하지 않고 `400 INAPPROPRIATE_NICKNAME`으로 거절한다 (POL-TRE-02, POL-FLT-06)
 - 이미 트리가 있으면 `409 TREE_ALREADY_EXISTS`
 
 ### `GET /trees/{treeId}` — 트리 보기 (누구나)
@@ -161,7 +171,10 @@ OAuth 앱 등록 결과 (2026-11-18)
     { "messageId": 101, "nickname": "피카츄친구", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "shiny": true, "character": null, "createdAt": "2026-12-02T21:14:00+09:00" }
   ],
   "companions": [
-    { "slot": 1, "shiny": false, "character": { "characterId": 2500, "name": "피카츄", "imageUrl": "https://..." } }
+    { "dexNo": 385, "character": { "characterId": 38500, "name": "지라치", "imageUrl": "https://.../sprites/pokemon/385.png", "shinyImageUrl": "https://.../sprites/pokemon/shiny/385.png" } }
+  ],
+  "replies": [
+    { "dexNo": 385, "character": { "characterId": 38500, "name": "지라치", "imageUrl": "https://..." }, "repliedAt": "2026-12-25T00:00:00+09:00" }
   ],
   "page": { "number": 0, "size": 10, "totalPages": 3 }
 }
@@ -171,26 +184,24 @@ OAuth 앱 등록 결과 (2026-11-18)
 - `shiny`: 이로치 당첨 여부. 공개 전에도 내려준다. FE는 공개 전후 모두 이로치 볼에 반짝임을 표시한다 (POL-CHR-12)
 - `isOwner`: 로그인한 주인이면 `true` → FE가 삭제·개봉 버튼을 보여 준다
 - `full`: 메시지가 최대치(200개)면 `true` → FE가 "메시지 남기기" 버튼을 숨긴다 (F-TRE-09)
-- `companions`: 트리 주인이 배치한 포켓몬 0~6개, `slot` 오름차순 (POL-CMP). **공개 전에도, 누구나 받는다** (POL-CMP-04). 페이지와 상관없이 항상 전체를 준다. 이로치면 `character.imageUrl`이 이로치 이미지다
+- `companions`: **트리 옆을 걷는 포켓몬 = 12/25 이후 트리 주인이 답장을 연 포켓몬 전체** (2026-12-03 의미 변경 TD-07~09, 이전: 트리 주인이 직접 고른 0~6마리). 필드 이름은 그대로다 (POL-CMP-08~12)
+  - **누구나 받는다**(방문자 포함). 페이지와 상관없이 항상 전체를 준다. 공개 전에는 연 답장이 없으므로 빈 배열이다
+  - 6마리로 줄이지 않는다. 많아야 수십 마리이고, **6마리를 무작위로 고르는 것과 이로치(한 마리당 2%)는 FE가 새로고침마다 뽑는다** (POL-CMP-10, 11). 서버가 무작위를 하지 않으므로 같은 요청에 같은 응답이 나가 캐시·ETag를 쓸 수 있다
+  - `slot`과 `shiny`는 없앴다. 이로치는 저장하지 않으므로 FE가 뽑은 결과에 따라 `imageUrl` 또는 `shinyImageUrl`을 쓴다
+  - 숨겨진 답장(POL-PUB-07)의 포켓몬은 넣지 않는다. 숨김을 되돌리면 다시 들어간다
+  - [제안] 항목 형태(`dexNo` + 그 종의 기본 폼 `character`)는 공용 트리 `[api]` 이슈에서 확정한다. 지금 구현은 항상 빈 배열이다
+- `replies`: **포켓몬 답장 장식. 트리 주인(`isOwner = true`)에게만 넣고, 방문자 응답에는 필드째 넣지 않는다** (POL-PUB-08, 2026-12-03 TD-05)
+  - 친구 편지 `decorations`와 섞지 않고 따로 **페이지 없이 전부** 준다. `messageCount`, `full`, `page`는 친구 편지만 센다 (답장은 200개 제한 밖, POL-PUB-07)
+  - 답장 1통 = 트리 주인이 숨기지 않은 공용 편지를 1통 이상 보낸 포켓몬 하나. 공개 전에는 빈 배열이다
+  - 답장 문구는 이 응답에 넣지 않는다. 답장을 여는 API는 별도 `[api]` 이슈에서 정한다 [미정]. 답장 장식의 볼도 [미정]
+  - [제안] 항목 형태는 공용 트리 `[api]` 이슈에서 확정한다
 - `ball`: 장식으로 달린 볼. 작성자가 고른 것이라 공개 전에도 보여 준다 (POL-CHR-10). 대체 팩이면 일반 크리스마스 볼로 바꿔 돌려준다 (POL-IP-02)
 
-### `PUT /trees/{treeId}/companions` — 함께 지낼 포켓몬 저장 (트리 주인, CSRF)
+### ~~`PUT /trees/{treeId}/companions`~~ — 삭제 (2026-12-03)
 
-6칸 전체를 한 번에 바꾼다 (POL-CMP-05). 배열 순서가 칸 번호(1부터)다. 빈 배열이면 모두 뺀다.
+트리 주인이 함께 지낼 포켓몬을 직접 고르는 기능을 없애 이 엔드포인트도 없앤다 (TD-06, POL-CMP-01~05 폐지). 구현된 적이 없다. 트리 옆 포켓몬은 답장을 열면 정해진다 (`GET /trees/{treeId}`의 `companions`).
 
-요청
-```json
-{ "companions": [ { "characterId": 2500, "shiny": false }, { "characterId": 13300, "shiny": true } ] }
-```
-응답 `200 OK` — 저장된 목록 (`GET /trees/{treeId}`의 `companions`와 같은 형태)
-```json
-{ "companions": [ { "slot": 1, "shiny": false, "character": { "characterId": 2500, "name": "피카츄", "imageUrl": "https://..." } } ] }
-```
-- `companions`: 0~6개. 7개 이상이면 `400 INVALID_INPUT` (POL-CMP-01)
-- `characterId`: 필수. 활성 캐릭터가 아니면 `404 CHARACTER_NOT_FOUND` (메시지 작성과 같다). 같은 포켓몬을 여러 칸에 넣을 수 있다
-- `shiny`: FE가 확인 창에서 뽑은 이로치 결과 (POL-CMP-03). 서버는 검증하지 않는다
-- 트리 주인이 아니면 `403 FORBIDDEN`, 트리가 없으면 `404 TREE_NOT_FOUND`
-- 공개 전후 상관없이 언제든 저장할 수 있다
+- **답장 열기 API: 별도 `[api]` 이슈에서 정함** (열었다는 사실을 `reply_openings`에 저장한다, POL-CMP-12)
 
 ### `GET /t/{treeId}` — 공유 링크 HTML (누구나, `/api` 밖)
 
@@ -202,7 +213,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 <meta property="og:image" content="https://pokeletter.duckdns.org/og/default.png">
 ```
 - 트리 주인 닉네임은 HTML 이스케이프해서 넣는다 (XSS 방지)
-- 없는 트리면 공통 메타 태그로 돌려주고 화면에서 "트리를 찾을 수 없어요"를 보여 준다
+- 없는 트리면 공통 메타 태그로 돌려주고 화면에서 "트리를 찾을 수 없어요"를 보여 준다. 탈퇴 유예 중인 트리 주인의 트리도 같다 (POL-PRV-03)
 - `og:image`는 [가정 아님, 제안] 공통 이미지 1장으로 시작한다. 트리별 이미지 생성은 하지 않는다
 
 ## 4. 메시지
@@ -232,7 +243,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   - 이미 저장된 `requestId`의 재요청이면 트리가 200개여도 `409 TREE_FULL`이 아니라 `200 OK`로 원래 편지를 돌려준다
   - `422 INAPPROPRIATE_CONTENT`로 거절된 요청은 저장되지 않았으므로 같은 `requestId`로 다시 보내면 새 요청으로 처리한다
   - FE는 `201`과 `200`을 똑같이 "전송 완료"로 처리한다
-- 검증: `nickname` 1~10자, `content` 1~500자, `characterId` 필수(활성 캐릭터, 없으면 `404 CHARACTER_NOT_FOUND`) (POL-MSG-01, 02)
+- 검증: `nickname` 1~10자, `content` 1~500자(코드 포인트, 줄바꿈 1자. `\r\n`·`\r`은 `\n`으로 바꾼 뒤 센다), `characterId` 필수(활성 캐릭터, 없으면 `404 CHARACTER_NOT_FOUND`) (POL-MSG-01, 02)
 - `shiny` (기본 `false`): FE가 확인 창에서 뽑은 이로치 당첨 결과 (POL-CHR-12). 서버는 검증하지 않고 저장한다
 - 숨김 랜덤(`random`)과 `selectionType`은 없앴다. 랜덤 선택은 FE 선택기에서 한다 (POL-CHR-03, 04)
 - `ballId` 필수: 활성 볼이어야 한다. 없으면 `404 BALL_NOT_FOUND`. FE는 작성 폼을 열 때 몬스터볼을 미리 선택해 둔다 (POL-CHR-10)
@@ -283,7 +294,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 ### `DELETE /trees/{treeId}/messages/{messageId}` — 메시지 삭제 (트리 주인, CSRF)
 
-`204 No Content` · 영구 삭제 (POL-MSG-06) · 공개 전에도 가능
+`204 No Content` · 영구 삭제 (POL-MSG-06) · 공개 전에도 가능 · 친구 편지만 대상이다. 포켓몬 답장은 삭제할 수 없다 (POL-PUB-07)
 
 ### `GET /trees/{treeId}/messages/export` — 내보내기 (트리 주인) · P2
 
@@ -354,6 +365,17 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - 전체 수, 수집률, 빈칸은 내려주지 않는다 (POL-CHR-05)
 - 같은 포켓몬이라도 이로치는 따로 묶는다 (POL-CHR-12)
 
+## 6. 포켓몬 공용 트리 (계약은 별도 `[api]` 이슈)
+
+트리 보기, 편지 쓰기, 랜딩 순위, 답장 목록, 답장 열기의 요청·응답은 공용 트리 `[api]` 이슈에서 정한다. 2026-12-03 테이블 검토에서 정해 계약이 따라야 할 것만 적는다 ([TD-*](../planning/mvp-reset/decisions-2026-12-03.md)).
+
+- **글자 수:** 편지 `content` 1~500자, 위 공통 글자 수 기준과 같다
+- **중복 저장 방지:** 공용 편지도 `requestId`(UUID)를 받는다. 같은 사람(`author_id`)이 같은 `requestId`로 다시 보내면 새로 저장하지 않고 처음 저장한 편지를 돌려준다. 이 확인을 **하루 한도(1인 3통, 같은 포켓몬 1통) 확인보다 먼저** 한다 (POL-PUB-11, TD-16). 예: 오늘 3번째 편지의 재전송은 한도 초과가 아니라 처음 저장한 편지를 받는다
+- **하루 한도:** KST 자정 기준 (POL-PUB-05)
+- **숨김:** 숨긴 편지(신고 5건 자동 또는 운영자)는 공용 트리에서 보이지 않고 랜딩 순위에서 세지 않는다. 그 편지로만 온 답장도 숨긴다. 랜딩 순위는 3시간마다 세어 고정하므로 집계 뒤 숨김은 다음 집계에 반영한다 (POL-PUB-07, POL-LND-01)
+- **탈퇴 유예:** 작성자가 탈퇴 유예 중이면 그 사람의 편지를 트리·순위·답장에서 뺀다 (POL-PUB-12)
+- **답장 열기 API: 별도 `[api]` 이슈에서 정함** [미정] (개봉 화면에서 친구 편지와 같이 여는지 따로 여는지도 함께)
+
 ---
 
 ## 권한 요약
@@ -364,8 +386,8 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 | `GET /me` | | ✓ | | |
 | `POST /auth/logout`, `DELETE /me` | | ✓ | | |
 | `POST /trees` | | ✓ | | |
-| `GET /trees/{id}` | ✓ | | | |
-| `PUT /trees/{id}/companions` | | | ✓ | |
+| `GET /trees/{id}` (`replies`는 트리 주인만) | ✓ | | | |
+| ~~`PUT /trees/{id}/companions`~~ (2026-12-03 삭제) | | | | |
 | `POST /trees/{id}/messages` | ✓ | | | |
 | `GET /trees/{id}/messages`, `.../{messageId}` | | | ✓ | ✓ |
 | `DELETE /trees/{id}/messages/{messageId}` | | | ✓ | |
@@ -378,7 +400,6 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 ## 보안 구현 메모
 
 - `SecurityConfig`: `/api/v1/config`, `GET /api/v1/trees/*`, `POST /api/v1/trees/*/messages`, `GET /api/v1/characters`, `GET /api/v1/balls`, `GET /t/*`, OAuth 경로, 헬스 체크만 `permitAll`. 나머지는 인증 필요
-- `PUT /api/v1/trees/*/companions`는 인증과 CSRF가 필요하다
 - 트리 주인 확인은 컨트롤러가 아니라 서비스 계층에서 `tree.owner_id == 로그인 사용자`로 한다
 - 공개 여부 확인(`now >= revealAt`)도 서비스 계층에서 하고, 테스트에서 시각을 바꿀 수 있도록 `Clock`을 주입한다
 - `SecurityConfig`는 CSRF를 켠 상태다(`csrf.spa()`). SPA는 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보낸다. 익명 메시지 작성(`POST /api/v1/trees/*/messages`)만 CSRF 대상에서 뺀다 (POL-ABU-04)
