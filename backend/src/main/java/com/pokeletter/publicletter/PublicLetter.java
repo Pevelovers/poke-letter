@@ -29,6 +29,9 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PublicLetter {
 
+	/** 한 사람이 하루(KST 자정 기준)에 보낼 수 있는 공용 편지 수 (POL-PUB-05). */
+	public static final int DAILY_LIMIT = 3;
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;

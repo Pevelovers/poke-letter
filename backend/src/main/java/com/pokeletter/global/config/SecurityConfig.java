@@ -54,6 +54,7 @@ public class SecurityConfig {
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(PUBLIC_PATHS).permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/trees/*").permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/v1/pokemon-trees", "/api/v1/pokemon-trees/**").permitAll()
 				.requestMatchers(HttpMethod.POST, ANONYMOUS_MESSAGE_PATH).permitAll()
 				.anyRequest().authenticated())
 			.oauth2Login(login -> login
