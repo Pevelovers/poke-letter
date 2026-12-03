@@ -9,7 +9,6 @@ import com.pokeletter.character.PackCharacter;
 import com.pokeletter.character.PackCharacterRepository;
 import com.pokeletter.message.Message;
 import com.pokeletter.message.MessageRepository;
-import com.pokeletter.message.SelectionType;
 import com.pokeletter.tree.Tree;
 import com.pokeletter.tree.TreeRepository;
 import com.pokeletter.user.Provider;
@@ -133,7 +132,7 @@ class SchemaConstraintTests {
 		PackCharacter pikachu = characterRepository.saveAndFlush(pikachu());
 		Ball pokeBall = ballRepository.saveAndFlush(pokeBall());
 		messageRepository.saveAndFlush(
-				new Message(tree, "이슬", "메리 크리스마스!", pikachu, SelectionType.CHOSEN, pokeBall));
+				new Message(tree, requestId(), "이슬", "메리 크리스마스!", pikachu, false, pokeBall));
 		entityManager.clear();
 
 		// 탈퇴(POL-PRV-03)는 users 행 삭제 하나로 끝나야 한다. 나머지는 DB의 ON DELETE CASCADE가 지운다
@@ -155,10 +154,10 @@ class SchemaConstraintTests {
 		Ball pokeBall = ballRepository.saveAndFlush(pokeBall());
 
 		messageRepository.saveAndFlush(
-				new Message(tree, "가나다라마바사아자차", "내용", pikachu, SelectionType.RANDOM, pokeBall));
+				new Message(tree, requestId(), "가나다라마바사아자차", "내용", pikachu, false, pokeBall));
 
 		assertThatThrownBy(() -> messageRepository.saveAndFlush(
-				new Message(tree, "가나다라마바사아자차카", "내용", pikachu, SelectionType.RANDOM, pokeBall)))
+				new Message(tree, requestId(), "가나다라마바사아자차카", "내용", pikachu, false, pokeBall)))
 			.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
@@ -168,13 +167,83 @@ class SchemaConstraintTests {
 				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.KAKAO, "o"))));
 		PackCharacter pikachu = characterRepository.saveAndFlush(pikachu());
 
-		assertThatThrownBy(() -> entityManager
-			.createNativeQuery("INSERT INTO messages (tree_id, nickname, content, character_id, selection_type, ball_id)"
-					+ " VALUES (:tree, '이슬', '내용', :character, 'CHOSEN', 9999)")
+		Ball pokeBall = ballRepository.saveAndFlush(pokeBall());
+		String insert = "INSERT INTO messages (tree_id, request_id, nickname, content, character_id, ball_id)"
+				+ " VALUES (:tree, :requestId, '이슬', '내용', :character, :ball)";
+
+		// 같은 문장이 있는 볼로는 저장되므로, 실패 원인이 볼뿐임을 확인한다
+		entityManager.createNativeQuery(insert)
 			.setParameter("tree", tree.getId())
+			.setParameter("requestId", requestId())
 			.setParameter("character", pikachu.getId())
+			.setParameter("ball", pokeBall.getId())
+			.executeUpdate();
+
+		assertThatThrownBy(() -> entityManager.createNativeQuery(insert)
+			.setParameter("tree", tree.getId())
+			.setParameter("requestId", requestId())
+			.setParameter("character", pikachu.getId())
+			.setParameter("ball", 9999)
 			.executeUpdate())
 			.isInstanceOf(PersistenceException.class);
+	}
+
+	@Test
+	void 같은_트리에는_같은_요청_번호를_두_번_저장할_수_없다() {
+		Tree tree = treeRepository.saveAndFlush(
+				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.KAKAO, "o"))));
+		PackCharacter pikachu = characterRepository.saveAndFlush(pikachu());
+		Ball pokeBall = ballRepository.saveAndFlush(pokeBall());
+		String requestId = requestId();
+		messageRepository.saveAndFlush(new Message(tree, requestId, "이슬", "내용", pikachu, false, pokeBall));
+
+		assertThatThrownBy(() -> messageRepository
+			.saveAndFlush(new Message(tree, requestId, "이슬", "다른 내용", pikachu, false, pokeBall)))
+			.isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	@Test
+	void 다른_트리에는_같은_요청_번호를_저장할_수_있다() {
+		Tree first = treeRepository.saveAndFlush(
+				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.KAKAO, "first"))));
+		Tree second = treeRepository.saveAndFlush(
+				new Tree("Zx9Yw8Vu7t", userRepository.saveAndFlush(new User(Provider.KAKAO, "second"))));
+		PackCharacter pikachu = characterRepository.saveAndFlush(pikachu());
+		Ball pokeBall = ballRepository.saveAndFlush(pokeBall());
+		String requestId = requestId();
+
+		messageRepository.saveAndFlush(new Message(first, requestId, "이슬", "내용", pikachu, false, pokeBall));
+		messageRepository.saveAndFlush(new Message(second, requestId, "이슬", "내용", pikachu, false, pokeBall));
+
+		assertThat(messageRepository.count()).isEqualTo(2);
+	}
+
+	@Test
+	void 이로치_여부를_저장하고_따로_정하지_않으면_이로치가_아니다() {
+		Tree tree = treeRepository.saveAndFlush(
+				new Tree("aB3dE5fG7h", userRepository.saveAndFlush(new User(Provider.KAKAO, "o"))));
+		PackCharacter pikachu = characterRepository.saveAndFlush(pikachu());
+		Ball pokeBall = ballRepository.saveAndFlush(pokeBall());
+		Message shiny = messageRepository
+			.saveAndFlush(new Message(tree, requestId(), "이슬", "내용", pikachu, true, pokeBall));
+		entityManager.createNativeQuery("INSERT INTO messages (tree_id, request_id, nickname, content, character_id, ball_id)"
+				+ " VALUES (:tree, :requestId, '웅이', '내용', :character, :ball)")
+			.setParameter("tree", tree.getId())
+			.setParameter("requestId", requestId())
+			.setParameter("character", pikachu.getId())
+			.setParameter("ball", pokeBall.getId())
+			.executeUpdate();
+		entityManager.clear();
+
+		assertThat(messageRepository.findById(shiny.getId())).get().extracting(Message::isShiny).isEqualTo(true);
+		assertThat(messageRepository.findAll()).filteredOn(m -> m.getNickname().equals("웅이"))
+			.singleElement()
+			.extracting(Message::isShiny)
+			.isEqualTo(false);
+	}
+
+	private static String requestId() {
+		return java.util.UUID.randomUUID().toString();
 	}
 
 	@Test

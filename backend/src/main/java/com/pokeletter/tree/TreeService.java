@@ -161,8 +161,7 @@ class TreeService {
 
 	/** 공개 전에는 포켓몬을 넣지 않는다 (POL-RVL-01). 볼과 이로치 여부는 공개 전에도 준다 (POL-CHR-10, 12). */
 	private static Decoration toDecoration(Message message, boolean revealed) {
-		// messages.shiny는 V3(#16)에서 추가한다. 그 전에는 모든 장식이 이로치가 아니다
-		boolean shiny = false;
+		boolean shiny = message.isShiny();
 		TreeCharacter character = revealed ? toCharacter(message.getCharacter(), shiny) : null;
 		return new Decoration(message.getId(), message.getNickname(),
 				new DecorationBall(message.getBall().getId(), message.getBall().getNameKo(),
