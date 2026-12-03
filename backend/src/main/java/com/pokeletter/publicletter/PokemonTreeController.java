@@ -4,6 +4,8 @@ import com.pokeletter.auth.LoginPrincipal;
 import com.pokeletter.publicletter.PokemonTreeDtos.LetterView;
 import com.pokeletter.publicletter.PokemonTreeDtos.PokemonTreeList;
 import com.pokeletter.publicletter.PokemonTreeDtos.PokemonTreeView;
+import com.pokeletter.publicletter.PokemonTreeDtos.WriteLetterRequest;
+import com.pokeletter.publicletter.PokemonTreeDtos.WriteLetterResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -11,15 +13,18 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Min;
 import java.time.Duration;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "포켓몬 트리", description = "포켓몬 공용 트리 목록·보기·편지 열기")
+@Tag(name = "포켓몬 트리", description = "포켓몬 공용 트리 목록·보기·편지 열기·편지 쓰기")
 @RestController
 @RequestMapping("/api/v1/pokemon-trees")
 class PokemonTreeController {
@@ -70,6 +75,28 @@ class PokemonTreeController {
 		return ResponseEntity.ok()
 			.cacheControl(CacheControl.noStore())
 			.body(pokemonTreeService.open(dexNo, letterId, userId(principal)));
+	}
+
+	@Operation(summary = "포켓몬에게 편지 쓰기",
+			description = "로그인과 CSRF 필요. 닉네임은 계정 닉네임, 포켓몬은 트리가 정한다 (MR-01, 02). "
+					+ "처리 순서: 읽기 전용 확인 → 입력 검증 → 닉네임 확인 → 볼·포켓몬 확인 → 욕설 필터 → "
+					+ "같은 requestId면 200으로 처음 편지(한도를 세지 않음) → 하루 한도 → 저장 (TD-16). "
+					+ "한도는 1인 하루 3통, 같은 포켓몬 하루 1통이고 KST 자정 기준, 숨긴 편지도 센다 (POL-PUB-05)")
+	@ApiResponse(responseCode = "201", description = "저장됨")
+	@ApiResponse(responseCode = "200", description = "같은 requestId로 이미 저장된 편지")
+	@ApiResponse(responseCode = "400", description = "입력 검증 실패 (INVALID_INPUT, fields.requestId·content·ballId)")
+	@ApiResponse(responseCode = "401", description = "로그인 필요 (UNAUTHORIZED)")
+	@ApiResponse(responseCode = "403", description = "CSRF 토큰 없음 (FORBIDDEN) 또는 읽기 전용 기간 (LETTERS_CLOSED)")
+	@ApiResponse(responseCode = "404", description = "없는 도감 번호 (POKEMON_NOT_FOUND) 또는 활성 볼이 아님 (BALL_NOT_FOUND)")
+	@ApiResponse(responseCode = "409", description = "닉네임 없음 (NICKNAME_REQUIRED), 오늘 3통을 보냄 (DAILY_LETTER_LIMIT), "
+			+ "오늘 이 포켓몬에게 보냄 (POKEMON_DAILY_LIMIT)")
+	@ApiResponse(responseCode = "422", description = "욕설이 있고 allowMasking=false (INAPPROPRIATE_CONTENT, fields.content)")
+	@PostMapping("/{dexNo}/letters")
+	ResponseEntity<WriteLetterResponse> write(@AuthenticationPrincipal LoginPrincipal principal,
+			@Parameter(description = "전국도감 번호 (기본 종)") @PathVariable int dexNo,
+			@RequestBody WriteLetterRequest request) {
+		PokemonTreeService.WriteResult result = pokemonTreeService.write(dexNo, principal.userId(), request);
+		return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.response());
 	}
 
 	private static Long userId(LoginPrincipal principal) {

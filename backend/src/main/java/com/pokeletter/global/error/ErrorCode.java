@@ -19,6 +19,10 @@ public enum ErrorCode {
 	LETTER_NOT_FOUND(HttpStatus.NOT_FOUND, "편지를 찾을 수 없어요."),
 	TREE_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 트리가 있어요."),
 	TREE_FULL(HttpStatus.CONFLICT, "트리에 더 이상 메시지를 달 수 없어요."),
+	NICKNAME_REQUIRED(HttpStatus.CONFLICT, "닉네임을 먼저 정해 주세요."),
+	DAILY_LETTER_LIMIT(HttpStatus.CONFLICT, "오늘은 편지를 모두 보냈어요. 내일 다시 보내 주세요."),
+	POKEMON_DAILY_LIMIT(HttpStatus.CONFLICT, "이 포켓몬에게는 내일 다시 보낼 수 있어요."),
+	LETTERS_CLOSED(HttpStatus.FORBIDDEN, "지금은 편지를 받지 않아요."),
 	INAPPROPRIATE_CONTENT(HttpStatus.UNPROCESSABLE_CONTENT, "부적절한 표현이 있어요."),
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "일시적인 오류가 발생했어요.");

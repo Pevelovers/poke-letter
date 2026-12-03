@@ -2,12 +2,15 @@ package com.pokeletter.publicletter;
 
 import com.pokeletter.appconfig.AppProperties;
 import com.pokeletter.ball.Ball;
+import com.pokeletter.ball.BallRepository;
 import com.pokeletter.character.CharacterPack;
 import com.pokeletter.character.PackCharacter;
 import com.pokeletter.character.PackCharacterRepository;
 import com.pokeletter.character.ShinySprite;
+import com.pokeletter.filter.ProfanityFilter;
 import com.pokeletter.global.error.ApiException;
 import com.pokeletter.global.error.ErrorCode;
+import com.pokeletter.global.input.InputText;
 import com.pokeletter.publicletter.PokemonTreeDtos.BallView;
 import com.pokeletter.publicletter.PokemonTreeDtos.LetterDecoration;
 import com.pokeletter.publicletter.PokemonTreeDtos.LetterView;
@@ -17,6 +20,8 @@ import com.pokeletter.publicletter.PokemonTreeDtos.PokemonTreeItem;
 import com.pokeletter.publicletter.PokemonTreeDtos.PokemonTreeList;
 import com.pokeletter.publicletter.PokemonTreeDtos.PokemonTreeView;
 import com.pokeletter.publicletter.PokemonTreeDtos.PokemonView;
+import com.pokeletter.publicletter.PokemonTreeDtos.WriteLetterRequest;
+import com.pokeletter.publicletter.PokemonTreeDtos.WriteLetterResponse;
 import com.pokeletter.user.User;
 import com.pokeletter.user.UserRepository;
 import java.time.Clock;
@@ -24,13 +29,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 포켓몬 공용 트리 목록·보기·편지 열기 (명세 6장). 트리는 따로 저장하지 않고, 보이는 편지가 1통 이상인 기본 종이 곧
+ * 포켓몬 공용 트리 목록·보기·편지 열기·편지 쓰기 (명세 6장). 트리는 따로 저장하지 않고, 보이는 편지가 1통 이상인 기본 종이 곧
  * 트리다 (POL-PUB-01, 02).
  */
 @Service
@@ -38,6 +46,8 @@ class PokemonTreeService {
 
 	/** 장식 페이지당 개수. 개인 트리와 같다. */
 	static final int PAGE_SIZE = 10;
+
+	static final int MAX_CONTENT_LENGTH = 500;
 
 	private static final String BASE_FORM = "base";
 
@@ -49,17 +59,96 @@ class PokemonTreeService {
 
 	private final UserRepository userRepository;
 
+	private final BallRepository ballRepository;
+
+	private final ProfanityFilter profanityFilter;
+
 	private final AppProperties appProperties;
 
 	private final Clock clock;
 
+	private final TransactionTemplate transactionTemplate;
+
 	PokemonTreeService(PublicLetterRepository letterRepository, PackCharacterRepository characterRepository,
-			UserRepository userRepository, AppProperties appProperties, Clock clock) {
+			UserRepository userRepository, BallRepository ballRepository, ProfanityFilter profanityFilter,
+			AppProperties appProperties, Clock clock, TransactionTemplate transactionTemplate) {
 		this.letterRepository = letterRepository;
 		this.characterRepository = characterRepository;
 		this.userRepository = userRepository;
+		this.ballRepository = ballRepository;
+		this.profanityFilter = profanityFilter;
 		this.appProperties = appProperties;
 		this.clock = clock;
+		this.transactionTemplate = transactionTemplate;
+	}
+
+	/** 쓴 결과. {@code created}가 {@code false}면 같은 요청 번호로 이미 저장된 편지다. */
+	record WriteResult(WriteLetterResponse response, boolean created) {
+	}
+
+	/**
+	 * 포켓몬에게 편지 쓰기 (TD-16). 처리 순서:
+	 * <ol>
+	 * <li>읽기 전용 시각 이후면 {@code 403 LETTERS_CLOSED} (US-09)
+	 * <li>입력 검증 → 닉네임 확인({@code 409 NICKNAME_REQUIRED}) → 볼·포켓몬 확인 → 욕설 필터
+	 * <li>사용자 행 잠금. 같은 사람의 동시 요청이 한도를 함께 넘지 않게 한다
+	 * <li>같은 요청 번호로 저장된 편지가 있으면 그 편지 ({@code 200}, 한도를 세지 않는다)
+	 * <li>하루 3통({@code 409 DAILY_LETTER_LIMIT}) → 같은 포켓몬 하루 1통({@code 409 POKEMON_DAILY_LIMIT}). 숨긴 편지도
+	 * 센다
+	 * <li>저장 ({@code 201})
+	 * </ol>
+	 */
+	WriteResult write(int dexNo, Long userId, WriteLetterRequest request) {
+		if (!appProperties.isAcceptingLetters(clock.instant())) {
+			throw new ApiException(ErrorCode.LETTERS_CLOSED);
+		}
+		String requestId = InputText.requireRequestId(request.requestId());
+		String content = InputText.require("content", request.content(), 1, MAX_CONTENT_LENGTH);
+		Integer ballId = InputText.requireValue("ballId", request.ballId());
+
+		User author = activeUser(userId);
+		if (author.getNickname() == null) {
+			throw new ApiException(ErrorCode.NICKNAME_REQUIRED);
+		}
+		Ball ball = ballRepository.findByIdAndActiveTrue(ballId)
+			.orElseThrow(() -> new ApiException(ErrorCode.BALL_NOT_FOUND));
+		pokemon(dexNo);
+		if (Boolean.FALSE.equals(request.allowMasking()) && profanityFilter.contains(content)) {
+			// 감지된 단어는 넣지 않는다 (POL-FLT-07)
+			throw new ApiException(ErrorCode.INAPPROPRIATE_CONTENT, Map.of("content", "부적절한 표현이 있어요."));
+		}
+		String maskedContent = profanityFilter.mask(content);
+
+		return transactionTemplate.execute(status -> {
+			User locked = userRepository.findByIdForUpdate(userId)
+				.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+			Instant now = clock.instant();
+			var existing = letterRepository.findByAuthorIdAndRequestId(userId, requestId);
+			if (existing.isPresent()) {
+				PublicLetter letter = existing.get();
+				return new WriteResult(new WriteLetterResponse(toDecoration(letter, userId),
+						myStatus(userId, letter.getDexNo(), now)), false);
+			}
+			Instant todayStart = startOfDay(now);
+			if (letterRepository.countByAuthorIdAndCreatedAtGreaterThanEqual(userId,
+					todayStart) >= PublicLetter.DAILY_LIMIT) {
+				throw new ApiException(ErrorCode.DAILY_LETTER_LIMIT);
+			}
+			if (letterRepository.existsByAuthorIdAndDexNoAndCreatedAtGreaterThanEqual(userId, dexNo, todayStart)) {
+				throw new ApiException(ErrorCode.POKEMON_DAILY_LIMIT);
+			}
+			PublicLetter saved = letterRepository.saveAndFlush(new PublicLetter(locked, dexNo, maskedContent, ball,
+					requestId, now.truncatedTo(ChronoUnit.MICROS)));
+			return new WriteResult(new WriteLetterResponse(toDecoration(saved, userId), myStatus(userId, dexNo, now)),
+					true);
+		});
+	}
+
+	/** 탈퇴 유예 중인 계정의 남은 세션은 로그인하지 않은 것으로 본다 ({@code GET /me}와 같다). */
+	private User activeUser(Long userId) {
+		return userRepository.findById(userId)
+			.filter(user -> !user.isWithdrawing())
+			.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
 	}
 
 	@Transactional(readOnly = true)
@@ -82,10 +171,7 @@ class PokemonTreeService {
 		Page<PublicLetter> letters = letterRepository.findVisibleByDexNo(dexNo, PageRequest.of(page, PAGE_SIZE));
 		return new PokemonTreeView(pokemon, appProperties.isRevealed(now), appProperties.isAcceptingLetters(now),
 				letters.getTotalElements(),
-				letters.stream()
-					.map(letter -> new LetterDecoration(letter.getId(), letter.getAuthor().getNickname(),
-							toBall(letter.getBall()), isMine(letter, viewerId), formatKst(letter.getCreatedAt())))
-					.toList(),
+				letters.stream().map(letter -> toDecoration(letter, viewerId)).toList(),
 				viewerId == null ? null : myStatus(viewerId, dexNo, now),
 				new PageInfo(page, PAGE_SIZE, letters.getTotalPages()));
 	}
@@ -115,12 +201,21 @@ class PokemonTreeService {
 
 	/** 오늘 = KST 자정부터 (TD-27). 탈퇴 유예 중이면 로그인 세션이 없으므로 여기 오지 않는다. */
 	private MyLetterStatus myStatus(Long userId, int dexNo, Instant now) {
-		Instant todayStart = LocalDate.ofInstant(now, KST).atStartOfDay(KST).toInstant();
+		Instant todayStart = startOfDay(now);
 		boolean nicknameRequired = userRepository.findById(userId).map(User::getNickname).isEmpty();
 		return new MyLetterStatus(PublicLetter.DAILY_LIMIT,
 				letterRepository.countByAuthorIdAndCreatedAtGreaterThanEqual(userId, todayStart),
 				letterRepository.existsByAuthorIdAndDexNoAndCreatedAtGreaterThanEqual(userId, dexNo, todayStart),
 				letterRepository.existsByAuthorIdAndDexNoAndHiddenFalse(userId, dexNo), nicknameRequired);
+	}
+
+	private static Instant startOfDay(Instant now) {
+		return LocalDate.ofInstant(now, KST).atStartOfDay(KST).toInstant();
+	}
+
+	private static LetterDecoration toDecoration(PublicLetter letter, Long viewerId) {
+		return new LetterDecoration(letter.getId(), letter.getAuthor().getNickname(), toBall(letter.getBall()),
+				isMine(letter, viewerId), formatKst(letter.getCreatedAt()));
 	}
 
 	private static boolean isMine(PublicLetter letter, Long viewerId) {

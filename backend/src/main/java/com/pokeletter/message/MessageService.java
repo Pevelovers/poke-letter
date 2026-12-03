@@ -19,7 +19,6 @@ import com.pokeletter.tree.Tree;
 import com.pokeletter.tree.TreeRepository;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.UUID;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -82,11 +81,11 @@ public class MessageService {
 	public Result create(String publicTreeId, CreateMessageRequest request, String clientIp) {
 		rateLimiter.consume(clientIp);
 
-		String requestId = validateRequestId(request.requestId());
+		String requestId = InputText.requireRequestId(request.requestId());
 		String nickname = InputText.require("nickname", request.nickname(), 1, MAX_NICKNAME_LENGTH);
 		String content = InputText.require("content", request.content(), 1, MAX_CONTENT_LENGTH);
-		Integer characterId = required("characterId", request.characterId());
-		Integer ballId = required("ballId", request.ballId());
+		Integer characterId = InputText.requireValue("characterId", request.characterId());
+		Integer ballId = InputText.requireValue("ballId", request.ballId());
 
 		Tree tree = treeRepository.findVisibleByPublicId(publicTreeId)
 			.orElseThrow(() -> new ApiException(ErrorCode.TREE_NOT_FOUND));
@@ -131,31 +130,6 @@ public class MessageService {
 		if (!fields.isEmpty()) {
 			throw new ApiException(ErrorCode.INAPPROPRIATE_CONTENT, fields);
 		}
-	}
-
-	/** UUID 문자열(36자)만 받는다. 대소문자는 그대로 저장한다. */
-	private static String validateRequestId(String requestId) {
-		if (requestId == null || requestId.length() != 36) {
-			throw invalid("requestId", "UUID 형식이어야 해요.");
-		}
-		try {
-			UUID.fromString(requestId);
-		}
-		catch (IllegalArgumentException exception) {
-			throw invalid("requestId", "UUID 형식이어야 해요.");
-		}
-		return requestId;
-	}
-
-	private static Integer required(String field, Integer value) {
-		if (value == null) {
-			throw invalid(field, "필수 항목이에요.");
-		}
-		return value;
-	}
-
-	private static ApiException invalid(String field, String reason) {
-		return new ApiException(ErrorCode.INVALID_INPUT, Map.of(field, reason));
 	}
 
 	private static CreateMessageResponse toResponse(Message message) {
