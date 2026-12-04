@@ -1,6 +1,6 @@
 # ERD
 
-> 버전 1.9 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.10 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%)
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). `characters.shiny_image_url` 계획을 없애고 마이그레이션 번호를 실제 파일에 맞춤
@@ -12,6 +12,7 @@
 > 2026-12-04 개정 (#98, #99, #126): V3 마이그레이션 적용(`V3__add_message_shiny_and_request_id.sql`). 시각 KST 저장 설정 적용
 > 2026-12-04 개정 (#102): V4 마이그레이션 적용(`users.withdrawn_at`, `public_letters`, `reply_openings`, `reply_texts`와 공통 문구, `public_letter_reports`). 유나이트 표(`unite_*`)는 V5에서
 > 2026-12-04 개정 (#103): V5 마이그레이션 적용(`unite_characters`, `unite_letters`, `unite_letter_reports`). `slug` 형식 CHECK 추가. 유나이트 서버 IP 제한(TD-29) 반영
+> 2026-12-04 개정: 다이어그램 칸 설명에 남아 있던 "계획" 표기 제거 (V4·V5 적용 완료)
 > 근거: [기능 정의서](features.md), [정책 정의서](policies.md) · DBMS: **MySQL 8.0.16 이상** (운영은 배포 인프라 제공, 로컬·테스트는 MySQL 8.4 LTS). 2026-11-19 PostgreSQL에서 전환 (#33)
 
 ## 다이어그램
@@ -36,7 +37,7 @@ erDiagram
         varchar provider "KAKAO | GOOGLE | NAVER"
         varchar provider_user_id
         varchar nickname "1~10자, 트리 만들 때 정함, 변경 불가, 중복 허용"
-        datetime withdrawn_at "계획: 탈퇴 신청 시각, NULL이면 정상"
+        datetime withdrawn_at "탈퇴 신청 시각, NULL이면 정상"
         datetime created_at "KST"
     }
     trees {
@@ -57,18 +58,18 @@ erDiagram
         datetime created_at "KST"
     }
     public_letters {
-        bigint id PK "계획"
+        bigint id PK
         bigint author_id FK "users.id, CASCADE, UK(author_id, request_id) 복합"
         int dex_no "기본 종 (리전폼·이로치 묶음)"
         varchar content "1~500자, 마스킹 후"
         int ball_id FK
         char request_id "중복 저장 방지 번호(UUID), UK(author_id, request_id) 복합"
         boolean hidden "신고 5건 자동 또는 운영자"
-        datetime reviewed_at "계획: 운영자 확인 시각, 이후 자동 숨김 안 함"
+        datetime reviewed_at "운영자 확인 시각, 이후 자동 숨김 안 함"
         datetime created_at "KST"
     }
     unite_letters {
-        bigint id PK "계획, 익명"
+        bigint id PK "익명"
         char request_id UK "중복 저장 방지 번호(UUID)"
         varchar nickname "1~10자, 마스킹 후, 매번 입력"
         varchar content "1~500자, 마스킹 후"
@@ -78,7 +79,7 @@ erDiagram
         datetime created_at "KST"
     }
     unite_characters {
-        int id PK "계획, 도감 번호 x 100 + 폼 번호"
+        int id PK "도감 번호 x 100 + 폼 번호"
         int dex_no
         varchar form "base | alola | galar | mega-x 등"
         varchar name_ko
@@ -87,23 +88,23 @@ erDiagram
         boolean active
     }
     public_letter_reports {
-        bigint public_letter_id PK,FK "계획, CASCADE"
+        bigint public_letter_id PK,FK "CASCADE"
         bigint reporter_id PK,FK "users.id, CASCADE"
         datetime created_at "KST"
     }
     unite_letter_reports {
-        bigint unite_letter_id PK,FK "계획, CASCADE"
+        bigint unite_letter_id PK,FK "CASCADE"
         bigint reporter_id PK,FK "users.id, CASCADE"
         datetime created_at "KST"
     }
     reply_texts {
-        bigint id PK "계획"
+        bigint id PK
         int dex_no UK "NULL이면 공통 문구"
         varchar text "답장 문구, {nickname} {pokemon} 치환"
         datetime updated_at "KST"
     }
     reply_openings {
-        bigint user_id PK,FK "계획, users.id CASCADE"
+        bigint user_id PK,FK "users.id CASCADE"
         int dex_no PK
         datetime opened_at "KST"
     }
