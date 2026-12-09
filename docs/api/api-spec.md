@@ -14,6 +14,7 @@
 > 2026-12-04 개정 (#105): 탈퇴 유예 중 로그인 복구를 `GET /me`의 `withdrawalCancelled`로 알림(필드 추가). 7일 지난 계정의 로그인, 다른 기기 세션 처리, 삭제 작업 시각 명시
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
+> 2026-12-10 개정 (#152): 공통에 제어 문자 제거 규칙 추가(POL-MSG-07, 구현 #148). 3장에 남아 있던 "답장 열기 API는 별도 이슈" 문장을 6장 확정 내용으로 바꿈
 
 ## 공통
 
@@ -23,6 +24,7 @@
 - **인증:** OAuth 로그인 후 세션 쿠키 (`HttpOnly`, `Secure`, `SameSite=Lax`)
 - **CSRF:** 로그인이 필요한 `POST`·`DELETE`는 `X-XSRF-TOKEN` 헤더를 보내야 한다. 값은 `XSRF-TOKEN` 쿠키에서 읽는다 (POL-ABU-04). 익명 메시지 작성은 세션이 없으므로 대상이 아니다
 - **글자 수:** 모든 길이 검증(`nickname`, `content` 등)은 **유니코드 코드 포인트**로 센다. FE(`Array.from(value).length`)·BE(`codePointCount`)·DB(`VARCHAR(n)`)가 같은 기준이다. 서버는 저장 전에 `\r\n`, `\r`을 `\n`으로 바꾸고, 줄바꿈은 1자로 센다. 예: 🎄 300개는 300자, 👨‍👩‍👧는 5자 (2026-12-03 TD-12, [정책 공통](../product/policies.md#공통))
+- **제어 문자 제거:** 줄바꿈을 정규화한 뒤 줄바꿈(`\n`)을 뺀 제어 문자(유니코드 `Cc`, 탭 포함)와 글자 방향 문자(U+202A~U+202E, U+2066~U+2069)를 지우고, 그다음 앞뒤 공백 제거·글자 수 확인·필터 검사를 한다. ZWJ(U+200D) 등 그 밖의 서식 문자는 남긴다. 지운 뒤 비면 `400 INVALID_INPUT`이다 (POL-MSG-07, 2026-12-10 #148)
 - **시간대:** 서버·DB 모두 KST(`Asia/Seoul`)로 동작한다 (TD-13). 응답 시각은 지금처럼 오프셋을 붙여 준다
 - **ID:** 트리는 `treeId` = `trees.public_id`(10자 문자열), 메시지는 숫자 `messageId`, 캐릭터는 숫자 `characterId`
 
@@ -212,7 +214,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 
 트리 주인이 함께 지낼 포켓몬을 직접 고르는 기능을 없애 이 엔드포인트도 없앤다 (TD-06, POL-CMP-01~05 폐지). 구현된 적이 없다. 트리 옆 포켓몬은 답장을 열면 정해진다 (`GET /trees/{treeId}`의 `companions`).
 
-- **답장 열기 API: 별도 `[api]` 이슈에서 정함** (열었다는 사실을 `reply_openings`에 저장한다, POL-CMP-12)
+- 답장 열기는 [6장](#post-treestreeidrepliesdexnoopen--답장-열기-트리-주인-csrf-공개-후)의 `POST /trees/{treeId}/replies/{dexNo}/open`이다 (2026-12-04 #96). 열었다는 사실을 `reply_openings`에 저장한다 (POL-CMP-12)
 
 ### `GET /t/{treeId}` — 공유 링크 HTML (누구나, `/api` 밖)
 
