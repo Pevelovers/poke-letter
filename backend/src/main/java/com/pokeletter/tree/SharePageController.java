@@ -19,8 +19,8 @@ import org.springframework.web.util.HtmlUtils;
  * 공유 링크 HTML (F-TRE-08). 메신저 미리보기 봇은 JavaScript를 실행하지 않으므로 서버가 트리별 Open Graph 메타 태그를
  * 채워 돌려준다.
  *
- * <p>FE의 {@code index.html}을 어디서 얻을지(배포 구조)는 아직 정하지 않았다. 지금은 메타 태그만 든 최소 HTML을
- * 템플릿으로 쓰고, {@link #render}가 어떤 {@code index.html}에도 메타 태그를 끼울 수 있게 해 둔다.
+ * <p>FE의 실제 {@code index.html}을 web 컨테이너에서 받아 메타 태그를 끼운다 ({@link FeIndexHtml}, #87). 사람이 열면
+ * 그대로 SPA가 뜬다. 받지 못하면 메타 태그만 든 최소 HTML을 쓴다.
  */
 @Tag(name = "트리")
 @RestController
@@ -30,7 +30,7 @@ class SharePageController {
 
 	private static final DateTimeFormatter REVEAL_DATE = DateTimeFormatter.ofPattern("M월 d일", Locale.KOREAN);
 
-	/** FE {@code index.html}을 받기 전까지 쓰는 최소 HTML. */
+	/** FE {@code index.html}을 한 번도 받지 못했을 때 쓰는 최소 HTML. */
 	static final String DEFAULT_TEMPLATE = """
 			<!doctype html>
 			<html lang="ko">
@@ -51,13 +51,16 @@ class SharePageController {
 
 	private final AppProperties appProperties;
 
-	SharePageController(TreeService treeService, AppProperties appProperties) {
+	private final FeIndexHtml feIndexHtml;
+
+	SharePageController(TreeService treeService, AppProperties appProperties, FeIndexHtml feIndexHtml) {
 		this.treeService = treeService;
 		this.appProperties = appProperties;
+		this.feIndexHtml = feIndexHtml;
 	}
 
 	@Operation(summary = "공유 링크 HTML",
-			description = "JSON API가 아니다. 트리 주인 닉네임을 HTML 이스케이프해 og:title에 넣은 HTML을 돌려준다. "
+			description = "JSON API가 아니다. FE index.html에 트리 주인 닉네임을 HTML 이스케이프해 넣은 og:title 등 메타 태그를 끼워 돌려준다. "
 					+ "없는 트리면 공통 메타 태그로 돌려주고 화면(SPA)이 \"트리를 찾을 수 없어요\"를 보여 준다. 로그인 없이 부를 수 있다")
 	@ApiResponse(responseCode = "200", description = "HTML")
 	@GetMapping(path = "/t/{treeId}", produces = "text/html;charset=UTF-8")
@@ -68,7 +71,7 @@ class SharePageController {
 		String description = SERVICE_NAME + " · "
 				+ appProperties.revealAt().atZoneSameInstant(KST).format(REVEAL_DATE) + "에 열려요";
 		String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
-		return render(DEFAULT_TEMPLATE, title, description, baseUrl + "/og/default.png");
+		return render(feIndexHtml.get(), title, description, baseUrl + "/og/default.png");
 	}
 
 	/** {@code <title>}을 바꾸고 {@code </head>} 앞에 Open Graph 메타 태그를 넣는다. 값은 모두 HTML 이스케이프한다. */
