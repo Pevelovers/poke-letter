@@ -85,9 +85,28 @@ class TreeApiTests {
 	@MockitoBean
 	ProfanityFilter profanityFilter;
 
+	@MockitoBean
+	FeIndexHtml feIndexHtml;
+
+	/** Vite가 만드는 FE index.html과 같은 모양 */
+	private static final String FE_INDEX = """
+			<!doctype html>
+			<html lang="ko">
+			  <head>
+			    <meta charset="UTF-8" />
+			    <title>poke-letter</title>
+			    <script type="module" crossorigin src="/assets/index-abc123.js"></script>
+			  </head>
+			  <body>
+			    <div id="root"></div>
+			  </body>
+			</html>
+			""";
+
 	@BeforeEach
 	void 공개_전으로_시각을_고정한다() {
 		now(BEFORE_REVEAL);
+		given(feIndexHtml.get()).willReturn(FE_INDEX);
 	}
 
 	// --- POST /api/v1/trees
@@ -359,6 +378,22 @@ class TreeApiTests {
 			.contains("<meta property=\"og:description\" content=\"PokéLetter · 12월 25일에 열려요\" />")
 			.contains("<meta property=\"og:image\" content=\"http://localhost/og/default.png\" />")
 			.doesNotContain("<b>");
+	}
+
+	@Test
+	void 공유_링크는_FE_index_html에_메타_태그를_끼워_SPA가_그대로_뜬다() throws Exception {
+		Tree tree = treeOf("지우");
+
+		String html = mockMvc.perform(get("/t/{treeId}", tree.getPublicId()))
+			.andReturn()
+			.getResponse()
+			.getContentAsString();
+
+		assertThat(html).contains("<title>지우 의 트리에 메시지를 남겨 주세요</title>")
+			.doesNotContain("<title>poke-letter</title>")
+			.contains("<script type=\"module\" crossorigin src=\"/assets/index-abc123.js\"></script>")
+			.contains("<div id=\"root\"></div>");
+		assertThat(html.indexOf("og:title")).isLessThan(html.indexOf("</head>"));
 	}
 
 	@Test
