@@ -47,7 +47,8 @@ class ConfigApiTests {
 			.andExpect(jsonPath("$.loginProviders", contains("google", "kakao")))
 			.andExpect(jsonPath("$.characterPack").value("pokemon"))
 			.andExpect(jsonPath("$", hasKey("notice")))
-			.andExpect(jsonPath("$.notice").value(nullValue()));
+			.andExpect(jsonPath("$.notice").value(nullValue()))
+			.andExpect(jsonPath("$.uniteCloseAt").value("2027-03-23T09:00:00+09:00"));
 	}
 
 	@Test

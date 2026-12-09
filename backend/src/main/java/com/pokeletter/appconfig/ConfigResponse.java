@@ -10,7 +10,8 @@ import java.util.List;
  * @param loginProviders 켜진 로그인 제공자 (POL-ACC-02)
  * @param characterPack {@code pokemon} 또는 {@code ornament} (POL-IP-02)
  * @param notice 공지 배너 문구. 없으면 {@code null} (F-OPS-03)
+ * @param uniteCloseAt 유나이트 작별 트리 접수 마감 시각 (POL-UNI-04)
  */
 public record ConfigResponse(String revealAt, String serverTime, List<String> loginProviders, String characterPack,
-		String notice) {
+		String notice, String uniteCloseAt) {
 }

@@ -85,6 +85,8 @@ pokeletter:
     notice: ${NOTICE:}
     # 개인·포켓몬 트리가 읽기 전용이 되는 시각 (US-09, MR-19). 이 시각부터 새 편지를 받지 않는다
     letters-close-at: ${LETTERS_CLOSE_AT:2027-01-31T00:00:00+09:00}
+    # 유나이트 작별 트리가 편지 접수를 닫는 시각 (POL-UNI-04, 유나이트 종료 시각)
+    unite-close-at: ${UNITE_CLOSE_AT:2027-03-23T09:00:00+09:00}
   auth:
     # 켜진 로그인 제공자 (POL-ACC-02). 네이버는 검수 후 켠다
     enabled-providers: ${LOGIN_PROVIDERS:google,kakao}
