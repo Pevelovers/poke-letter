@@ -55,6 +55,23 @@ public interface PublicLetterRepository extends JpaRepository<PublicLetter, Long
 
 	boolean existsByAuthorIdAndDexNoAndCreatedAtGreaterThanEqual(Long authorId, Integer dexNo, Instant since);
 
+	/**
+	 * 답장 계산용. 이 작성자가 숨기지 않은 편지를 보낸 포켓몬마다 가장 이른 편지 시각 (POL-PUB-07). 작성자는 트리 주인 본인이라
+	 * 탈퇴 유예 조건은 넣지 않는다 (유예 중이면 트리가 보이지 않는다).
+	 */
+	@Query("""
+			select new com.pokeletter.publicletter.ReplySource(l.dexNo, min(l.createdAt))
+			from PublicLetter l
+			where l.author.id = :authorId and l.hidden = false
+			group by l.dexNo""")
+	List<ReplySource> findReplySources(Long authorId);
+
+	/** 이 포켓몬에게 보낸 숨기지 않은 편지 중 가장 이른 시각. 없으면 {@code null}. */
+	@Query("""
+			select min(l.createdAt) from PublicLetter l
+			where l.author.id = :authorId and l.dexNo = :dexNo and l.hidden = false""")
+	Instant findFirstVisibleLetterAt(Long authorId, Integer dexNo);
+
 	/** 이 포켓몬의 답장이 예약됐는지: 숨기지 않은 편지가 있다 (US-14 E3). */
 	boolean existsByAuthorIdAndDexNoAndHiddenFalse(Long authorId, Integer dexNo);
 
