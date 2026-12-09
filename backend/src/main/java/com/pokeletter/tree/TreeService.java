@@ -10,6 +10,7 @@ import com.pokeletter.global.error.ErrorCode;
 import com.pokeletter.global.input.InputText;
 import com.pokeletter.message.Message;
 import com.pokeletter.message.MessageRepository;
+import com.pokeletter.publicletter.ReplyService;
 import com.pokeletter.tree.TreeDtos.Decoration;
 import com.pokeletter.tree.TreeDtos.DecorationBall;
 import com.pokeletter.tree.TreeDtos.PageInfo;
@@ -54,6 +55,8 @@ class TreeService {
 
 	private final MessageRepository messageRepository;
 
+	private final ReplyService replyService;
+
 	private final TreeIdGenerator idGenerator;
 
 	private final ProfanityFilter profanityFilter;
@@ -67,12 +70,13 @@ class TreeService {
 	private final TransactionTemplate transactionTemplate;
 
 	TreeService(TreeRepository treeRepository, UserRepository userRepository, MessageRepository messageRepository,
-			TreeIdGenerator idGenerator, ProfanityFilter profanityFilter, ImpersonationFilter impersonationFilter,
+			ReplyService replyService, TreeIdGenerator idGenerator, ProfanityFilter profanityFilter, ImpersonationFilter impersonationFilter,
 			AppProperties appProperties, Clock clock,
 			TransactionTemplate transactionTemplate) {
 		this.treeRepository = treeRepository;
 		this.userRepository = userRepository;
 		this.messageRepository = messageRepository;
+		this.replyService = replyService;
 		this.idGenerator = idGenerator;
 		this.profanityFilter = profanityFilter;
 		this.impersonationFilter = impersonationFilter;
@@ -150,9 +154,11 @@ class TreeService {
 				PageRequest.of(page, PAGE_SIZE));
 		long messageCount = messages.getTotalElements();
 		List<Decoration> decorations = messages.stream().map(message -> toDecoration(message, revealed)).toList();
-		// 함께 지낼 포켓몬은 저장 API와 tree_companions 테이블이 생기기 전이라 항상 비어 있다 (POL-CMP)
+		// 트리 옆 포켓몬(companions)은 #110에서 채운다. 지금은 항상 비어 있다 (POL-CMP)
+		// 답장은 트리 주인에게만 준다. 방문자면 null이라 필드째 빠진다 (POL-PUB-08)
+		var replies = isOwner ? replyService.decorations(tree.getOwner().getId()) : null;
 		return new TreeResponse(tree.getPublicId(), tree.getOwner().getNickname(), isOwner, revealed, messageCount,
-				messageCount >= Tree.MAX_MESSAGES, decorations, List.of(),
+				messageCount >= Tree.MAX_MESSAGES, decorations, List.of(), replies,
 				new PageInfo(page, PAGE_SIZE, messages.getTotalPages()));
 	}
 

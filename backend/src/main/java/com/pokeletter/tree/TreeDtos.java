@@ -1,6 +1,8 @@
 package com.pokeletter.tree;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.pokeletter.publicletter.ReplyDtos.ReplyDecoration;
 import java.util.List;
 
 /** 트리 API의 요청·응답 ({@code docs/api/api-spec.md} 3장). */
@@ -36,10 +38,13 @@ public final class TreeDtos {
 	 * @param full 메시지가 최대치(200개)면 {@code true} (F-TRE-09)
 	 * @param decorations 이 페이지의 장식. 오래된 순 (POL-TRE-04)
 	 * @param companions 트리 주인이 배치한 포켓몬 0~6개, {@code slot} 오름차순 (POL-CMP-04)
+	 * @param replies 포켓몬 답장 장식. 트리 주인에게만 넣고 방문자 응답에는 필드째 없다 (POL-PUB-08). 페이지 없이 전부,
+	 * {@code repliedAt} 오름차순. 공개 전에는 빈 배열이다
 	 */
 	public record TreeResponse(String treeId, String ownerNickname,
 			@JsonProperty("isOwner") boolean isOwner, boolean revealed, long messageCount, boolean full,
-			List<Decoration> decorations, List<Companion> companions, PageInfo page) {
+			List<Decoration> decorations, List<Companion> companions,
+			@JsonInclude(JsonInclude.Include.NON_NULL) List<ReplyDecoration> replies, PageInfo page) {
 	}
 
 	/**
