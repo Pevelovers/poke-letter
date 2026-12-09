@@ -16,4 +16,11 @@ class RateLimitConfig {
 				new RateLimiter.Limit(30, Duration.ofHours(1))));
 	}
 
+	/** 유나이트 작별 편지 쓰기: 개인 트리 메시지와 같은 수치, 카운터는 따로 센다 (TD-29). */
+	@Bean
+	RateLimiter uniteLetterRateLimiter() {
+		return new RateLimiter(List.of(new RateLimiter.Limit(5, Duration.ofMinutes(1)),
+				new RateLimiter.Limit(30, Duration.ofHours(1))));
+	}
+
 }

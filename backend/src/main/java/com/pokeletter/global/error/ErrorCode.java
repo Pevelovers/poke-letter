@@ -15,6 +15,7 @@ public enum ErrorCode {
 	MESSAGE_NOT_FOUND(HttpStatus.NOT_FOUND, "메시지를 찾을 수 없어요."),
 	CHARACTER_NOT_FOUND(HttpStatus.NOT_FOUND, "캐릭터를 찾을 수 없어요."),
 	BALL_NOT_FOUND(HttpStatus.NOT_FOUND, "볼을 찾을 수 없어요."),
+	UNITE_CHARACTER_NOT_FOUND(HttpStatus.NOT_FOUND, "유나이트 포켓몬을 찾을 수 없어요."),
 	POKEMON_NOT_FOUND(HttpStatus.NOT_FOUND, "포켓몬을 찾을 수 없어요."),
 	LETTER_NOT_FOUND(HttpStatus.NOT_FOUND, "편지를 찾을 수 없어요."),
 	REPLY_NOT_FOUND(HttpStatus.NOT_FOUND, "답장을 찾을 수 없어요."),

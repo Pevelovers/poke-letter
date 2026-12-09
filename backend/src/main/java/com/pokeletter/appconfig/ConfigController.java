@@ -32,12 +32,13 @@ class ConfigController {
 		this.clock = clock;
 	}
 
-	@Operation(summary = "앱 설정", description = "공개 시각, 서버 시각, 켜진 로그인 제공자, 캐릭터 팩, 공지. 로그인 없이 부를 수 있다")
+	@Operation(summary = "앱 설정", description = "공개 시각, 서버 시각, 켜진 로그인 제공자, 캐릭터 팩, 공지, 유나이트 접수 마감 시각. 로그인 없이 부를 수 있다")
 	@ApiResponse(responseCode = "200", description = "성공")
 	@GetMapping
 	ConfigResponse config() {
 		return new ConfigResponse(format(appProperties.revealAt()), format(OffsetDateTime.now(clock)),
-				authProperties.enabledProviderIds(), appProperties.characterPack().id(), appProperties.noticeOrNull());
+				authProperties.enabledProviderIds(), appProperties.characterPack().id(), appProperties.noticeOrNull(),
+				format(appProperties.uniteCloseAt()));
 	}
 
 	private static String format(OffsetDateTime time) {

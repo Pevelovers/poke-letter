@@ -23,7 +23,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
  * <ul>
  * <li>로그인이 필요한 POST·DELETE는 CSRF 토큰을 검증한다. SPA는 {@code XSRF-TOKEN} 쿠키 값을
  * {@code X-XSRF-TOKEN} 헤더로 보낸다 (POL-ABU-04)
- * <li>익명 메시지 작성은 세션이 없으므로 CSRF 대상에서 뺀다
+ * <li>익명 메시지 작성과 유나이트 작별 편지 쓰기는 세션이 없으므로 CSRF 대상에서 뺀다
  * <li>인증 실패는 로그인 페이지로 보내지 않고 401 JSON으로 답한다
  * </ul>
  *
@@ -40,6 +40,9 @@ public class SecurityConfig {
 
 	private static final String ANONYMOUS_MESSAGE_PATH = "/api/v1/trees/*/messages";
 
+	/** 유나이트 작별 편지는 로그인 없이 쓴다 (POL-UNI-01). */
+	private static final String UNITE_LETTER_PATH = "/api/v1/unite-tree/letters";
+
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, ClientRegistrationRepository clientRegistrations,
 			AuthProperties authProperties, PokeLetterOAuth2UserService oauth2UserService,
@@ -48,14 +51,18 @@ public class SecurityConfig {
 		return http
 			.csrf(csrf -> csrf
 				.spa()
-				.ignoringRequestMatchers(PathPatternRequestMatcher.pathPattern(HttpMethod.POST, ANONYMOUS_MESSAGE_PATH)))
+				.ignoringRequestMatchers(PathPatternRequestMatcher.pathPattern(HttpMethod.POST, ANONYMOUS_MESSAGE_PATH),
+						PathPatternRequestMatcher.pathPattern(HttpMethod.POST, UNITE_LETTER_PATH)))
 			.httpBasic(basic -> basic.disable())
 			.formLogin(form -> form.disable())
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(PUBLIC_PATHS).permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/trees/*").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/v1/pokemon-trees", "/api/v1/pokemon-trees/**").permitAll()
-				.requestMatchers(HttpMethod.POST, ANONYMOUS_MESSAGE_PATH).permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/v1/unite-characters", "/api/v1/unite-tree",
+						"/api/v1/unite-tree/letters/*")
+				.permitAll()
+				.requestMatchers(HttpMethod.POST, ANONYMOUS_MESSAGE_PATH, UNITE_LETTER_PATH).permitAll()
 				.anyRequest().authenticated())
 			.oauth2Login(login -> login
 				.authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(
