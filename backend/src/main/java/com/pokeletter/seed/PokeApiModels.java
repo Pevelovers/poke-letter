@@ -51,6 +51,18 @@ final class PokeApiModels {
 	record VersionGroup(NamedResource generation) {
 	}
 
+	/** 유나이트 시드용 포켓몬. 기본 모습인지와 종을 본다. */
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	record UnitePokemon(String name, @JsonProperty("is_default") boolean isDefault, NamedResource species,
+			List<NamedResource> forms) {
+	}
+
+	/** 유나이트 시드용 폼. 메가진화 이름(예: 메가리자몽X)을 {@code form_names}에서 얻는다. */
+	@JsonIgnoreProperties(ignoreUnknown = true)
+	record UniteForm(@JsonProperty("form_name") String formName,
+			@JsonProperty("form_names") List<LocalizedName> formNames) {
+	}
+
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	record ItemPocket(List<NamedResource> categories) {
 	}

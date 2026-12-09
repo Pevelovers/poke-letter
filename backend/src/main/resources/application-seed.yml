@@ -1,4 +1,4 @@
-# 시드 전용 프로필: PokéAPI → characters, balls. 웹 서버 없이 실행하고 끝낸다 (SeedRunner)
+# 시드 전용 프로필: PokéAPI → characters, balls, unite_characters. 웹 서버 없이 실행하고 끝낸다 (SeedRunner)
 spring:
   main:
     web-application-type: none
@@ -8,3 +8,7 @@ pokeletter:
     pokeapi-base-url: https://pokeapi.co/api/v2/
     # PokéAPI 이용 정책을 지키기 위한 요청 간격
     request-delay: 50ms
+    # 넣을 것: pokemon, balls, unite (쉼표로 구분). 예: 유나이트만 다시 넣을 때 SEED_TARGETS=unite
+    targets: ${SEED_TARGETS:pokemon,balls,unite}
+    # 유나이트 이미지 폴더 (full/, stamp/). 비우면 유나이트 시드를 건너뛴다 (#118)
+    unite-image-dir: ${UNITE_IMAGE_DIR:}
