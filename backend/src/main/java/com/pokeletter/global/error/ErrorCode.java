@@ -17,6 +17,7 @@ public enum ErrorCode {
 	BALL_NOT_FOUND(HttpStatus.NOT_FOUND, "볼을 찾을 수 없어요."),
 	POKEMON_NOT_FOUND(HttpStatus.NOT_FOUND, "포켓몬을 찾을 수 없어요."),
 	LETTER_NOT_FOUND(HttpStatus.NOT_FOUND, "편지를 찾을 수 없어요."),
+	REPLY_NOT_FOUND(HttpStatus.NOT_FOUND, "답장을 찾을 수 없어요."),
 	TREE_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 트리가 있어요."),
 	TREE_FULL(HttpStatus.CONFLICT, "트리에 더 이상 메시지를 달 수 없어요."),
 	NICKNAME_REQUIRED(HttpStatus.CONFLICT, "닉네임을 먼저 정해 주세요."),
