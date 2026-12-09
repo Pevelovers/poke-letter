@@ -63,4 +63,41 @@ class InputTextTests {
 		assertThat(InputText.require("content", "가".repeat(250) + "\r\n" + "나".repeat(249), 1, 500)).contains("\n");
 	}
 
+	@Test
+	void 줄바꿈을_뺀_제어_문자를_지운다() {
+		assertThat(InputText.sanitize("가\t나\u0000다\u0007라\u007F마\u0085바")).isEqualTo("가나다라마바");
+		assertThat(InputText.sanitize("가\r\n나\r다\n라")).isEqualTo("가\n나\n다\n라");
+	}
+
+	@Test
+	void 글자_방향_문자를_지운다() {
+		assertThat(InputText.sanitize("\u202A가\u202B나\u202C다\u202D라\u202E마")).isEqualTo("가나다라마");
+		assertThat(InputText.sanitize("\u2066가\u2067나\u2068다\u2069")).isEqualTo("가나다");
+	}
+
+	@Test
+	void 이모지를_잇는_ZWJ와_변형_선택자는_남긴다() {
+		assertThat(InputText.sanitize("👨‍👩‍👧")).isEqualTo("👨‍👩‍👧");
+		assertThat(InputText.sanitize("❤️")).isEqualTo("❤️");
+	}
+
+	@Test
+	void 지운_뒤에_글자_수를_센다() {
+		assertThat(InputText.require("nickname", "지\u202E우" + "\t".repeat(20), 1, 2)).isEqualTo("지우");
+	}
+
+	@Test
+	void 지운_뒤_비면_400이다() {
+		assertThatThrownBy(() -> InputText.require("nickname", "\u202E\t\u0000", 1, 10))
+			.isInstanceOfSatisfying(ApiException.class, exception -> {
+				assertThat(exception.errorCode()).isEqualTo(ErrorCode.INVALID_INPUT);
+				assertThat(exception.fields()).containsKey("nickname");
+			});
+	}
+
+	@Test
+	void 앞뒤_공백_사이의_제어_문자를_지운_뒤_공백도_지운다() {
+		assertThat(InputText.require("nickname", " \u0000 지우 \u202E ", 1, 10)).isEqualTo("지우");
+	}
+
 }

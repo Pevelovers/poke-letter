@@ -210,6 +210,18 @@ class MessageApiTests {
 	}
 
 	@Test
+	void 제어_문자와_글자_방향_문자는_지우고_저장한다() throws Exception {
+		mockMvc.perform(send(body("nickname", "이\u202E슬\t", "content", "메리\u0000 크리\u2066스마스!\n👨‍👩‍👧")))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.nickname").value("이슬"));
+
+		assertThat(messageRepository.findAll()).singleElement().satisfies(m -> {
+			assertThat(m.getNickname()).isEqualTo("이슬");
+			assertThat(m.getContent()).isEqualTo("메리 크리스마스!\n👨‍👩‍👧");
+		});
+	}
+
+	@Test
 	void 입력값이_틀리면_400과_칸_이름을_준다() throws Exception {
 		expectInvalid(body("nickname", ""), "nickname");
 		expectInvalid(body("nickname", "가".repeat(11)), "nickname");
