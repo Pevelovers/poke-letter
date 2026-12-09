@@ -9,10 +9,24 @@
 		reverse_proxy app:8080
 	}
 
-	# 나머지는 FE 정적 파일. 없는 경로(/me, /t/:treeId 등)는 index.html로 돌려 SPA가 처리한다
+	# 공유 링크. app이 FE index.html에 트리별 미리보기 메타 태그(og:title 등)를 끼워 돌려준다 (F-TRE-08, #87)
+	# 사람이 열면 그대로 SPA가 뜬다. app이 index.html을 받는 곳은 아래 :8081 블록이다
+	handle /t/* {
+		reverse_proxy app:8080
+	}
+
+	# 나머지는 FE 정적 파일. 없는 경로(/me 등)는 index.html로 돌려 SPA가 처리한다
 	handle {
 		root * /srv
 		try_files {path} /index.html
 		file_server
 	}
+}
+
+# 내부 전용 정적 파일 포트. app이 공유 링크 HTML에 쓸 index.html을 받아 간다
+# (FE_INDEX_URL 기본값 http://web:8081/index.html, #88)
+# compose.yaml의 ports에 열지 않으므로 compose 내부망에서만 닿는다
+:8081 {
+	root * /srv
+	file_server
 }

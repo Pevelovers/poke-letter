@@ -4,8 +4,10 @@ VM 1대에서 컨테이너 3개를 띄운다. 배경은 [인프라 문서](../do
 
 ```
 방문자 ──▶ web (Caddy, 80/443) ──┬─ /api/*, /oauth2/*, /login/oauth2/* → app (Spring Boot, 8080)
-                                 └─ 그 외 → FE 정적 파일 (/me, /t/:treeId 등은 index.html)
+                                 ├─ /t/:treeId (공유 링크) → app (FE index.html + 미리보기 메타 태그)
+                                 └─ 그 외 → FE 정적 파일 (/me 등은 index.html)
 app ──▶ mysql (공식 mysql:8.4, 외부 포트 없음)
+app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동안 메모리에 둔다
 ```
 
 | 컨테이너 | 이미지 | 만드는 곳 |
@@ -65,6 +67,21 @@ docker compose up -d --build
 ```
 
 바뀐 이미지의 컨테이너만 다시 뜬다. 앱이 다시 뜨는 몇 초 동안 접속이 끊기고, 로그인 세션은 서버 메모리에 있어 **모두 다시 로그인해야 한다**. 스키마 변경은 앱이 시작할 때 Flyway가 적용한다.
+
+## 공유 링크 미리보기 확인
+
+`/t/*`는 app이 FE `index.html`에 트리별 메타 태그를 끼워 돌려준다 (#87). app과 web은 같은 커밋에서 함께 빌드되므로 따로 순서를 맞출 필요는 없다. app만 #87 이전 버전으로 되돌리면 공유 링크가 빈 화면이 되니, 되돌릴 때는 Caddyfile의 `handle /t/*` 블록도 함께 지운다.
+
+배포한 뒤 아래를 확인한다. `<트리ID>`는 실제 트리의 공유 링크에서 가져온다.
+
+```bash
+# og:title이 "<닉네임> 의 트리에 메시지를 남겨 주세요"이고, FE 스크립트(/assets/...)가 들어 있어야 한다
+curl -s https://<사이트 주소>/t/<트리ID> | grep -E 'og:title|/assets/'
+# 8081은 밖에서 닿지 않아야 한다 (연결 실패가 정상)
+curl -m 5 http://<사이트 주소>:8081/
+```
+
+브라우저로 같은 링크를 열면 트리 화면이 떠야 한다. app 로그에 `FE index.html을 받지 못해`가 계속 남으면 web의 8081 블록이나 `FE_INDEX_URL`(기본 `http://web:8081/index.html`)을 확인한다. FE를 다시 배포하면 app은 5분 안에 새 index.html을 받는다.
 
 ## 로컬에서 시험
 
