@@ -178,6 +178,17 @@ class TreeApiTests {
 	}
 
 	@Test
+	void 글자_방향_문자를_끼워_넣은_사칭_닉네임도_지운_뒤_검사해_거절한다() throws Exception {
+		User user = userRepository.saveAndFlush(new User(Provider.KAKAO, "1"));
+
+		mockMvc.perform(createTree(user, "운\u202E영\u2066자"))
+			.andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.code").value("INAPPROPRIATE_NICKNAME"));
+
+		assertThat(treeRepository.existsByOwnerId(user.getId())).isFalse();
+	}
+
+	@Test
 	void 닉네임은_이모지도_1자로_센다() throws Exception {
 		User user = userRepository.saveAndFlush(new User(Provider.KAKAO, "1"));
 
