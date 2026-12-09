@@ -87,6 +87,14 @@ pokeletter:
     letters-close-at: ${LETTERS_CLOSE_AT:2027-01-31T00:00:00+09:00}
     # 유나이트 작별 트리가 편지 접수를 닫는 시각 (POL-UNI-04, 유나이트 종료 시각)
     unite-close-at: ${UNITE_CLOSE_AT:2027-03-23T09:00:00+09:00}
+  share:
+    # 공유 링크 미리보기(/t/{treeId})에 쓸 FE index.html 주소. web 컨테이너의 내부 전용 포트 (#87, #88)
+    fe-index-url: ${FE_INDEX_URL:http://web:8081/index.html}
+    # 받은 index.html을 쓰는 시간. FE를 다시 배포하면 이 시간 안에 따라간다
+    cache-ttl: 5m
+    # 받기에 실패하면 이 시간 동안 대체 HTML을 쓰고 다시 시도하지 않는다
+    retry-after-failure: 30s
+    timeout: 2s
   auth:
     # 켜진 로그인 제공자 (POL-ACC-02). 네이버는 검수 후 켠다
     enabled-providers: ${LOGIN_PROVIDERS:google,kakao}
