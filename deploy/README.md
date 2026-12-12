@@ -107,6 +107,19 @@ http://localhost:8080
 
 끝나면 `docker compose down`으로 내린다 (`-v`를 붙이면 DB 데이터도 지워진다).
 
+## 유나이트 이미지
+
+유나이트 포켓몬 이미지는 공개 저장소에 넣지 않는다 (#93). 서버 폴더 `/srv/pokeletter/unite`(`.env`의 `UNITE_IMAGE_HOST_DIR`)에 `full/`, `stamp/`로 두면 web이 `/unite/*`로 내려준다. 파일이 없으면 404이고 FE는 기본 오너먼트로 대신 보여 준다.
+
+```bash
+# 확인: 200이 나와야 한다
+curl -sI https://<사이트 주소>/unite/full/absol.webp | head -1
+```
+
+- 이미지를 바꾸거나 더하면 rsync로 다시 올린다. web을 다시 띄울 필요는 없다. 브라우저 캐시가 7일이라 **같은 파일 이름으로 바꾼 이미지**는 늦게 반영된다
+- **서버를 옮길 때 이 폴더도 함께 옮긴다.** 저장소에 없으므로 clone만으로는 복구되지 않는다
+- 로컬 개발: `frontend/public/unite/`에 같은 구조로 두면 Vite가 `/unite/*`로 내려준다 (커밋되지 않게 `.gitignore`에 있다)
+
 ## 주의
 
 - **`docker compose down -v`는 DB 데이터와 인증서를 지운다.** 운영에서는 쓰지 않는다
