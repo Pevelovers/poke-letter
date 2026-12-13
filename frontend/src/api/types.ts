@@ -55,6 +55,8 @@ export interface Decoration {
   /** 공개 전에는 null, 공개 후에는 누구나 받는다 (POL-RVL-01, 03) */
   character: CharacterView | null
   createdAt: string
+  /** 포켓몬 공용 트리에서 내가 쓴 편지 (명세 6장 `mine`). 개인 트리에는 없다 */
+  mine?: boolean
 }
 
 /** 트리 주인이 배치한 포켓몬 (POL-CMP). 공개 전에도 누구나 받는다 */
@@ -148,4 +150,50 @@ export interface CharactersResponse {
 export interface BallsResponse {
   pack: 'pokemon' | 'ornament'
   balls: BallView[]
+}
+
+/** 포켓몬 공용 트리를 대표하는 포켓몬. 그 종의 기본 폼이다 (명세 6장) */
+export interface PokemonView {
+  dexNo: number
+  name: string
+  imageUrl: string
+  shinyImageUrl: string
+}
+
+export interface PokemonTreesResponse {
+  /** 편지가 있는 포켓몬만, 편지 수가 많은 순 */
+  trees: Array<{ dexNo: number; letterCount: number }>
+}
+
+export interface PublicLetterDecoration {
+  letterId: number
+  nickname: string
+  ball: BallView
+  /** 로그인한 사람이 쓴 편지. 비로그인이면 항상 false */
+  mine: boolean
+  createdAt: string
+}
+
+/** 로그인했을 때만 온다. 쓰기 전에 한도를 알려 주기 위한 칸 */
+export interface PublicLetterQuota {
+  dailyLimit: number
+  sentToday: number
+  sentToThisPokemonToday: boolean
+  replyReserved: boolean
+  nicknameRequired: boolean
+}
+
+export interface PokemonTreeResponse {
+  pokemon: PokemonView
+  revealed: boolean
+  /** 1/31 이후 읽기 전용이면 false */
+  acceptingLetters: boolean
+  letterCount: number
+  decorations: PublicLetterDecoration[]
+  me?: PublicLetterQuota
+  page: PageInfo
+}
+
+export interface PublicLetterResponse extends PublicLetterDecoration {
+  content: string
 }

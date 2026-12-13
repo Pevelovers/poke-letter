@@ -9,10 +9,14 @@ import type {
   CreateTreeResponse,
   LoginProvider,
   MeResponse,
+  PokemonTreeResponse,
+  PokemonTreesResponse,
+  PokemonView,
+  PublicLetterResponse,
   TreeResponse,
 } from '../types'
 import { mockCharacters } from './characters'
-import { mockBalls } from './fixtures'
+import { mockBalls, mockPublicLetters, type MockPublicLetter } from './fixtures'
 import {
   findOwnedTree,
   isMockRevealed,
@@ -191,7 +195,91 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     },
   ],
   ['GET', /^\/balls$/, (): BallsResponse => ({ pack: 'pokemon', balls: mockBalls })],
+  [
+    'GET',
+    /^\/pokemon-trees$/,
+    (): PokemonTreesResponse => {
+      const counts = new Map<number, number>()
+      for (const letter of mockPublicLetters) {
+        counts.set(letter.dexNo, (counts.get(letter.dexNo) ?? 0) + 1)
+      }
+      return {
+        trees: [...counts]
+          .map(([dexNo, letterCount]) => ({ dexNo, letterCount }))
+          .sort((a, b) => b.letterCount - a.letterCount),
+      }
+    },
+  ],
+  [
+    'GET',
+    /^\/pokemon-trees\/(\d+)$/,
+    (state, [dexText], _body, query): PokemonTreeResponse => {
+      const dexNo = Number(dexText)
+      const page = Number(query.get('page') ?? 0)
+      // 최근 편지부터 (US-16)
+      const letters = lettersOf(dexNo).toReversed()
+      const loggedIn = state.provider !== null
+      return {
+        pokemon: pokemonView(dexNo),
+        revealed: isMockRevealed(REVEAL_AT),
+        acceptingLetters: true,
+        letterCount: letters.length,
+        decorations: letters
+          .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+          .map((letter) => publicDecoration(letter, loggedIn)),
+        // 목의 공용 편지는 아직 고정 데이터라 한도는 늘 비어 있다 (편지 쓰기는 #113)
+        ...(loggedIn && {
+          me: {
+            dailyLimit: 3,
+            sentToday: 0,
+            sentToThisPokemonToday: false,
+            replyReserved: letters.some((letter) => letter.mine),
+            nicknameRequired: findOwnedTree(state) === undefined,
+          },
+        }),
+        page: {
+          number: page,
+          size: PAGE_SIZE,
+          totalPages: Math.max(1, Math.ceil(letters.length / PAGE_SIZE)),
+        },
+      }
+    },
+  ],
+  [
+    'GET',
+    /^\/pokemon-trees\/(\d+)\/letters\/(\d+)$/,
+    (state, [dexText, letterText]): PublicLetterResponse => {
+      const letter = lettersOf(Number(dexText)).find((item) => item.letterId === Number(letterText))
+      if (!letter) throw new Error('목 공용 편지가 없습니다')
+      return { ...publicDecoration(letter, state.provider !== null), content: letter.content }
+    },
+  ],
 ]
+
+function lettersOf(dexNo: number): MockPublicLetter[] {
+  return mockPublicLetters.filter((letter) => letter.dexNo === dexNo)
+}
+
+function publicDecoration(
+  { content: _content, dexNo: _dexNo, ...letter }: MockPublicLetter,
+  loggedIn: boolean,
+) {
+  return { ...letter, mine: loggedIn && letter.mine }
+}
+
+/** 트리를 대표하는 기본 폼 (명세 6장 pokemon 객체) */
+function pokemonView(dexNo: number): PokemonView {
+  const character =
+    mockCharacters.find((item) => item.dexNo === dexNo && item.form === 'base') ??
+    mockCharacters.find((item) => item.dexNo === dexNo)
+  if (!character) throw new Error(`목에 없는 도감 번호입니다: ${dexNo}`)
+  return {
+    dexNo,
+    name: character.name,
+    imageUrl: character.imageUrl,
+    shinyImageUrl: character.shinyImageUrl,
+  }
+}
 
 /** 목 모드에서 로그인 버튼을 누르면 OAuth 대신 이 함수가 로그인 상태를 만든다 */
 export function mockLogin(provider: LoginProvider) {
