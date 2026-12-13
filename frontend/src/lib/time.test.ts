@@ -1,4 +1,4 @@
-import { daysUntil, isDaytimeInSeoul } from './time'
+import { daysUntil, formatResetHour, isDaytimeInSeoul, letterWindow } from './time'
 
 const REVEAL_AT = '2026-12-25T00:00:00+09:00'
 
@@ -31,5 +31,22 @@ describe('isDaytimeInSeoul', () => {
 
   it('표 밖의 날짜도 판단한다', () => {
     expect(isDaytimeInSeoul(new Date('2026-11-20T12:00:00+09:00'))).toBe(true)
+  })
+})
+
+describe('letterWindow', () => {
+  it.each([
+    ['2026-12-20T05:59:59+09:00', '2026-12-20T00:00:00+09:00', '2026-12-20T06:00:00+09:00'],
+    ['2026-12-20T06:00:00+09:00', '2026-12-20T06:00:00+09:00', '2026-12-20T12:00:00+09:00'],
+    ['2026-12-20T23:59:59+09:00', '2026-12-20T18:00:00+09:00', '2026-12-21T00:00:00+09:00'],
+  ])('%s는 %s ~ %s 구간이다', (now, start, end) => {
+    const window = letterWindow(new Date(now))
+    expect(window.start.getTime()).toBe(Date.parse(start))
+    expect(window.end.getTime()).toBe(Date.parse(end))
+  })
+
+  it('다시 보낼 시각을 서울 기준 시로 보여 준다', () => {
+    expect(formatResetHour('2026-12-20T18:00:00+09:00')).toBe('18시')
+    expect(formatResetHour('2026-12-21T00:00:00+09:00')).toBe('자정')
   })
 })

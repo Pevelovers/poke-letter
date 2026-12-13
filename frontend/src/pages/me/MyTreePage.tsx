@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Navigate } from '@tanstack/react-router'
+import { Navigate, useNavigate } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { ApiError } from '@/api/client'
@@ -10,6 +10,7 @@ import { WithdrawButton } from '@/components/auth/WithdrawButton'
 import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { setLastLoginProvider } from '@/lib/last-login-provider'
+import { takeReturnTo } from '@/lib/return-to'
 import { DecorationPager } from '@/components/tree/DecorationPager'
 import { ShareButton } from '@/components/tree/ShareButton'
 import { TreeScene } from '@/components/tree/TreeScene'
@@ -27,6 +28,15 @@ export function MyTreePage() {
   useEffect(() => {
     if (provider) setLastLoginProvider(provider)
   }, [provider])
+
+  // 다른 화면(포켓몬에게 편지 쓰기)에서 로그인하러 왔으면, 닉네임(트리)이 생긴 뒤 그 화면으로 돌려보낸다 (US-14)
+  const navigate = useNavigate()
+  const hasNickname = Boolean(me.data?.nickname)
+  useEffect(() => {
+    if (!hasNickname) return
+    const returnTo = takeReturnTo()
+    if (returnTo) void navigate({ to: returnTo, replace: true })
+  }, [hasNickname, navigate])
 
   if (me.error instanceof ApiError && me.error.status === 401) {
     return <Navigate to="/login" />

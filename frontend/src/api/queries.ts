@@ -13,6 +13,8 @@ import type {
   PokemonTreesResponse,
   PublicLetterResponse,
   TreeResponse,
+  WritePublicLetterRequest,
+  WritePublicLetterResponse,
 } from './types'
 
 /** 쿼리 키를 한곳에서 관리해 무효화할 때 오타를 막는다 */
@@ -94,4 +96,11 @@ export const publicLetterQuery = (dexNo: number, letterId: number) =>
     queryKey: queryKeys.publicLetter(dexNo, letterId),
     queryFn: () => apiRequest<PublicLetterResponse>(`/pokemon-trees/${dexNo}/letters/${letterId}`),
     staleTime: Infinity,
+  })
+
+/** 포켓몬에게 편지 쓰기 (로그인, CSRF). 같은 requestId로 다시 보내면 처음 편지를 돌려준다 (명세 6장) */
+export const writePublicLetter = (dexNo: number, request: WritePublicLetterRequest) =>
+  apiRequest<WritePublicLetterResponse>(`/pokemon-trees/${dexNo}/letters`, {
+    method: 'POST',
+    body: request,
   })

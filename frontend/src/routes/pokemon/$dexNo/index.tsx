@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 
 import { PokemonTreeViewPage } from '@/pages/pokemon/PokemonTreeViewPage'
 
-export const Route = createFileRoute('/pokemon/$dexNo')({
+export const Route = createFileRoute('/pokemon/$dexNo/')({
   component: PokemonTreeViewRoute,
 })
 

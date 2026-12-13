@@ -12,9 +12,14 @@ import type {
   PokemonTreeResponse,
   PokemonTreesResponse,
   PokemonView,
+  PublicLetterQuota,
   PublicLetterResponse,
+  WritePublicLetterRequest,
+  WritePublicLetterResponse,
   TreeResponse,
 } from '../types'
+import { letterWindow } from '@/lib/time'
+
 import { mockCharacters } from './characters'
 import { mockBalls, mockPublicLetters, type MockPublicLetter } from './fixtures'
 import {
@@ -198,9 +203,9 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   [
     'GET',
     /^\/pokemon-trees$/,
-    (): PokemonTreesResponse => {
+    (state): PokemonTreesResponse => {
       const counts = new Map<number, number>()
-      for (const letter of mockPublicLetters) {
+      for (const letter of publicLettersOf(state)) {
         counts.set(letter.dexNo, (counts.get(letter.dexNo) ?? 0) + 1)
       }
       return {
@@ -217,7 +222,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const dexNo = Number(dexText)
       const page = Number(query.get('page') ?? 0)
       // 최근 편지부터 (US-16)
-      const letters = lettersOf(dexNo).toReversed()
+      const letters = lettersOf(state, dexNo).toReversed()
       const loggedIn = state.provider !== null
       return {
         pokemon: pokemonView(dexNo),
@@ -227,16 +232,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
         decorations: letters
           .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
           .map((letter) => publicDecoration(letter, loggedIn)),
-        // 목의 공용 편지는 아직 고정 데이터라 한도는 늘 비어 있다 (편지 쓰기는 #113)
-        ...(loggedIn && {
-          me: {
-            dailyLimit: 3,
-            sentToday: 0,
-            sentToThisPokemonToday: false,
-            replyReserved: letters.some((letter) => letter.mine),
-            nicknameRequired: findOwnedTree(state) === undefined,
-          },
-        }),
+        ...(loggedIn && { me: quota(state, dexNo) }),
         page: {
           number: page,
           size: PAGE_SIZE,
@@ -249,15 +245,68 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     'GET',
     /^\/pokemon-trees\/(\d+)\/letters\/(\d+)$/,
     (state, [dexText, letterText]): PublicLetterResponse => {
-      const letter = lettersOf(Number(dexText)).find((item) => item.letterId === Number(letterText))
+      const letter = lettersOf(state, Number(dexText)).find(
+        (item) => item.letterId === Number(letterText),
+      )
       if (!letter) throw new Error('목 공용 편지가 없습니다')
       return { ...publicDecoration(letter, state.provider !== null), content: letter.content }
     },
   ],
+  [
+    'POST',
+    /^\/pokemon-trees\/(\d+)\/letters$/,
+    (state, [dexText], body): WritePublicLetterResponse => {
+      // 목은 한도·닉네임 에러를 내지 않는다 (요청은 성공한다는 약속). 에러 화면은 테스트에서 확인한다
+      const dexNo = Number(dexText)
+      const request = body as WritePublicLetterRequest
+      const letters = publicLettersOf(state)
+      const existing = letters.find(
+        (letter) => letter.mine && letter.requestId === request.requestId,
+      )
+      const letter: MockPublicLetter = existing ?? {
+        letterId: Math.max(...letters.map((item) => item.letterId)) + 1,
+        dexNo,
+        nickname: findOwnedTree(state)?.ownerNickname ?? '나',
+        content: request.content,
+        ball: mockBalls.find((ball) => ball.ballId === request.ballId) ?? mockBalls[0],
+        mine: true,
+        requestId: request.requestId,
+        createdAt: new Date().toISOString(),
+      }
+      const next = { ...state, publicLetters: existing ? letters : [...letters, letter] }
+      if (!existing) saveMockState(next)
+      return { letter: publicDecoration(letter, true), me: quota(next, dexNo) }
+    },
+  ],
 ]
 
-function lettersOf(dexNo: number): MockPublicLetter[] {
-  return mockPublicLetters.filter((letter) => letter.dexNo === dexNo)
+function publicLettersOf(state: MockState): MockPublicLetter[] {
+  return state.publicLetters ?? mockPublicLetters
+}
+
+function lettersOf(state: MockState, dexNo: number): MockPublicLetter[] {
+  return publicLettersOf(state).filter((letter) => letter.dexNo === dexNo)
+}
+
+const PUBLIC_LETTER_LIMIT = 3
+
+/** 로그인한 목 사용자의 이번 6시간 구간 한도 (명세 6장 `me`, #174) */
+function quota(state: MockState, dexNo: number): PublicLetterQuota {
+  const window = letterWindow(new Date())
+  const mineInWindow = publicLettersOf(state).filter(
+    (letter) =>
+      letter.mine &&
+      Date.parse(letter.createdAt) >= window.start.getTime() &&
+      Date.parse(letter.createdAt) < window.end.getTime(),
+  )
+  return {
+    limit: PUBLIC_LETTER_LIMIT,
+    sentInWindow: mineInWindow.length,
+    sentToThisPokemonInWindow: mineInWindow.some((letter) => letter.dexNo === dexNo),
+    windowEndsAt: window.end.toISOString(),
+    replyReserved: lettersOf(state, dexNo).some((letter) => letter.mine),
+    nicknameRequired: findOwnedTree(state) === undefined,
+  }
 }
 
 function publicDecoration(

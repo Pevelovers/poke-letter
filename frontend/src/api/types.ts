@@ -176,9 +176,13 @@ export interface PublicLetterDecoration {
 
 /** 로그인했을 때만 온다. 쓰기 전에 한도를 알려 주기 위한 칸 */
 export interface PublicLetterQuota {
-  dailyLimit: number
-  sentToday: number
-  sentToThisPokemonToday: boolean
+  /** 6시간 구간(KST 0·6·12·18시 시작)마다 보낼 수 있는 수 (#174) */
+  limit: number
+  /** 이번 구간에 보낸 수. 숨긴 편지도 센다 */
+  sentInWindow: number
+  sentToThisPokemonInWindow: boolean
+  /** 이번 구간이 끝나 한도가 다시 채워지는 시각 */
+  windowEndsAt: string
   replyReserved: boolean
   nicknameRequired: boolean
 }
@@ -196,4 +200,17 @@ export interface PokemonTreeResponse {
 
 export interface PublicLetterResponse extends PublicLetterDecoration {
   content: string
+}
+
+export interface WritePublicLetterRequest {
+  /** 중복 저장 방지 번호 (UUID, POL-PUB-11) */
+  requestId: string
+  content: string
+  ballId: number
+  allowMasking: boolean
+}
+
+export interface WritePublicLetterResponse {
+  letter: PublicLetterDecoration
+  me: PublicLetterQuota
 }
