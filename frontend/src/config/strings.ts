@@ -31,7 +31,6 @@ export const strings = {
   landing: {
     headline: '친구에게 포켓몬과 함께\n크리스마스 메시지를 받아 보세요',
     description: '트리를 만들고 링크를 공유하면, 친구들이 포켓몬과 메시지를 담은 볼을 달아 줘요.',
-    reveal: '받은 메시지는 12월 25일 0시에 한꺼번에 열려요.',
     start: '내 트리 만들기',
     myTree: '내 트리 보기',
   },
