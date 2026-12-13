@@ -4,17 +4,23 @@ import { mockLogin } from '@/api/mock/handlers'
 import type { LoginProvider } from '@/api/types'
 import { appConfig } from '@/config/app'
 import { strings } from '@/config/strings'
-import { cn } from '@/lib/utils'
 
-const providerStyle: Record<LoginProvider, string> = {
-  kakao: 'bg-brand-kakao text-brand-kakao-foreground',
-  naver: 'bg-brand-naver text-brand-naver-foreground',
-  google: 'bg-brand-google text-brand-google-foreground border border-border',
+/**
+ * 제공자가 배포한 공식 버튼 이미지 (frontend/public/login/). 색·모양·로고·문구를 바꾸지 않고 비율만 유지해 줄인다
+ * - 구글: 버튼 키트 Light / 텍스트 있음 / Square (branding-guidelines)
+ * - 카카오: kakao_login_kr_medium (design-guide)
+ * - 네이버: NAVER_login_Light_KR_green_narrow_H56 (BI 가이드)
+ */
+const providerImage: Record<LoginProvider, string> = {
+  google: '/login/google.svg',
+  kakao: '/login/kakao.svg',
+  naver: '/login/naver.png',
 }
 
 /**
  * 소셜 로그인 버튼. OAuth는 브라우저 이동으로 시작한다 (api-spec §2).
  * 목 모드에서는 이동 대신 목 로그인 상태를 만들고 내 트리로 간다.
+ * 세 버튼을 같은 높이로 두어 어느 하나가 덜 눈에 띄지 않게 한다 (구글 가이드).
  */
 export function LoginButton({ provider }: { provider: LoginProvider }) {
   const navigate = useNavigate()
@@ -32,12 +38,10 @@ export function LoginButton({ provider }: { provider: LoginProvider }) {
     <button
       type="button"
       onClick={handleClick}
-      className={cn(
-        'flex h-12 w-full items-center justify-center rounded-xl text-base font-semibold transition-opacity active:opacity-80',
-        providerStyle[provider],
-      )}
+      aria-label={strings.login.providers[provider]}
+      className="mx-auto block rounded-lg transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-80"
     >
-      {strings.login.providers[provider]}
+      <img src={providerImage[provider]} alt="" className="block h-12 w-auto" draggable={false} />
     </button>
   )
 }

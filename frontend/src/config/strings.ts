@@ -38,10 +38,11 @@ export const strings = {
   login: {
     title: '로그인',
     description: '트리를 만들려면 로그인해 주세요.\n메시지를 보내는 친구는 로그인하지 않아도 돼요.',
+    /** 버튼 이미지에 적힌 문구와 같게 둔다 (스크린 리더 이름) */
     providers: {
-      google: '구글로 시작하기',
-      kakao: '카카오로 시작하기',
-      naver: '네이버로 시작하기',
+      google: 'Sign in with Google',
+      kakao: '카카오 로그인',
+      naver: '네이버 로그인',
     },
   },
   me: {
