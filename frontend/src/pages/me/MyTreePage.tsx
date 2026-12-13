@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Navigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import { configQuery, meQuery, treeQuery } from '@/api/queries'
@@ -8,6 +8,7 @@ import type { MeResponse } from '@/api/types'
 import { LogoutButton } from '@/components/auth/LogoutButton'
 import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
+import { setLastLoginProvider } from '@/lib/last-login-provider'
 import { DecorationPager } from '@/components/tree/DecorationPager'
 import { ShareButton } from '@/components/tree/ShareButton'
 import { TreeScene } from '@/components/tree/TreeScene'
@@ -19,6 +20,12 @@ import { CreateTreeForm } from './CreateTreeForm'
 /** `/me` 내 트리. 트리가 없으면 만들기, 있으면 트리와 공유 버튼 (US-01, US-02, US-04) */
 export function MyTreePage() {
   const me = useQuery(meQuery)
+  const provider = me.data?.provider
+
+  // 로그인에 성공한 제공자를 기억해 다음 로그인 화면에서 "~로 계속하기"로 보여 준다
+  useEffect(() => {
+    if (provider) setLastLoginProvider(provider)
+  }, [provider])
 
   if (me.error instanceof ApiError && me.error.status === 401) {
     return <Navigate to="/login" />
