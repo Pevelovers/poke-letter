@@ -9,6 +9,9 @@ import type {
   CreateMessageResponse,
   CreateTreeResponse,
   MeResponse,
+  PokemonTreeResponse,
+  PokemonTreesResponse,
+  PublicLetterResponse,
   TreeResponse,
 } from './types'
 
@@ -20,6 +23,10 @@ export const queryKeys = {
   treeAll: (treeId: string) => ['trees', treeId] as const,
   characters: ['characters'] as const,
   balls: ['balls'] as const,
+  pokemonTrees: ['pokemon-trees'] as const,
+  pokemonTree: (dexNo: number, page: number) => ['pokemon-trees', dexNo, page] as const,
+  publicLetter: (dexNo: number, letterId: number) =>
+    ['pokemon-trees', dexNo, 'letters', letterId] as const,
 }
 
 export const configQuery = queryOptions({
@@ -65,4 +72,26 @@ export const createMessage = (treeId: string, request: CreateMessageRequest) =>
   apiRequest<CreateMessageResponse>(`/trees/${treeId}/messages`, {
     method: 'POST',
     body: request,
+  })
+
+/** 편지가 있는 포켓몬 목록. 트리 찾기에서 "트리 있음"과 편지 수를 보여 준다 (US-13) */
+export const pokemonTreesQuery = queryOptions({
+  queryKey: queryKeys.pokemonTrees,
+  queryFn: () => apiRequest<PokemonTreesResponse>('/pokemon-trees'),
+  staleTime: 60_000,
+})
+
+/** 포켓몬 트리 보기. 로그인 여부에 따라 `me`가 달라진다 (US-16) */
+export const pokemonTreeQuery = (dexNo: number, page: number) =>
+  queryOptions({
+    queryKey: queryKeys.pokemonTree(dexNo, page),
+    queryFn: () => apiRequest<PokemonTreeResponse>(`/pokemon-trees/${dexNo}`, { query: { page } }),
+  })
+
+/** 공개 후 편지 하나 열기. 내용은 바뀌지 않으므로 다시 받지 않는다 */
+export const publicLetterQuery = (dexNo: number, letterId: number) =>
+  queryOptions({
+    queryKey: queryKeys.publicLetter(dexNo, letterId),
+    queryFn: () => apiRequest<PublicLetterResponse>(`/pokemon-trees/${dexNo}/letters/${letterId}`),
+    staleTime: Infinity,
   })
