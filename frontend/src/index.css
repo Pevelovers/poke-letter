@@ -21,6 +21,17 @@
  * 모든 파일을 함께 두라고 요구하므로 license.txt, readme.txt를 같은 폴더에 둔다.
  * 출처 표기는 하단 고지(NoticeFooter)에 있다.
  */
+/*
+ * 구글 로그인 버튼 글꼴 (Google 브랜드 가이드: Google Sans Medium). 외부(Google Fonts)로 IP를 보내지 않도록
+ * 직접 제공한다. 버튼의 "Google" 글자만 남긴 부분 글꼴이다 (SIL OFL 1.1, public/fonts/google-sans/OFL.txt)
+ */
+@font-face {
+  font-family: 'Google Sans';
+  src: url('/fonts/google-sans/GoogleSans-Medium-subset.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'Pokemon DPPt';
   src: url('/fonts/pokemon-dppt/pokemon-dppt.woff2') format('woff2');
