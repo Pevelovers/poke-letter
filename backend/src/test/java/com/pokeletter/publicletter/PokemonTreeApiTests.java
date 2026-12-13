@@ -233,29 +233,30 @@ class PokemonTreeApiTests {
 	@Test
 	void 로그인하면_내_편지_표시와_오늘_한도를_준다() throws Exception {
 		now(kst("2026-12-20T15:00:00"));
-		// 어제 23:59(KST)는 오늘 수에 넣지 않는다
-		letter(sky, 385, "어제", kst("2026-12-19T23:59:59"));
-		PublicLetter mine = letter(sky, 25, "오늘 피카츄", kst("2026-12-20T00:00:00"));
+		// 지금 15:00의 구간은 12:00~18:00이다. 지난 구간(11:59:59)은 세지 않는다
+		letter(sky, 385, "지난 구간", kst("2026-12-20T11:59:59"));
+		PublicLetter mine = letter(sky, 25, "이번 구간 피카츄", kst("2026-12-20T12:00:00"));
 		// 숨긴 편지도 보낸 횟수로 센다
-		hide(letter(sky, 26, "오늘 라이츄", kst("2026-12-20T09:00:00")));
-		letter(dew, 25, "이슬 편지", kst("2026-12-20T10:00:00"));
+		hide(letter(sky, 26, "이번 구간 라이츄", kst("2026-12-20T13:00:00")));
+		letter(dew, 25, "이슬 편지", kst("2026-12-20T14:00:00"));
 
 		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25).with(loginAs(sky)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.decorations[1].letterId").value(mine.getId()))
 			.andExpect(jsonPath("$.decorations[1].mine").value(true))
 			.andExpect(jsonPath("$.decorations[0].mine").value(false))
-			.andExpect(jsonPath("$.me.dailyLimit").value(3))
-			.andExpect(jsonPath("$.me.sentToday").value(2))
-			.andExpect(jsonPath("$.me.sentToThisPokemonToday").value(true))
+			.andExpect(jsonPath("$.me.limit").value(3))
+			.andExpect(jsonPath("$.me.sentInWindow").value(2))
+			.andExpect(jsonPath("$.me.sentToThisPokemonInWindow").value(true))
+			.andExpect(jsonPath("$.me.windowEndsAt").value("2026-12-20T18:00:00+09:00"))
 			.andExpect(jsonPath("$.me.replyReserved").value(true))
 			.andExpect(jsonPath("$.me.nicknameRequired").value(false));
 		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 385).with(loginAs(sky)))
-			.andExpect(jsonPath("$.me.sentToThisPokemonToday").value(false))
+			.andExpect(jsonPath("$.me.sentToThisPokemonInWindow").value(false))
 			.andExpect(jsonPath("$.me.replyReserved").value(true));
 		// 라이츄에게 보낸 편지는 숨겨져 답장이 예약되지 않는다
 		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 26).with(loginAs(sky)))
-			.andExpect(jsonPath("$.me.sentToThisPokemonToday").value(true))
+			.andExpect(jsonPath("$.me.sentToThisPokemonInWindow").value(true))
 			.andExpect(jsonPath("$.me.replyReserved").value(false));
 	}
 
@@ -264,8 +265,8 @@ class PokemonTreeApiTests {
 		User fresh = userRepository.saveAndFlush(new User(Provider.GOOGLE, "fresh"));
 
 		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25).with(loginAs(fresh)))
-			.andExpect(jsonPath("$.me.sentToday").value(0))
-			.andExpect(jsonPath("$.me.sentToThisPokemonToday").value(false))
+			.andExpect(jsonPath("$.me.sentInWindow").value(0))
+			.andExpect(jsonPath("$.me.sentToThisPokemonInWindow").value(false))
 			.andExpect(jsonPath("$.me.replyReserved").value(false))
 			.andExpect(jsonPath("$.me.nicknameRequired").value(true));
 	}

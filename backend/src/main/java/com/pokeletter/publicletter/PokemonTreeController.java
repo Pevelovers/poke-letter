@@ -80,16 +80,17 @@ class PokemonTreeController {
 	@Operation(summary = "포켓몬에게 편지 쓰기",
 			description = "로그인과 CSRF 필요. 닉네임은 계정 닉네임, 포켓몬은 트리가 정한다 (MR-01, 02). "
 					+ "처리 순서: 읽기 전용 확인 → 입력 검증 → 닉네임 확인 → 볼·포켓몬 확인 → 욕설 필터 → "
-					+ "같은 requestId면 200으로 처음 편지(한도를 세지 않음) → 하루 한도 → 저장 (TD-16). "
-					+ "한도는 1인 하루 3통, 같은 포켓몬 하루 1통이고 KST 자정 기준, 숨긴 편지도 센다 (POL-PUB-05)")
+					+ "같은 requestId면 200으로 처음 편지(한도를 세지 않음) → 구간 한도 → 저장 (TD-16). "
+					+ "한도는 KST 0·6·12·18시에 시작하는 6시간 구간마다 1인 3통, 같은 포켓몬 1통이고 숨긴 편지도 센다 "
+					+ "(POL-PUB-05, #174)")
 	@ApiResponse(responseCode = "201", description = "저장됨")
 	@ApiResponse(responseCode = "200", description = "같은 requestId로 이미 저장된 편지")
 	@ApiResponse(responseCode = "400", description = "입력 검증 실패 (INVALID_INPUT, fields.requestId·content·ballId)")
 	@ApiResponse(responseCode = "401", description = "로그인 필요 (UNAUTHORIZED)")
 	@ApiResponse(responseCode = "403", description = "CSRF 토큰 없음 (FORBIDDEN) 또는 읽기 전용 기간 (LETTERS_CLOSED)")
 	@ApiResponse(responseCode = "404", description = "없는 도감 번호 (POKEMON_NOT_FOUND) 또는 활성 볼이 아님 (BALL_NOT_FOUND)")
-	@ApiResponse(responseCode = "409", description = "닉네임 없음 (NICKNAME_REQUIRED), 오늘 3통을 보냄 (DAILY_LETTER_LIMIT), "
-			+ "오늘 이 포켓몬에게 보냄 (POKEMON_DAILY_LIMIT)")
+	@ApiResponse(responseCode = "409", description = "닉네임 없음 (NICKNAME_REQUIRED), 이번 구간에 3통을 보냄 (LETTER_LIMIT), "
+			+ "이번 구간에 이 포켓몬에게 보냄 (POKEMON_LETTER_LIMIT)")
 	@ApiResponse(responseCode = "422", description = "욕설이 있고 allowMasking=false (INAPPROPRIATE_CONTENT, fields.content)")
 	@PostMapping("/{dexNo}/letters")
 	ResponseEntity<WriteLetterResponse> write(@AuthenticationPrincipal LoginPrincipal principal,

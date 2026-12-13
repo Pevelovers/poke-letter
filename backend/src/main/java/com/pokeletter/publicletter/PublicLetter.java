@@ -29,8 +29,8 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PublicLetter {
 
-	/** 한 사람이 하루(KST 자정 기준)에 보낼 수 있는 공용 편지 수 (POL-PUB-05). */
-	public static final int DAILY_LIMIT = 3;
+	/** 한 사람이 6시간 구간({@link LetterWindow})마다 보낼 수 있는 공용 편지 수 (POL-PUB-05, #174). */
+	public static final int WINDOW_LIMIT = 3;
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -64,7 +64,7 @@ public class PublicLetter {
 	@Column(name = "reviewed_at")
 	private Instant reviewedAt;
 
-	/** 서버 시계({@code Clock})로 정한다. 하루 한도의 "오늘"과 같은 시계를 쓰기 위해서다 (POL-PUB-05). */
+	/** 서버 시계({@code Clock})로 정한다. 구간 한도의 시각과 같은 시계를 쓰기 위해서다 (POL-PUB-05). */
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 

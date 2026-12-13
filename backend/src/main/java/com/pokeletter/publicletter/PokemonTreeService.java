@@ -26,7 +26,6 @@ import com.pokeletter.user.User;
 import com.pokeletter.user.UserRepository;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
@@ -93,8 +92,8 @@ class PokemonTreeService {
 	 * <li>입력 검증 → 닉네임 확인({@code 409 NICKNAME_REQUIRED}) → 볼·포켓몬 확인 → 욕설 필터
 	 * <li>사용자 행 잠금. 같은 사람의 동시 요청이 한도를 함께 넘지 않게 한다
 	 * <li>같은 요청 번호로 저장된 편지가 있으면 그 편지 ({@code 200}, 한도를 세지 않는다)
-	 * <li>하루 3통({@code 409 DAILY_LETTER_LIMIT}) → 같은 포켓몬 하루 1통({@code 409 POKEMON_DAILY_LIMIT}). 숨긴 편지도
-	 * 센다
+	 * <li>6시간 구간마다 3통({@code 409 LETTER_LIMIT}) → 같은 포켓몬 구간마다 1통({@code 409 POKEMON_LETTER_LIMIT}).
+	 * 숨긴 편지도 센다
 	 * <li>저장 ({@code 201})
 	 * </ol>
 	 */
@@ -129,13 +128,13 @@ class PokemonTreeService {
 				return new WriteResult(new WriteLetterResponse(toDecoration(letter, userId),
 						myStatus(userId, letter.getDexNo(), now)), false);
 			}
-			Instant todayStart = startOfDay(now);
+			Instant windowStart = LetterWindow.containing(now).start();
 			if (letterRepository.countByAuthorIdAndCreatedAtGreaterThanEqual(userId,
-					todayStart) >= PublicLetter.DAILY_LIMIT) {
-				throw new ApiException(ErrorCode.DAILY_LETTER_LIMIT);
+					windowStart) >= PublicLetter.WINDOW_LIMIT) {
+				throw new ApiException(ErrorCode.LETTER_LIMIT);
 			}
-			if (letterRepository.existsByAuthorIdAndDexNoAndCreatedAtGreaterThanEqual(userId, dexNo, todayStart)) {
-				throw new ApiException(ErrorCode.POKEMON_DAILY_LIMIT);
+			if (letterRepository.existsByAuthorIdAndDexNoAndCreatedAtGreaterThanEqual(userId, dexNo, windowStart)) {
+				throw new ApiException(ErrorCode.POKEMON_LETTER_LIMIT);
 			}
 			PublicLetter saved = letterRepository.saveAndFlush(new PublicLetter(locked, dexNo, maskedContent, ball,
 					requestId, now.truncatedTo(ChronoUnit.MICROS)));
@@ -199,18 +198,15 @@ class PokemonTreeService {
 				ShinySprite.urlOf(character.getImageUrl()));
 	}
 
-	/** 오늘 = KST 자정부터 (TD-27). 탈퇴 유예 중이면 로그인 세션이 없으므로 여기 오지 않는다. */
+	/** 이번 6시간 구간의 내 한도 (TD-27, #174). 탈퇴 유예 중이면 로그인 세션이 없으므로 여기 오지 않는다. */
 	private MyLetterStatus myStatus(Long userId, int dexNo, Instant now) {
-		Instant todayStart = startOfDay(now);
+		LetterWindow window = LetterWindow.containing(now);
 		boolean nicknameRequired = userRepository.findById(userId).map(User::getNickname).isEmpty();
-		return new MyLetterStatus(PublicLetter.DAILY_LIMIT,
-				letterRepository.countByAuthorIdAndCreatedAtGreaterThanEqual(userId, todayStart),
-				letterRepository.existsByAuthorIdAndDexNoAndCreatedAtGreaterThanEqual(userId, dexNo, todayStart),
-				letterRepository.existsByAuthorIdAndDexNoAndHiddenFalse(userId, dexNo), nicknameRequired);
-	}
-
-	private static Instant startOfDay(Instant now) {
-		return LocalDate.ofInstant(now, KST).atStartOfDay(KST).toInstant();
+		return new MyLetterStatus(PublicLetter.WINDOW_LIMIT,
+				letterRepository.countByAuthorIdAndCreatedAtGreaterThanEqual(userId, window.start()),
+				letterRepository.existsByAuthorIdAndDexNoAndCreatedAtGreaterThanEqual(userId, dexNo, window.start()),
+				formatKst(window.end()), letterRepository.existsByAuthorIdAndDexNoAndHiddenFalse(userId, dexNo),
+				nicknameRequired);
 	}
 
 	private static LetterDecoration toDecoration(PublicLetter letter, Long viewerId) {

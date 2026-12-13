@@ -103,9 +103,10 @@ class PublicLetterWriteApiTests {
 			.andExpect(jsonPath("$.letter.mine").value(true))
 			.andExpect(jsonPath("$.letter.createdAt").value("2026-12-20T15:00:00+09:00"))
 			.andExpect(jsonPath("$.letter.content").doesNotExist())
-			.andExpect(jsonPath("$.me.dailyLimit").value(3))
-			.andExpect(jsonPath("$.me.sentToday").value(1))
-			.andExpect(jsonPath("$.me.sentToThisPokemonToday").value(true))
+			.andExpect(jsonPath("$.me.limit").value(3))
+			.andExpect(jsonPath("$.me.sentInWindow").value(1))
+			.andExpect(jsonPath("$.me.sentToThisPokemonInWindow").value(true))
+			.andExpect(jsonPath("$.me.windowEndsAt").value("2026-12-20T18:00:00+09:00"))
 			.andExpect(jsonPath("$.me.replyReserved").value(true))
 			.andExpect(jsonPath("$.me.nicknameRequired").value(false));
 
@@ -148,48 +149,50 @@ class PublicLetterWriteApiTests {
 		mockMvc.perform(write(sky, 385, body(UUID.randomUUID().toString(), "세 번째")))
 			.andExpect(status().isCreated());
 
-		// 하루 3통을 다 썼어도 같은 요청 번호의 재요청은 처음 편지를 돌려준다
+		// 구간 한도 3통을 다 썼어도 같은 요청 번호의 재요청은 처음 편지를 돌려준다
 		mockMvc.perform(write(sky, 25, body(first, "바뀐 내용")))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.letter.letterId").value(letterId))
-			.andExpect(jsonPath("$.me.sentToday").value(3));
+			.andExpect(jsonPath("$.me.sentInWindow").value(3));
 
 		assertThat(letterRepository.count()).isEqualTo(3);
 	}
 
 	@Test
-	void 오늘_3통을_보냈으면_409_DAILY_LETTER_LIMIT이고_숨긴_편지도_센다() throws Exception {
-		letter(25, kst("2026-12-20T00:00:00"));
-		hide(letter(26, kst("2026-12-20T09:00:00")));
-		letter(385, kst("2026-12-20T10:00:00"));
+	void 이번_구간에_3통을_보냈으면_409_LETTER_LIMIT이고_숨긴_편지도_센다() throws Exception {
+		// 지금은 15:00이라 구간은 12:00~18:00이다
+		letter(25, kst("2026-12-20T12:00:00"));
+		hide(letter(26, kst("2026-12-20T13:00:00")));
+		letter(385, kst("2026-12-20T14:00:00"));
 
 		mockMvc.perform(write(sky, 133, body(UUID.randomUUID().toString(), "네 번째")))
 			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.code").value("DAILY_LETTER_LIMIT"));
+			.andExpect(jsonPath("$.code").value("LETTER_LIMIT"));
 	}
 
 	@Test
-	void 어제_보낸_편지는_오늘_한도에_넣지_않는다() throws Exception {
-		letter(25, kst("2026-12-19T23:59:59"));
-		letter(26, kst("2026-12-20T09:00:00"));
-		letter(385, kst("2026-12-20T10:00:00"));
+	void 지난_구간에_보낸_편지는_이번_구간_한도에_넣지_않는다() throws Exception {
+		letter(25, kst("2026-12-20T11:59:59"));
+		letter(26, kst("2026-12-20T13:00:00"));
+		letter(385, kst("2026-12-20T14:00:00"));
 
-		mockMvc.perform(write(sky, 25, body(UUID.randomUUID().toString(), "오늘 피카츄")))
+		mockMvc.perform(write(sky, 25, body(UUID.randomUUID().toString(), "이번 구간 피카츄")))
 			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.me.sentToday").value(3));
+			.andExpect(jsonPath("$.me.sentInWindow").value(3));
 	}
 
 	@Test
-	void 오늘_같은_포켓몬에게_보냈으면_409_POKEMON_DAILY_LIMIT이고_내일은_보낼_수_있다() throws Exception {
-		letter(25, kst("2026-12-20T09:00:00"));
+	void 이번_구간에_같은_포켓몬에게_보냈으면_409_POKEMON_LETTER_LIMIT이고_다음_구간에는_보낼_수_있다() throws Exception {
+		letter(25, kst("2026-12-20T13:00:00"));
 
 		mockMvc.perform(write(sky, 25, body(UUID.randomUUID().toString(), "또 피카츄")))
 			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.code").value("POKEMON_DAILY_LIMIT"));
+			.andExpect(jsonPath("$.code").value("POKEMON_LETTER_LIMIT"));
 
-		now(kst("2026-12-21T00:00:00"));
-		mockMvc.perform(write(sky, 25, body(UUID.randomUUID().toString(), "다음 날 피카츄")))
-			.andExpect(status().isCreated());
+		now(kst("2026-12-20T18:00:00"));
+		mockMvc.perform(write(sky, 25, body(UUID.randomUUID().toString(), "다음 구간 피카츄")))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.me.windowEndsAt").value("2026-12-21T00:00:00+09:00"));
 	}
 
 	@Test
