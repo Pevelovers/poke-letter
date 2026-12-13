@@ -39,12 +39,14 @@
 }
 
 /*
- * 일반 문구 글꼴: 원스토어 모바일POP체 (직접 제공, 외부로 IP를 보내지 않음)
- * 라이선스: 서버 탑재(임베딩) 허용, 글꼴 파일의 수정·재배포 금지. 그래서 원본 OTF를 바꾸지 않고 그대로 둔다
+ * 일반 문구 글꼴: 원스토어 모바일POP체 (눈누 배포, jsDelivr CDN)
+ * 라이선스: 서버 탑재 허용, 글꼴 파일의 수정·재배포 금지. 공개 저장소에 파일을 두면 재배포가 되므로
+ * 눈누 CDN(jsDelivr)에서 받는다. 처리방침 4번에 jsDelivr를 적어 둔다
  */
 @font-face {
   font-family: 'OneStoreMobilePop';
-  src: url('/fonts/onestore-mobile-pop/ONE-Mobile-POP.otf') format('opentype');
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/ONE-Mobile-POP.woff')
+    format('woff');
   font-weight: normal;
   font-display: swap;
 }
@@ -54,6 +56,9 @@
   --font-sans: 'OneStoreMobilePop', 'Geist Variable', sans-serif;
   --font-game: 'Pokemon DPPt', 'OneStoreMobilePop', sans-serif;
   /* 개인정보 처리방침처럼 긴 법적 문서. 기기 기본 글꼴로 가장 읽기 쉽게 */
+  /* 로그인 버튼: "Google" 글자만 Google Sans(부분 글꼴), 나머지는 기기 기본 글꼴 */
+  --font-login:
+    'Google Sans', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-system: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
