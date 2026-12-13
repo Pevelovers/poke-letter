@@ -22,7 +22,7 @@ app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동�
 
 ## 처음 배포
 
-1. VM에 Docker와 Git을 설치하고 저장소를 받는다
+1. VM에 Docker와 Git을 설치하고 저장소를 받는다. 운영 VM은 오사카(`ap-osaka-1`) A1 4 OCPU / 24 GB, Ubuntu 24.04 aarch64다 (#22)
 
    ```bash
    git clone https://github.com/Pevelovers/poke-letter.git
@@ -36,18 +36,39 @@ app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동�
    nano .env
    ```
 
-3. 방화벽에서 80, 443(TCP)과 443(UDP)을 연다. OCI 보안 목록과 VM 안 방화벽 **둘 다** 열어야 한다
-4. DuckDNS의 A 레코드를 VM 공인 IP로 바꾼다
+3. 방화벽에서 80, 443(TCP)과 443(UDP)을 연다. OCI 보안 목록과 VM 안 방화벽 **둘 다** 열어야 한다. Ubuntu 이미지의 VM 안 방화벽은 맨 끝 `REJECT` 규칙보다 앞에 넣어야 한다
+
+   ```bash
+   sudo iptables -I INPUT 6 -p tcp --dport 80 -j ACCEPT
+   sudo iptables -I INPUT 6 -p tcp --dport 443 -j ACCEPT
+   sudo iptables -I INPUT 6 -p udp --dport 443 -j ACCEPT
+   sudo netfilter-persistent save
+   ```
+
+4. DuckDNS의 A 레코드를 VM 공인 IP로 바꾼다. `dig +short <사이트 주소>`가 VM IP를 돌려줄 때까지 기다린 뒤 다음 단계로 간다. 그 전에 띄우면 인증서 발급이 실패하고, 반복되면 Let's Encrypt 발급 횟수 제한에 걸린다
 5. 빌드하고 띄운다
 
    ```bash
    docker compose up -d --build
    ```
 
-6. 포켓몬·볼 시드 데이터를 넣는다 (처음 한 번)
+6. 포켓몬·볼 시드 데이터를 넣는다 (처음 한 번). PokéAPI에 차례로 물어보므로 십수 분 걸릴 수 있다
 
    ```bash
    docker compose run --rm app --spring.profiles.active=seed
+   ```
+
+   완료 로그가 나와도 명령이 끝나지 않으면 `Ctrl+C`로 빠져나온다. 데이터는 이미 저장됐다 (예약 작업 스레드 때문에 프로세스가 남는 문제)
+
+   유나이트 포켓몬 목록은 이미지 폴더가 있어야 들어간다. 이미지는 저장소에 넣지 않으므로 Mac에서 서버로 올린 뒤 따로 넣는다
+
+   ```bash
+   # 서버
+   sudo mkdir -p /srv/pokeletter/unite && sudo chown ubuntu:ubuntu /srv/pokeletter/unite
+   # Mac (원본 경로 끝의 / 를 빼지 않는다)
+   rsync -avz -e "ssh -i ~/.ssh/pokeletter.key" ~/Documents/pokeletter-unite-images/ ubuntu@<VM IP>:/srv/pokeletter/unite/
+   # 서버 (deploy/)
+   docker compose run --rm -v /srv/pokeletter/unite:/unite:ro -e UNITE_IMAGE_DIR=/unite -e SEED_TARGETS=unite app --spring.profiles.active=seed
    ```
 
 7. 확인한다
@@ -61,12 +82,28 @@ app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동�
 
 ## 업데이트
 
+새로 빌드하면 같은 이름(`:latest`)의 이전 이미지를 덮어쓴다. 되돌릴 수 있게 먼저 지금 이미지에 `prev` 이름을 붙인다 (POL-OPS-05).
+
 ```bash
+docker tag pokeletter-app:latest pokeletter-app:prev
+docker tag pokeletter-web:latest pokeletter-web:prev
 git pull
 docker compose up -d --build
 ```
 
 바뀐 이미지의 컨테이너만 다시 뜬다. 앱이 다시 뜨는 몇 초 동안 접속이 끊기고, 로그인 세션은 서버 메모리에 있어 **모두 다시 로그인해야 한다**. 스키마 변경은 앱이 시작할 때 Flyway가 적용한다.
+
+## 롤백
+
+새 버전에 문제가 있으면 직전 이미지로 띄운다. 빌드하지 않고 `prev` 이미지를 그대로 쓴다.
+
+```bash
+APP_IMAGE=pokeletter-app:prev WEB_IMAGE=pokeletter-web:prev docker compose up -d --no-build
+```
+
+- 저장소도 직전 커밋으로 맞춰 둔다 (`git checkout <커밋>`). 다음 `up --build` 때 문제 버전이 다시 빌드되지 않게 한다
+- **DB 마이그레이션은 되돌아가지 않는다.** 새 버전이 Flyway 마이그레이션을 적용했다면, 이전 앱이 새 스키마에서 시작하는지(`ddl-auto: validate`) 로그로 확인한다. 실패하면 백업에서 복구해야 하므로 마이그레이션이 든 배포는 직전에 백업을 받는다
+- 쓰지 않는 이미지가 쌓이면 `docker image prune`으로 지운다. `prev`처럼 이름이 붙은 이미지는 지워지지 않는다
 
 ## 공유 링크 미리보기 확인
 
@@ -106,6 +143,19 @@ http://localhost:8080
 ```
 
 끝나면 `docker compose down`으로 내린다 (`-v`를 붙이면 DB 데이터도 지워진다).
+
+## 유나이트 이미지
+
+유나이트 포켓몬 이미지는 공개 저장소에 넣지 않는다 (#93). 서버 폴더 `/srv/pokeletter/unite`(`.env`의 `UNITE_IMAGE_HOST_DIR`)에 `full/`, `stamp/`로 두면 web이 `/unite/*`로 내려준다. 파일이 없으면 404이고 FE는 기본 오너먼트로 대신 보여 준다.
+
+```bash
+# 확인: 200이 나와야 한다
+curl -sI https://<사이트 주소>/unite/full/absol.webp | head -1
+```
+
+- 이미지를 바꾸거나 더하면 rsync로 다시 올린다. web을 다시 띄울 필요는 없다. 브라우저 캐시가 7일이라 **같은 파일 이름으로 바꾼 이미지**는 늦게 반영된다
+- **서버를 옮길 때 이 폴더도 함께 옮긴다.** 저장소에 없으므로 clone만으로는 복구되지 않는다
+- 로컬 개발: `frontend/public/unite/`에 같은 구조로 두면 Vite가 `/unite/*`로 내려준다 (커밋되지 않게 `.gitignore`에 있다)
 
 ## 주의
 

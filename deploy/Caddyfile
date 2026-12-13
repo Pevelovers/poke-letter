@@ -15,6 +15,14 @@
 		reverse_proxy app:8080
 	}
 
+	# 유나이트 포켓몬 이미지. 서버 폴더(compose.yaml의 /srv-unite)에서 내려준다 (#94)
+	# /unite/full/absol.webp → /srv-unite/full/absol.webp. 없는 파일은 404 (SPA index.html로 돌리지 않는다)
+	handle_path /unite/* {
+		root * /srv-unite
+		header Cache-Control "public, max-age=604800"
+		file_server
+	}
+
 	# 나머지는 FE 정적 파일. 없는 경로(/me 등)는 index.html로 돌려 SPA가 처리한다
 	handle {
 		root * /srv

@@ -30,7 +30,6 @@ export function LandingPage() {
       <TreeScene decorations={[]} now={now} />
 
       <section className="flex flex-col gap-3">
-        <p className="text-center text-sm text-muted-foreground">{strings.landing.reveal}</p>
         <ActionButton asChild>
           <Link to="/login">{strings.landing.start}</Link>
         </ActionButton>
