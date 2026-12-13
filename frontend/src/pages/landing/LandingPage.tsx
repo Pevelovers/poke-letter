@@ -33,6 +33,10 @@ export function LandingPage() {
         <ActionButton asChild>
           <Link to="/login">{strings.landing.start}</Link>
         </ActionButton>
+        {/* 인기 트리(#117)가 붙기 전까지 트리 찾기 입구를 크게 둔다 (명세 6장 GET /landing) */}
+        <ActionButton asChild variant="secondary">
+          <Link to="/pokemon">{strings.pokemonTree.findEntry}</Link>
+        </ActionButton>
       </section>
     </PageLayout>
   )

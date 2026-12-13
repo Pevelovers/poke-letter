@@ -1,0 +1,102 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+import * as client from '@/api/client'
+import { ApiError } from '@/api/client'
+import { mockLogin } from '@/api/mock/handlers'
+import { renderRoute } from '@/test/render'
+
+describe('포켓몬 트리 찾기', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('검색 전에는 편지가 많은 트리부터 보여 준다', async () => {
+    renderRoute('/pokemon')
+
+    const rows = await screen.findAllByRole('link', { name: /편지 \d+통/ })
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining('피카츄'),
+      expect.stringContaining('파이리'),
+      expect.stringContaining('이브이'),
+    ])
+    expect(rows[0]).toHaveTextContent('편지 14통')
+    expect(rows[0]).toHaveAttribute('href', '/pokemon/25')
+  })
+
+  it('이름·초성·도감 번호로 찾고, 트리가 없는 포켓몬은 "트리 없음"으로 보여 준다', async () => {
+    renderRoute('/pokemon')
+    const input = await screen.findByLabelText('포켓몬 이름이나 도감 번호')
+
+    await userEvent.type(input, 'ㅍㅋㅊ')
+    expect(await screen.findByRole('link', { name: /피카츄.*편지 14통/ })).toBeInTheDocument()
+
+    await userEvent.clear(input)
+    await userEvent.type(input, '7')
+    expect(await screen.findByRole('link', { name: /꼬부기.*트리 없음/ })).toBeInTheDocument()
+
+    await userEvent.clear(input)
+    await userEvent.type(input, '없는포켓몬')
+    expect(await screen.findByText('찾는 포켓몬이 없어요.')).toBeInTheDocument()
+  })
+})
+
+describe('포켓몬 트리 보기', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('최근 편지부터 10개를 달고, 공개 전에는 눌러도 내용을 보여 주지 않는다', async () => {
+    renderRoute('/pokemon/25')
+
+    expect(await screen.findByRole('heading', { name: '피카츄 트리' })).toBeInTheDocument()
+    expect(screen.getByText('편지 14통')).toBeInTheDocument()
+    const ornaments = within(screen.getByRole('list', { name: '장식' })).getAllByRole('button')
+    expect(ornaments).toHaveLength(10)
+
+    await userEvent.click(ornaments[0])
+    expect(await screen.findByRole('status')).toHaveTextContent('12월 25일에 열 수 있어요')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('로그인했으면 내 편지에 표시를 단다', async () => {
+    mockLogin('kakao')
+    renderRoute('/pokemon/25')
+
+    expect(await screen.findByLabelText('겨울잠의 장식 (내 편지)')).toBeInTheDocument()
+    expect(screen.getByText('★ 표시는 내가 보낸 편지예요.')).toBeInTheDocument()
+  })
+
+  it('공개 후에는 장식을 눌러 편지를 연다', async () => {
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    renderRoute('/pokemon/4')
+
+    const ornaments = await screen.findAllByRole('button', { name: /의 장식/ })
+    await userEvent.click(ornaments[0])
+
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('메리 크리스마스! 올해도 고마웠어.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: /의 편지/ })).toBeInTheDocument()
+  })
+
+  it('편지가 없는 포켓몬은 첫 편지를 보내 보라고 안내한다', async () => {
+    renderRoute('/pokemon/7')
+
+    expect(await screen.findByRole('heading', { name: '꼬부기 트리' })).toBeInTheDocument()
+    expect(screen.getByText(/아직 꼬부기 트리가 없어요/)).toBeInTheDocument()
+  })
+
+  it('없는 도감 번호면 찾을 수 없다고 안내한다', async () => {
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
+      path.startsWith('/pokemon-trees/')
+        ? Promise.reject(new ApiError(404, { code: 'POKEMON_NOT_FOUND', message: '없음' }))
+        : original(path, options),
+    )
+    renderRoute('/pokemon/99999')
+
+    expect(await screen.findByText('포켓몬을 찾을 수 없어요')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: '포켓몬 트리 찾기' })).toHaveAttribute(
+        'href',
+        '/pokemon',
+      ),
+    )
+  })
+})

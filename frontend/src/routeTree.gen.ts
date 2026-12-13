@@ -14,6 +14,8 @@ import { Route as EditorRouteImport } from './routes/editor'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PokemonIndexRouteImport } from './routes/pokemon/index'
+import { Route as PokemonDexNoRouteImport } from './routes/pokemon/$dexNo'
 import { Route as TTreeIdIndexRouteImport } from './routes/t/$treeId/index'
 import { Route as TTreeIdSentRouteImport } from './routes/t/$treeId/sent'
 import { Route as TTreeIdWriteIndexRouteImport } from './routes/t/$treeId/write/index'
@@ -43,6 +45,16 @@ const MeRoute = MeRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PokemonIndexRoute = PokemonIndexRouteImport.update({
+  id: '/pokemon/',
+  path: '/pokemon/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PokemonDexNoRoute = PokemonDexNoRouteImport.update({
+  id: '/pokemon/$dexNo',
+  path: '/pokemon/$dexNo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TTreeIdIndexRoute = TTreeIdIndexRouteImport.update({
@@ -77,6 +89,8 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/privacy': typeof PrivacyRoute
+  '/pokemon/$dexNo': typeof PokemonDexNoRoute
+  '/pokemon/': typeof PokemonIndexRoute
   '/t/$treeId/sent': typeof TTreeIdSentRoute
   '/t/$treeId/': typeof TTreeIdIndexRoute
   '/t/$treeId/write/ball': typeof TTreeIdWriteBallRoute
@@ -89,6 +103,8 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/privacy': typeof PrivacyRoute
+  '/pokemon/$dexNo': typeof PokemonDexNoRoute
+  '/pokemon': typeof PokemonIndexRoute
   '/t/$treeId/sent': typeof TTreeIdSentRoute
   '/t/$treeId': typeof TTreeIdIndexRoute
   '/t/$treeId/write/ball': typeof TTreeIdWriteBallRoute
@@ -102,6 +118,8 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/privacy': typeof PrivacyRoute
+  '/pokemon/$dexNo': typeof PokemonDexNoRoute
+  '/pokemon/': typeof PokemonIndexRoute
   '/t/$treeId/sent': typeof TTreeIdSentRoute
   '/t/$treeId/': typeof TTreeIdIndexRoute
   '/t/$treeId/write/ball': typeof TTreeIdWriteBallRoute
@@ -116,6 +134,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/me'
     | '/privacy'
+    | '/pokemon/$dexNo'
+    | '/pokemon/'
     | '/t/$treeId/sent'
     | '/t/$treeId/'
     | '/t/$treeId/write/ball'
@@ -128,6 +148,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/me'
     | '/privacy'
+    | '/pokemon/$dexNo'
+    | '/pokemon'
     | '/t/$treeId/sent'
     | '/t/$treeId'
     | '/t/$treeId/write/ball'
@@ -140,6 +162,8 @@ export interface FileRouteTypes {
     | '/login'
     | '/me'
     | '/privacy'
+    | '/pokemon/$dexNo'
+    | '/pokemon/'
     | '/t/$treeId/sent'
     | '/t/$treeId/'
     | '/t/$treeId/write/ball'
@@ -153,6 +177,8 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MeRoute: typeof MeRoute
   PrivacyRoute: typeof PrivacyRoute
+  PokemonDexNoRoute: typeof PokemonDexNoRoute
+  PokemonIndexRoute: typeof PokemonIndexRoute
   TTreeIdSentRoute: typeof TTreeIdSentRoute
   TTreeIdIndexRoute: typeof TTreeIdIndexRoute
   TTreeIdWriteBallRoute: typeof TTreeIdWriteBallRoute
@@ -195,6 +221,20 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pokemon/': {
+      id: '/pokemon/'
+      path: '/pokemon'
+      fullPath: '/pokemon/'
+      preLoaderRoute: typeof PokemonIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pokemon/$dexNo': {
+      id: '/pokemon/$dexNo'
+      path: '/pokemon/$dexNo'
+      fullPath: '/pokemon/$dexNo'
+      preLoaderRoute: typeof PokemonDexNoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/t/$treeId/': {
@@ -241,6 +281,8 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MeRoute: MeRoute,
   PrivacyRoute: PrivacyRoute,
+  PokemonDexNoRoute: PokemonDexNoRoute,
+  PokemonIndexRoute: PokemonIndexRoute,
   TTreeIdSentRoute: TTreeIdSentRoute,
   TTreeIdIndexRoute: TTreeIdIndexRoute,
   TTreeIdWriteBallRoute: TTreeIdWriteBallRoute,

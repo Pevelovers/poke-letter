@@ -58,12 +58,17 @@ export function Ornament({ decoration, scale, onClick }: OrnamentProps) {
           character ? 'mt-1' : '-mt-2',
         )}
       >
+        {decoration.mine && (
+          <span aria-hidden className="mr-0.5 text-primary">
+            ★
+          </span>
+        )}
         {decoration.nickname}
       </span>
     </>
   )
 
-  const label = `${decoration.nickname}의 장식${decoration.shiny ? ` (${strings.picker.shinyBadge})` : ''}`
+  const label = `${decoration.nickname}의 장식${decoration.shiny ? ` (${strings.picker.shinyBadge})` : ''}${decoration.mine ? ` (${strings.pokemonTree.mine})` : ''}`
   if (!onClick) {
     return (
       <div className="flex flex-col items-center" aria-label={label}>

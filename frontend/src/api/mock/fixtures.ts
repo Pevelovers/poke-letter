@@ -73,3 +73,36 @@ export const mockNicknames = [
 
 /** 목 모드에서 공유 링크로 바로 볼 수 있는 예시 트리 */
 export const DEMO_TREE_ID = 'demoTree01'
+
+export interface MockPublicLetter {
+  letterId: number
+  dexNo: number
+  nickname: string
+  content: string
+  ball: BallView
+  /** 목에서 로그인했을 때 "내 편지"로 보일 편지 */
+  mine: boolean
+  createdAt: string
+}
+
+/**
+ * 목 모드의 포켓몬 공용 트리 편지 (명세 6장). 피카츄(25)는 두 쪽, 파이리(4)는 한 쪽,
+ * 이브이(133)는 한 통. 그 밖의 포켓몬은 트리가 없다
+ */
+export const mockPublicLetters: MockPublicLetter[] = [
+  ...[...Array(14).keys()].map((index) => publicLetter(25, index)),
+  ...[...Array(6).keys()].map((index) => publicLetter(4, index)),
+  publicLetter(133, 0),
+].map((letter, index) => ({ ...letter, letterId: 9001 + index }))
+
+function publicLetter(dexNo: number, index: number): MockPublicLetter {
+  return {
+    letterId: 0,
+    dexNo,
+    nickname: mockNicknames[(index + dexNo) % mockNicknames.length],
+    content: '메리 크리스마스! 올해도 고마웠어.',
+    ball: mockBalls[(index + dexNo) % mockBalls.length],
+    mine: dexNo === 25 && index === 10,
+    createdAt: new Date(Date.parse('2026-12-15T09:00:00+09:00') + index * 3_600_000).toISOString(),
+  }
+}
