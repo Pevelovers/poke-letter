@@ -207,7 +207,7 @@ erDiagram
 
 - UNIQUE (`author_id`, `request_id`) — 같은 편지 재전송 방지. 하루 한도 확인보다 먼저 이 키로 찾는다 (TD-16)
 - INDEX (`dex_no`, `created_at`) — 트리 보기
-- INDEX (`created_at`) — 랜딩 3시간 집계
+- INDEX (`created_at`) — 랜딩 6시간 집계
 - INDEX (`author_id`, `dex_no`) — 하루 한도, 답장 계산
 - CHECK: `dex_no > 0`, 내용 공백만 불가
 - 인덱스는 기능 구현 때 EXPLAIN으로 다시 본다 (예: 집계용 `(hidden, created_at, dex_no)`)
@@ -350,7 +350,7 @@ erDiagram
 | 포켓몬 공용 트리 | 표 없음. 트리가 있는지와 편지 수는 `public_letters`를 세서 안다 (TD-03) | POL-PUB-02 |
 | 유나이트 작별 트리 | 표 없음. 트리가 전체에 하나라 구분할 번호·주인·`tree_id`가 필요 없고, `unite_letters`의 편지는 모두 이 트리의 편지다. 공개 시각은 `REVEAL_AT`을 같이 쓰고, 접수 마감(2027-03-23 09:00 KST)은 서버 설정(예: `UNITE_CLOSE_AT`), 제목·소개 문구는 FE 문구 설정에 둔다. 작별 트리가 더 생기면 그때 표를 만든다 (2026-12-03 TD-23) | POL-UNI-01, 04 |
 | 포켓몬 답장 | 표 없음. 트리 주인이 숨기지 않은 공용 편지를 보낸 포켓몬을 `public_letters`에서 묶어 계산한다. 문구는 볼 때 현재 문구를 쓴다 (TD-04) | POL-PUB-07, 09 |
-| 랜딩 3시간 순위 | 3시간마다 한 번 세어 고정. 서버 메모리에 둘지 작은 결과 표에 둘지는 구현 때 정한다 | POL-LND-01 |
+| 랜딩 6시간 순위 | 6시간마다 한 번 세어 고정. 서버 메모리에 둘지 작은 결과 표에 둘지는 구현 때 정한다 | POL-LND-01 |
 | 트리 옆 포켓몬 6마리 선택, 이로치 | FE가 새로고침마다 뽑는다. 저장하지 않음 | POL-CMP-10, 11 |
 | 일일 서버 지표 | DB 표 없이 서버의 `metrics.csv` 파일 (TD-14) | POL-OPS-07 |
 | 포켓몬 답장 장식의 볼 | 저장하지 않음. 항상 몬스터볼 (2026-12-04 TD-25) | POL-PUB-08 |
@@ -385,7 +385,7 @@ SELECT dex_no, min(created_at) AS first_letter_at
 FROM public_letters WHERE author_id = :userId AND hidden = false
 GROUP BY dex_no;
 
--- 랜딩 순위: 직전 3시간 구간 (TD-03). 숨긴 편지와 탈퇴 유예 중인 작성자의 편지는 세지 않는다
+-- 랜딩 순위: 직전 6시간 구간 (TD-03, 2026-12-14 #174). 숨긴 편지와 탈퇴 유예 중인 작성자의 편지는 세지 않는다
 SELECT p.dex_no, count(*) AS letters
 FROM public_letters p JOIN users u ON u.id = p.author_id
 WHERE p.created_at >= :from AND p.created_at < :to
@@ -422,6 +422,6 @@ UPDATE public_letters SET hidden = false, reviewed_at = NOW(6) WHERE id = :id;
 
 - 메시지 1행 ≈ 최대 2 KB (내용 500자 × 한글 UTF-8 3바이트 + 나머지 컬럼과 인덱스)
 - 트리당 최대 200개(A-08) → 트리 하나에 최대 약 0.4 MB
-- 공용 편지 1행 ≈ 최대 2 KB. 1인 하루 3통이라 사용자 1명당 하루 최대 약 6 KB다
+- 공용 편지 1행 ≈ 최대 2 KB. 1인 6시간 3통(하루 최대 12통)이라 사용자 1명당 하루 최대 약 24 KB다
 - 답장을 연 기록은 1행 수십 바이트, 사용자당 많아야 수십 행이라 용량에 거의 영향이 없다
 - 500 MB 기준으로 꽉 찬 트리 약 1,200개 분량이다. 실제로는 대부분 트리가 훨씬 적게 받을 것으로 보지만, **사용자 수는 추정 근거가 없다**
