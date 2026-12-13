@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TTreeIdIndexRouteImport } from './routes/t/$treeId/index'
 import { Route as TTreeIdSentRouteImport } from './routes/t/$treeId/sent'
 import { Route as TTreeIdWriteIndexRouteImport } from './routes/t/$treeId/write/index'
@@ -37,6 +38,11 @@ const LoginRoute = LoginRouteImport.update({
 const MeRoute = MeRouteImport.update({
   id: '/me',
   path: '/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TTreeIdIndexRoute = TTreeIdIndexRouteImport.update({
@@ -70,6 +76,7 @@ export interface FileRoutesByFullPath {
   '/editor': typeof EditorRoute
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
+  '/privacy': typeof PrivacyRoute
   '/t/$treeId/sent': typeof TTreeIdSentRoute
   '/t/$treeId/': typeof TTreeIdIndexRoute
   '/t/$treeId/write/ball': typeof TTreeIdWriteBallRoute
@@ -81,6 +88,7 @@ export interface FileRoutesByTo {
   '/editor': typeof EditorRoute
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
+  '/privacy': typeof PrivacyRoute
   '/t/$treeId/sent': typeof TTreeIdSentRoute
   '/t/$treeId': typeof TTreeIdIndexRoute
   '/t/$treeId/write/ball': typeof TTreeIdWriteBallRoute
@@ -93,6 +101,7 @@ export interface FileRoutesById {
   '/editor': typeof EditorRoute
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
+  '/privacy': typeof PrivacyRoute
   '/t/$treeId/sent': typeof TTreeIdSentRoute
   '/t/$treeId/': typeof TTreeIdIndexRoute
   '/t/$treeId/write/ball': typeof TTreeIdWriteBallRoute
@@ -106,6 +115,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/login'
     | '/me'
+    | '/privacy'
     | '/t/$treeId/sent'
     | '/t/$treeId/'
     | '/t/$treeId/write/ball'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/login'
     | '/me'
+    | '/privacy'
     | '/t/$treeId/sent'
     | '/t/$treeId'
     | '/t/$treeId/write/ball'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/editor'
     | '/login'
     | '/me'
+    | '/privacy'
     | '/t/$treeId/sent'
     | '/t/$treeId/'
     | '/t/$treeId/write/ball'
@@ -140,6 +152,7 @@ export interface RootRouteChildren {
   EditorRoute: typeof EditorRoute
   LoginRoute: typeof LoginRoute
   MeRoute: typeof MeRoute
+  PrivacyRoute: typeof PrivacyRoute
   TTreeIdSentRoute: typeof TTreeIdSentRoute
   TTreeIdIndexRoute: typeof TTreeIdIndexRoute
   TTreeIdWriteBallRoute: typeof TTreeIdWriteBallRoute
@@ -175,6 +188,13 @@ declare module '@tanstack/react-router' {
       path: '/me'
       fullPath: '/me'
       preLoaderRoute: typeof MeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/t/$treeId/': {
@@ -220,6 +240,7 @@ const rootRouteChildren: RootRouteChildren = {
   EditorRoute: EditorRoute,
   LoginRoute: LoginRoute,
   MeRoute: MeRoute,
+  PrivacyRoute: PrivacyRoute,
   TTreeIdSentRoute: TTreeIdSentRoute,
   TTreeIdIndexRoute: TTreeIdIndexRoute,
   TTreeIdWriteBallRoute: TTreeIdWriteBallRoute,

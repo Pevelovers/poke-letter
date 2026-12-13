@@ -21,6 +21,17 @@
  * 모든 파일을 함께 두라고 요구하므로 license.txt, readme.txt를 같은 폴더에 둔다.
  * 출처 표기는 하단 고지(NoticeFooter)에 있다.
  */
+/*
+ * 구글 로그인 버튼 글꼴 (Google 브랜드 가이드: Google Sans Medium). 외부(Google Fonts)로 IP를 보내지 않도록
+ * 직접 제공한다. 버튼의 "Google" 글자만 남긴 부분 글꼴이다 (SIL OFL 1.1, public/fonts/google-sans/OFL.txt)
+ */
+@font-face {
+  font-family: 'Google Sans';
+  src: url('/fonts/google-sans/GoogleSans-Medium-subset.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
 @font-face {
   font-family: 'Pokemon DPPt';
   src: url('/fonts/pokemon-dppt/pokemon-dppt.woff2') format('woff2');
@@ -29,7 +40,8 @@
 
 /*
  * 일반 문구 글꼴: 원스토어 모바일POP체 (눈누 배포, jsDelivr CDN)
- * [확인 필요] 원스토어 폰트 라이선스의 웹 임베딩·출처 표기 조건
+ * 라이선스: 서버 탑재 허용, 글꼴 파일의 수정·재배포 금지. 공개 저장소에 파일을 두면 재배포가 되므로
+ * 눈누 CDN(jsDelivr)에서 받는다. 처리방침 4번에 jsDelivr를 적어 둔다
  */
 @font-face {
   font-family: 'OneStoreMobilePop';
@@ -43,6 +55,11 @@
   --font-heading: var(--font-game);
   --font-sans: 'OneStoreMobilePop', 'Geist Variable', sans-serif;
   --font-game: 'Pokemon DPPt', 'OneStoreMobilePop', sans-serif;
+  /* 개인정보 처리방침처럼 긴 법적 문서. 기기 기본 글꼴로 가장 읽기 쉽게 */
+  /* 로그인 버튼: "Google" 글자만 Google Sans(부분 글꼴), 나머지는 기기 기본 글꼴 */
+  --font-login:
+    'Google Sans', system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --font-system: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
