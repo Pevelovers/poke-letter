@@ -1,6 +1,6 @@
 # API 명세
 
-> 버전 1.10 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.11 · 2026-12-14 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
@@ -15,6 +15,7 @@
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 > 2026-12-10 개정 (#152): 공통에 제어 문자 제거 규칙 추가(POL-MSG-07, 구현 #148). 3장에 남아 있던 "답장 열기 API는 별도 이슈" 문장을 6장 확정 내용으로 바꿈
+> 2026-12-14 개정 (#174, 출시 전이라 하위 호환 없이 바꿈): 공용 편지 한도와 랜딩 인기 순위를 0·6·12·18시 KST 6시간 구간으로 통일하고 `me` 필드·에러 코드 이름을 바꿈 (6장)
 
 ## 공통
 
@@ -48,7 +49,7 @@
 | 409 | `TREE_ALREADY_EXISTS` | 이미 트리가 있음 (POL-TRE-01) |
 | 409 | `TREE_FULL` | 트리당 최대 메시지 수 초과 (POL-ABU-03). 이미 저장된 `requestId`의 재요청은 `200 OK`로 원래 편지를 돌려준다 (#81) |
 | 409 | `NICKNAME_REQUIRED` | 닉네임을 정하지 않은 계정이 공용 편지를 씀 (POL-PUB-03) |
-| 409 | `DAILY_LETTER_LIMIT` / `POKEMON_DAILY_LIMIT` | 공용 편지 하루 3통 / 같은 포켓몬 하루 1통 초과 (POL-PUB-05) |
+| 409 | `LETTER_LIMIT` / `POKEMON_LETTER_LIMIT` | 공용 편지 6시간 구간에 3통 / 같은 포켓몬 구간에 1통 초과 (POL-PUB-05) |
 | 403 | `LETTERS_CLOSED` | 편지를 받지 않는 기간. 공용 트리는 1/31 이후(US-09), 유나이트 트리는 2027-03-23 09:00 이후 |
 | 429 | `TOO_MANY_REQUESTS` | Rate Limit 초과. `Retry-After` 헤더 포함 (POL-ABU-01) |
 | 500 | `INTERNAL_ERROR` | |
@@ -381,6 +382,8 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 ## 6. 포켓몬 공용 트리
 
 > 2026-12-04 계약 확정 (#96). 근거: [결정 기록 TD-*](../planning/mvp-reset/decisions-2026-12-03.md), 표는 [ERD](../product/erd.md)의 `public_letters`, `reply_openings`, `reply_texts`, `public_letter_reports`
+>
+> 2026-12-14 개정 (#174): 편지 한도와 랜딩 인기 순위를 0·6·12·18시 KST 6시간 구간으로 통일. `me`의 `dailyLimit`·`sentToday`·`sentToThisPokemonToday` → `limit`·`sentInWindow`·`sentToThisPokemonInWindow`, `windowEndsAt` 추가. 에러 코드 `DAILY_LETTER_LIMIT`·`POKEMON_DAILY_LIMIT` → `LETTER_LIMIT`·`POKEMON_LETTER_LIMIT` (BREAKING, 출시 전)
 
 ### 공통 규칙
 
@@ -418,7 +421,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   "decorations": [
     { "letterId": 9001, "nickname": "하늘", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": true, "createdAt": "2026-12-19T21:14:00+09:00" }
   ],
-  "me": { "dailyLimit": 3, "sentToday": 1, "sentToThisPokemonToday": true, "replyReserved": true, "nicknameRequired": false },
+  "me": { "limit": 3, "sentInWindow": 1, "sentToThisPokemonInWindow": true, "windowEndsAt": "2026-12-20T00:00:00+09:00", "replyReserved": true, "nicknameRequired": false },
   "page": { "number": 0, "size": 10, "totalPages": 5 }
 }
 ```
@@ -427,11 +430,13 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - **내용은 이 응답에 없다.** 공개 후에는 장식을 눌러 아래 "편지 열기"로 읽는다
 - `mine`: 로그인한 사람이 쓴 편지면 `true`. 비로그인이면 항상 `false`
 - **`me`: 로그인했을 때만 넣고, 비로그인이면 필드째 뺀다.** 쓰기 전에 한도를 알려 주기 위한 칸이다 (2026-12-04 결정)
-  - `dailyLimit`(3), `sentToday`: 오늘(KST 자정 기준) 보낸 공용 편지 수. 숨긴 편지도 센다(한도는 보낸 횟수다)
-  - `sentToThisPokemonToday`: 오늘 이 포켓몬에게 이미 보냈는지
+  - **구간:** 한도는 6시간 구간마다 새로 센다. 구간은 0·6·12·18시(KST)에 시작한다 (2026-12-14 변경 #174, 이전: KST 자정 기준 하루). 인기 순위와 같은 구간이다
+  - `limit`(3), `sentInWindow`: 이번 구간에 보낸 공용 편지 수. 숨긴 편지도 센다(한도는 보낸 횟수다)
+  - `sentToThisPokemonInWindow`: 이번 구간에 이 포켓몬에게 이미 보냈는지
+  - `windowEndsAt`: 이번 구간이 끝나는(한도가 다시 채워지는) 시각. FE가 "18시에 다시 보낼 수 있어요"처럼 안내한다
   - `replyReserved`: 이 포켓몬의 답장이 이미 예약됐는지(숨기지 않은 편지가 있음). `true`면 FE가 "지라치의 답장은 이미 예약되어 있어요"를 보여 준다 (US-14 E3)
   - `nicknameRequired`: 닉네임이 없는 계정이면 `true` → FE가 닉네임 정하기로 보낸다 (POL-PUB-03)
-  - FE는 `sentToday >= dailyLimit`이거나 `sentToThisPokemonToday`면 "편지 쓰기" 버튼을 막고 이유를 보여 준다 (US-14 E1·E2)
+  - FE는 `sentInWindow >= limit`이거나 `sentToThisPokemonInWindow`면 "편지 쓰기" 버튼을 막고 이유를 보여 준다 (US-14 E1·E2)
 - 이 응답은 로그인 여부에 따라 달라지므로 공유 캐시에 두지 않는다
 
 ### `GET /pokemon-trees/{dexNo}/letters/{letterId}` — 편지 열기 (누구나, 공개 후)
@@ -452,7 +457,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 ```json
 {
   "letter": { "letterId": 9001, "nickname": "하늘", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": true, "createdAt": "2026-12-19T21:14:00+09:00" },
-  "me": { "dailyLimit": 3, "sentToday": 2, "sentToThisPokemonToday": true, "replyReserved": true, "nicknameRequired": false }
+  "me": { "limit": 3, "sentInWindow": 2, "sentToThisPokemonInWindow": true, "windowEndsAt": "2026-12-20T00:00:00+09:00", "replyReserved": true, "nicknameRequired": false }
 }
 ```
 - 닉네임 칸은 없다. 계정 닉네임으로 보낸다 (MR-01). 포켓몬도 고르지 않는다 (트리가 곧 받는 포켓몬, MR-02)
@@ -467,8 +472,8 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   |---|---|---|
   | 401 | `UNAUTHORIZED` | 로그인 안 함 → FE는 로그인 후 이 화면으로 돌아온다 (US-14) |
   | 409 | `NICKNAME_REQUIRED` | 닉네임이 없는 계정 (POL-PUB-03) |
-  | 409 | `DAILY_LETTER_LIMIT` | 오늘 3통을 이미 보냄 ("오늘은 편지를 모두 보냈어요. 내일 다시 보내 주세요") |
-  | 409 | `POKEMON_DAILY_LIMIT` | 오늘 이 포켓몬에게 이미 보냄 ("지라치에게는 내일 다시 보낼 수 있어요") |
+  | 409 | `LETTER_LIMIT` | 이번 구간에 3통을 이미 보냄 ("편지를 모두 보냈어요. 18시에 다시 보낼 수 있어요", 시각은 `windowEndsAt`) |
+  | 409 | `POKEMON_LETTER_LIMIT` | 이번 구간에 이 포켓몬에게 이미 보냄 ("지라치에게는 18시에 다시 보낼 수 있어요") |
   | 403 | `LETTERS_CLOSED` | 1/31 이후 읽기 전용 (US-09) |
   | 404 | `POKEMON_NOT_FOUND` / `BALL_NOT_FOUND` | 없는 도감 번호, 활성 볼이 아님 |
   | 422 | `INAPPROPRIATE_CONTENT` | 개인 트리와 같다 |
@@ -526,11 +531,11 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 ### `GET /landing` — 랜딩 인기 트리 (누구나) · 출시 후 가능
 
 ```json
-{ "popular": { "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "letterCount": 12, "basis": "RECENT", "from": "2026-12-19T12:00:00+09:00", "to": "2026-12-19T15:00:00+09:00" } }
+{ "popular": { "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "letterCount": 12, "basis": "RECENT", "from": "2026-12-19T06:00:00+09:00", "to": "2026-12-19T12:00:00+09:00" } }
 ```
-- `basis`: `RECENT`(방금 끝난 3시간 구간에서 가장 많이 받음, `letterCount`는 그 구간 편지 수) 또는 `ALL_TIME`(3시간 동안 편지가 없어 누적 1등, `from`·`to`는 `null`) (POL-LND-01, 02)
+- `basis`: `RECENT`(방금 끝난 6시간 구간에서 가장 많이 받음, `letterCount`는 그 구간 편지 수) 또는 `ALL_TIME`(6시간 동안 편지가 없어 누적 1등, `from`·`to`는 `null`) (POL-LND-01, 02)
 - 트리가 하나도 없으면 `{ "popular": null }` → FE가 "아직 포켓몬 트리가 없어요. 첫 편지를 보내 보세요"를 보여 준다
-- 3시간마다(0·3·6·9·12·15·18·21시 KST) 한 번 세어 다음 구간까지 고정한다. 집계 뒤 숨김은 다음 집계에 반영한다. 공동 1등이면 요청마다 무작위로 하나
+- 6시간마다(0·6·12·18시 KST, 편지 한도와 같은 구간) 한 번 세어 다음 구간까지 고정한다. 집계 뒤 숨김은 다음 집계에 반영한다. 공동 1등이면 요청마다 무작위로 하나
 - **출시 후에 붙여도 된다** (2026-12-04 결정, #96). 그때까지 FE는 랜딩에서 인기 트리 대신 트리 찾기 입구를 크게 보여 준다
 
 ## 7. 유나이트 작별 트리
