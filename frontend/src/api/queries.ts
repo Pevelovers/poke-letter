@@ -45,6 +45,9 @@ export const createTree = (nickname: string) =>
 
 export const logout = () => apiRequest<void>('/auth/logout', { method: 'POST' })
 
+/** 탈퇴 신청. 7일 동안 숨겼다가 지우고, 그 안에 다시 로그인하면 취소된다 (F-ACC-05, POL-PRV-03) */
+export const withdraw = () => apiRequest<void>('/me', { method: 'DELETE' })
+
 /** 캐릭터 목록은 한 번 받아 FE에서 거른다 (POL-CHR-08, 09) */
 export const charactersQuery = queryOptions({
   queryKey: queryKeys.characters,

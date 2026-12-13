@@ -22,6 +22,8 @@ export interface MockTree {
 
 export interface MockState {
   provider: LoginProvider | null
+  /** 탈퇴를 신청한 제공자. 다음 `GET /me`에서 탈퇴 취소를 한 번 알린다 */
+  withdrawnProvider?: LoginProvider | null
   trees: Record<string, MockTree>
   nextMessageId: number
 }

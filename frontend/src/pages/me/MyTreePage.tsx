@@ -6,6 +6,7 @@ import { ApiError } from '@/api/client'
 import { configQuery, meQuery, treeQuery } from '@/api/queries'
 import type { MeResponse } from '@/api/types'
 import { LogoutButton } from '@/components/auth/LogoutButton'
+import { WithdrawButton } from '@/components/auth/WithdrawButton'
 import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { setLastLoginProvider } from '@/lib/last-login-provider'
@@ -17,7 +18,7 @@ import { useNow } from '@/hooks/useNow'
 
 import { CreateTreeForm } from './CreateTreeForm'
 
-/** `/me` 내 트리. 트리가 없으면 만들기, 있으면 트리와 공유 버튼 (US-01, US-02, US-04) */
+/** `/me` 내 트리. 트리가 없으면 만들기, 있으면 트리와 공유 버튼. 맨 아래 탈퇴 (US-01, US-02, US-04, US-10) */
 export function MyTreePage() {
   const me = useQuery(meQuery)
   const provider = me.data?.provider
@@ -37,10 +38,16 @@ export function MyTreePage() {
       {me.isError && <p className="py-20 text-center">{strings.common.networkError}</p>}
       {me.data && (
         <>
+          {me.data.withdrawalCancelled && (
+            <p role="status" className="rounded-xl bg-muted px-4 py-3 text-center text-sm">
+              {strings.me.withdraw.cancelledNotice}
+            </p>
+          )}
           <p className="text-sm text-muted-foreground">
             {strings.me.loggedInWith[me.data.provider]}
           </p>
           {me.data.tree ? <MyTree tree={me.data.tree} /> : <CreateTreeForm />}
+          <WithdrawButton />
         </>
       )}
     </PageLayout>

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
@@ -69,6 +69,62 @@ describe('MyTreePage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('사용할 수 없는 표현이 있어요')
     expect(input).toHaveValue('나쁜 닉네임')
+  })
+
+  it('탈퇴 확인 창에서 취소하면 아무것도 바뀌지 않는다', async () => {
+    const spy = vi.spyOn(client, 'apiRequest')
+    const { router } = renderRoute('/me')
+
+    await userEvent.click(await screen.findByRole('button', { name: '탈퇴하기' }))
+    expect(await screen.findByRole('alertdialog', { name: '정말 탈퇴할까요?' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '취소' }))
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(spy).not.toHaveBeenCalledWith('/me', expect.objectContaining({ method: 'DELETE' }))
+    expect(router.state.location.pathname).toBe('/me')
+  })
+
+  it('탈퇴하면 최근 로그인 기록을 지우고 랜딩으로 간다', async () => {
+    localStorage.setItem('pokeletter:lastLoginProvider', 'kakao')
+    const { router } = renderRoute('/me')
+
+    await userEvent.click(await screen.findByRole('button', { name: '탈퇴하기' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: '탈퇴하기' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    expect(localStorage.getItem('pokeletter:lastLoginProvider')).toBeNull()
+  })
+
+  it('탈퇴에 실패하면 안내를 보여 주고 화면을 그대로 둔다', async () => {
+    localStorage.setItem('pokeletter:lastLoginProvider', 'kakao')
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
+      path === '/me' && options?.method === 'DELETE'
+        ? Promise.reject(new Error('network'))
+        : original(path, options),
+    )
+    const { router } = renderRoute('/me')
+
+    await userEvent.click(await screen.findByRole('button', { name: '탈퇴하기' }))
+    const dialog = await screen.findByRole('alertdialog')
+    await userEvent.click(within(dialog).getByRole('button', { name: '탈퇴하기' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('탈퇴하지 못했어요')
+    expect(router.state.location.pathname).toBe('/me')
+    expect(localStorage.getItem('pokeletter:lastLoginProvider')).toBe('kakao')
+  })
+
+  it('탈퇴 유예 중 다시 로그인하면 탈퇴 취소를 알린다', async () => {
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
+      path === '/me' && !options?.method
+        ? original<object>(path, options).then((me) => ({ ...me, withdrawalCancelled: true }))
+        : original(path, options),
+    )
+    renderRoute('/me')
+
+    expect(await screen.findByText(/탈퇴 신청이 취소되었어요/)).toBeInTheDocument()
   })
 
   it('로그아웃하면 랜딩으로 돌아간다', async () => {
