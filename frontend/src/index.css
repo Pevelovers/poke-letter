@@ -43,6 +43,8 @@
   --font-heading: var(--font-game);
   --font-sans: 'OneStoreMobilePop', 'Geist Variable', sans-serif;
   --font-game: 'Pokemon DPPt', 'OneStoreMobilePop', sans-serif;
+  /* 개인정보 처리방침처럼 긴 법적 문서. 기기 기본 글꼴로 가장 읽기 쉽게 */
+  --font-system: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
