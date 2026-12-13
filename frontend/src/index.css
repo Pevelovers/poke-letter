@@ -44,8 +44,7 @@
  */
 @font-face {
   font-family: 'OneStoreMobilePop';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/ONE-Mobile-POP.woff')
-    format('woff');
+  src: url('/fonts/onestore-mobile-pop/ONE-Mobile-POP.woff2') format('woff2');
   font-weight: normal;
   font-display: swap;
 }
