@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 
 import { configQuery } from '@/api/queries'
 import type { LoginProvider } from '@/api/types'
@@ -30,6 +31,11 @@ export function LoginPage() {
           <LoginButton key={provider} provider={provider} isLastUsed={provider === lastUsed} />
         ))}
       </div>
+      <p className="text-center font-sans text-xs text-muted-foreground">
+        <Link to="/privacy" className="underline">
+          {strings.login.privacyNotice}
+        </Link>
+      </p>
     </PageLayout>
   )
 }
