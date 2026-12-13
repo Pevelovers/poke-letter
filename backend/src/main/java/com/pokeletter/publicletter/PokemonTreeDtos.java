@@ -54,13 +54,17 @@ public final class PokemonTreeDtos {
 	/**
 	 * 쓰기 전에 알려 주는 내 한도 (2026-12-04 결정).
 	 *
-	 * @param sentToday 오늘(KST 자정 기준) 보낸 공용 편지 수. 숨긴 편지도 센다
-	 * @param sentToThisPokemonToday 오늘 이 포켓몬에게 이미 보냈는지
+	 * <p>한도는 6시간 구간(KST 0·6·12·18시 시작)마다 새로 센다 (POL-PUB-05, 2026-12-14 #174).
+	 *
+	 * @param limit 구간마다 보낼 수 있는 공용 편지 수
+	 * @param sentInWindow 이번 구간에 보낸 공용 편지 수. 숨긴 편지도 센다
+	 * @param sentToThisPokemonInWindow 이번 구간에 이 포켓몬에게 이미 보냈는지
+	 * @param windowEndsAt 이번 구간이 끝나는(한도가 다시 채워지는) 시각, ISO-8601 KST
 	 * @param replyReserved 이 포켓몬에게 숨기지 않은 편지가 있어 답장이 예약됐는지 (US-14 E3)
 	 * @param nicknameRequired 닉네임이 없는 계정이면 {@code true} (POL-PUB-03)
 	 */
-	public record MyLetterStatus(int dailyLimit, long sentToday, boolean sentToThisPokemonToday,
-			boolean replyReserved, boolean nicknameRequired) {
+	public record MyLetterStatus(int limit, long sentInWindow, boolean sentToThisPokemonInWindow,
+			String windowEndsAt, boolean replyReserved, boolean nicknameRequired) {
 	}
 
 	/**
