@@ -37,10 +37,17 @@ export const strings = {
   login: {
     title: '로그인',
     description: '트리를 만들려면 로그인해 주세요.\n메시지를 보내는 친구는 로그인하지 않아도 돼요.',
-    providers: {
-      google: '구글로 시작하기',
+    /** 첫 방문, 또는 이 브라우저에서 쓴 적 없는 제공자 */
+    startWith: {
+      google: 'Google로 시작하기',
       kakao: '카카오로 시작하기',
       naver: '네이버로 시작하기',
+    },
+    /** 이 브라우저에서 마지막으로 로그인한 제공자 */
+    continueWith: {
+      google: 'Google로 계속하기',
+      kakao: '카카오로 계속하기',
+      naver: '네이버로 계속하기',
     },
   },
   me: {
