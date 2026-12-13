@@ -31,7 +31,8 @@ const providerStyle: Record<
   },
   google: {
     button: 'rounded-xl border border-[#747775] bg-white text-[#1F1F1F]',
-    logo: '/login/google-g.svg',
+    // 공식 SVG는 흐림 필터로 그라데이션을 그려 iOS Safari에서 흐리게 보인다. 공식 @4x PNG에서 G만 잘라 쓴다
+    logo: '/login/google-g.png',
     logoClass: 'size-5',
     gap: 'gap-2.5',
   },
