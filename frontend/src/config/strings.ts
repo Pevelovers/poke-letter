@@ -173,6 +173,17 @@ export const strings = {
       naver: '네이버로 로그인했어요',
     },
     logout: '로그아웃',
+    withdraw: {
+      open: '탈퇴하기',
+      title: '정말 탈퇴할까요?',
+      description:
+        '7일 뒤 트리와 받은 메시지가 모두 지워지고 되돌릴 수 없어요.\n7일 안에 다시 로그인하면 탈퇴가 취소돼요.',
+      confirm: '탈퇴하기',
+      cancel: '취소',
+      pending: '탈퇴하는 중',
+      failed: '탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.',
+      cancelledNotice: '탈퇴 신청이 취소되었어요. 다시 만나서 반가워요!',
+    },
     createTitle: '닉네임을 정해 주세요',
     createPlaceholder: '예: 지우',
     createHint: "트리는 '닉네임 의 트리'로 보여요. 닉네임은 나중에 바꿀 수 없어요.",

@@ -18,6 +18,8 @@ export interface MeResponse {
   /** 트리 주인 닉네임. 트리를 만들 때 정하므로 트리가 없으면 null (#58) */
   nickname: string | null
   tree: { treeId: string; ownerNickname: string; messageCount: number } | null
+  /** 탈퇴 유예 중 로그인해 탈퇴 신청이 취소됐으면 로그인 뒤 처음 한 번만 true (TD-10, #105) */
+  withdrawalCancelled: boolean
 }
 
 export interface CreateTreeRequest {

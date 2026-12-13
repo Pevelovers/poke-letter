@@ -59,7 +59,11 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       // 목은 항상 로그인된 것으로 응답한다. 로그인 버튼을 누르지 않았으면 카카오로 본다
       const provider = state.provider ?? 'kakao'
       const tree = findOwnedTree({ ...state, provider })
+      // 목은 7일 유예를 흉내 내지 않는다: 탈퇴 뒤 다시 들어오면 곧바로 "취소됨"으로 본다
+      const withdrawalCancelled = state.withdrawnProvider === provider
+      if (withdrawalCancelled) saveMockState({ ...state, withdrawnProvider: null })
       return {
+        withdrawalCancelled,
         provider,
         nickname: tree?.ownerNickname ?? null,
         tree: tree
@@ -70,6 +74,14 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
             }
           : null,
       }
+    },
+  ],
+  [
+    'DELETE',
+    /^\/me$/,
+    (state) => {
+      saveMockState({ ...state, provider: null, withdrawnProvider: state.provider ?? 'kakao' })
+      return undefined
     },
   ],
   [
