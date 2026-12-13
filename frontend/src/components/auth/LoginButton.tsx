@@ -30,8 +30,7 @@ const providerStyle: Record<
     gap: 'gap-2',
   },
   google: {
-    button:
-      "rounded-xl border border-[#747775] bg-white font-['Google_Sans',sans-serif] text-[#1F1F1F]",
+    button: 'rounded-xl border border-[#747775] bg-white text-[#1F1F1F]',
     logo: '/login/google-g.svg',
     logoClass: 'size-5',
     gap: 'gap-2.5',
@@ -68,7 +67,8 @@ export function LoginButton({
       type="button"
       onClick={handleClick}
       className={cn(
-        'flex h-12 w-full items-center justify-center px-3 text-sm leading-5 font-medium transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-80',
+        // 세 버튼 같은 글꼴: 라틴은 Google Sans(구글 가이드), 한글은 Google Sans에 없어 시스템 산세리프로 대체된다
+        "flex h-12 w-full items-center justify-center px-3 font-['Google_Sans',system-ui,sans-serif] text-sm leading-5 font-medium transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:opacity-80",
         style.button,
         style.gap,
       )}
