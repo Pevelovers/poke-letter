@@ -3,7 +3,10 @@ import { appConfig } from '@/config/app'
 import { credits } from '@/config/assets'
 import { strings } from '@/config/strings'
 
-/** 비공식 팬 프로젝트 고지 (F-OPS-01, POL-IP-01). 고지라 읽기 쉬운 font-sans를 쓴다 */
+/**
+ * 비공식 팬 프로젝트 고지 (F-OPS-01, POL-IP-01)와 개인정보 처리방침 링크. 고지라 읽기 쉬운 font-sans를 쓴다.
+ * 라우터 밖에서도 그려지도록 처리방침 링크는 일반 <a>로 둔다
+ */
 export function NoticeFooter() {
   return (
     <footer className="border-t border-border px-4 py-5 font-sans text-xs leading-relaxed text-muted-foreground">
@@ -14,6 +17,11 @@ export function NoticeFooter() {
         </p>
       ))}
       <p className="mt-1">{strings.notice.contact(appConfig.contactEmail)}</p>
+      <p className="mt-1">
+        <a href="/privacy" className="font-semibold underline">
+          {strings.notice.privacyLink}
+        </a>
+      </p>
       <p className="mt-1">
         {strings.notice.fontCredit}:{' '}
         <a href={credits.dpptFont.url} className="underline" target="_blank" rel="noreferrer">
