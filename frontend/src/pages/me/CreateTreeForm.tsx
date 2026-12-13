@@ -62,7 +62,7 @@ export function CreateTreeForm() {
       />
       <p className="text-sm text-muted-foreground">{strings.me.createHint}</p>
       <div className="flex flex-col gap-1">
-        <div className="flex items-center justify-between gap-3 font-system text-sm">
+        <div className="flex items-center justify-between gap-3 text-sm">
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
