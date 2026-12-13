@@ -82,6 +82,8 @@ export interface MockPublicLetter {
   ball: BallView
   /** 목에서 로그인했을 때 "내 편지"로 보일 편지 */
   mine: boolean
+  /** 목에서 쓴 편지의 중복 저장 방지 번호 */
+  requestId?: string
   createdAt: string
 }
 

@@ -11,6 +11,8 @@ export interface MessageDraft {
   /** 확인 창에서 당첨된 이로치 여부 (POL-CHR-12) */
   shiny: boolean
   ballId: number
+  /** 포켓몬 공용 편지의 중복 저장 방지 번호 (POL-PUB-11). 처음 보낼 때 만들고 성공하면 초안과 함께 지운다 */
+  requestId?: string
 }
 
 export const emptyDraft: MessageDraft = {
@@ -28,7 +30,7 @@ interface DraftState {
 }
 
 /**
- * 트리별 작성 중인 메시지. 작성자 기기의 로컬스토리지에만 저장한다 (POL-MSG-05).
+ * 트리별 작성 중인 메시지. 포켓몬 공용 트리는 `pokemon:<도감 번호>` 키를 쓴다 ({@link publicDraftKey}). 작성자 기기의 로컬스토리지에만 저장한다 (POL-MSG-05).
  * 저장소를 쓸 수 없는 환경에서는 메모리에만 두고 작성은 그대로 할 수 있다 (ENV-02).
  * 전송에 성공했을 때만 clear한다.
  */
@@ -60,4 +62,9 @@ export const useDraftStore = create<DraftState>()(
 
 export function useDraft(treeId: string): MessageDraft {
   return useDraftStore((state) => state.drafts[treeId] ?? emptyDraft)
+}
+
+/** 포켓몬 공용 트리 편지 초안의 키. 개인 트리 ID(10자 영숫자)와 겹치지 않는다 */
+export function publicDraftKey(dexNo: number): string {
+  return `pokemon:${dexNo}`
 }

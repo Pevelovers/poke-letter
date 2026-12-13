@@ -99,7 +99,7 @@ export const strings = {
           '[필수] JSESSIONID: 로그인 유지. 마지막 이용 후 30일 또는 로그아웃까지',
           '[필수] XSRF-TOKEN: 다른 사이트가 내 계정으로 요청을 보내는 공격(CSRF) 방지',
           '[선택] 이용 통계 쿠키(Google Analytics): 브라우저 설정에서 쿠키를 차단하거나 Google Analytics 차단 부가 기능(https://tools.google.com/dlpage/gaoptout)을 설치하면 거부할 수 있습니다.',
-          '[브라우저에만 저장] 편지 임시 저장(보내기에 성공하면 지움), 마지막으로 로그인한 소셜 서비스 종류. 서버로 보내지 않습니다. 공용 기기에서는 편지를 다 쓴 뒤 브라우저의 사이트 데이터를 지워 주세요.',
+          '[브라우저에만 저장] 편지 임시 저장(보내기에 성공하면 지움), 마지막으로 로그인한 소셜 서비스 종류, 로그인 뒤 돌아갈 화면 주소(탭을 닫으면 지움). 서버로 보내지 않습니다. 공용 기기에서는 편지를 다 쓴 뒤 브라우저의 사이트 데이터를 지워 주세요.',
         ],
       },
       {
@@ -188,6 +188,41 @@ export const strings = {
     notFoundTitle: '포켓몬을 찾을 수 없어요',
     notFoundDescription: '도감 번호를 다시 확인해 주세요.',
     backToFind: '포켓몬 트리 찾기',
+    writeEntry: (name: string) => `${name}에게 편지 쓰기`,
+    /** 트리 보기·쓰기 화면의 한도 안내 (POL-PUB-05, TD-27, #174) */
+    quotaLeft: (left: number, limit: number) =>
+      `이번 시간대에 ${left}/${limit}통 더 보낼 수 있어요.`,
+    limitReached: (hour: string) => `편지를 모두 보냈어요. ${hour}에 다시 보낼 수 있어요.`,
+    pokemonLimitReached: (name: string, hour: string) =>
+      `${name}에게는 ${hour}에 다시 보낼 수 있어요.`,
+    replyReserved: (name: string) => `${name}의 답장은 이미 예약되어 있어요.`,
+    lettersClosed: '지금은 편지를 받지 않아요.',
+    loginToWrite: '로그인하고 편지를 보내 보세요.',
+  },
+  pokemonWrite: {
+    title: (name: string) => `${name}에게 편지 쓰기`,
+    from: (nickname: string) => `보내는 사람: ${nickname}`,
+    content: '편지',
+    contentPlaceholder: '12월 25일에 열려요. 포켓몬에게 마음을 전해 보세요.',
+    ball: '장식 볼',
+    send: '보내기',
+    sending: '보내는 중',
+    needContent: '편지를 입력해 주세요.',
+    autosaved: '쓰던 내용은 이 기기에 자동 저장돼요.',
+    inappropriate: '전하기 어려운 표현이 있어요. 고쳐서 다시 보내 주세요.',
+    tooManyRequests: (seconds?: number) =>
+      seconds ? `잠시 후 다시 보내 주세요 (${seconds}초)` : '잠시 후 다시 보내 주세요.',
+    failed: '전송하지 못했어요. 다시 시도해 주세요.',
+  },
+  pokemonSent: {
+    done: (name: string) => `${name}에게 편지를 보냈어요`,
+    replyComing: (name: string, nickname: string) =>
+      `12월 25일에 ${name}의 답장이 ${nickname} 님의 트리로 와요.`,
+    replyArrived: (name: string, nickname: string) =>
+      `${name}의 답장이 ${nickname} 님의 트리에 도착했어요.`,
+    replyAlreadyReserved: (name: string) => `${name}의 답장은 이미 예약되어 있어요.`,
+    backToTree: (name: string) => `${name} 트리 보기`,
+    viewMine: '내 트리 보기',
   },
   me: {
     loggedInWith: {

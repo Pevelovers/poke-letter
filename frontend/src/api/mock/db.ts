@@ -1,6 +1,6 @@
 import type { BallView, LoginProvider } from '../types'
 import { mockCharacters } from './characters'
-import { DEMO_TREE_ID, mockBalls, mockNicknames } from './fixtures'
+import { DEMO_TREE_ID, mockBalls, mockNicknames, type MockPublicLetter } from './fixtures'
 
 /** 목 서버의 저장 상태. 새로고침해도 이어지도록 로컬스토리지에 둔다 */
 export interface MockMessage {
@@ -24,6 +24,8 @@ export interface MockState {
   provider: LoginProvider | null
   /** 탈퇴를 신청한 제공자. 다음 `GET /me`에서 탈퇴 취소를 한 번 알린다 */
   withdrawnProvider?: LoginProvider | null
+  /** 목에서 쓴 공용 편지를 포함한 전체. 없으면 고정 데이터(`mockPublicLetters`)로 시작한다 */
+  publicLetters?: MockPublicLetter[]
   trees: Record<string, MockTree>
   nextMessageId: number
 }

@@ -51,3 +51,22 @@ const dateTimeInSeoul = new Intl.DateTimeFormat('ko-KR', {
 export function formatDateTime(iso: string): string {
   return dateTimeInSeoul.format(new Date(iso))
 }
+
+const SEOUL_OFFSET_MS = 9 * 3_600_000
+const WINDOW_MS = 6 * 3_600_000
+
+/**
+ * 지금이 든 6시간 구간(KST 0·6·12·18시 시작)의 시작과 끝 (POL-PUB-05, #174).
+ * 서버가 `windowEndsAt`을 주므로 화면은 쓰지 않고, 목 API가 한도를 셀 때 쓴다
+ */
+export function letterWindow(now: Date): { start: Date; end: Date } {
+  const start =
+    Math.floor((now.getTime() + SEOUL_OFFSET_MS) / WINDOW_MS) * WINDOW_MS - SEOUL_OFFSET_MS
+  return { start: new Date(start), end: new Date(start + WINDOW_MS) }
+}
+
+/** 한도가 다시 채워지는 시각을 서울 기준 "18시"처럼 보여 준다. 0시는 "자정" */
+export function formatResetHour(iso: string): string {
+  const hour = (new Date(iso).getUTCHours() + 9) % 24
+  return hour === 0 ? '자정' : `${hour}시`
+}
