@@ -14,6 +14,8 @@ import type {
   PokemonView,
   PublicLetterQuota,
   PublicLetterResponse,
+  ReplyDecoration,
+  ReplyView,
   WritePublicLetterRequest,
   WritePublicLetterResponse,
   TreeResponse,
@@ -135,10 +137,11 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const page = Number(query.get('page') ?? 0)
       const totalPages = Math.max(1, Math.ceil(tree.messages.length / PAGE_SIZE))
       const revealed = isMockRevealed(REVEAL_AT)
+      const isOwner = tree.ownerProvider !== null && tree.ownerProvider === state.provider
       return {
         treeId: tree.treeId,
         ownerNickname: tree.ownerNickname,
-        isOwner: tree.ownerProvider !== null && tree.ownerProvider === state.provider,
+        isOwner,
         revealed,
         messageCount: tree.messages.length,
         full: tree.messages.length >= MAX_MESSAGES,
@@ -153,8 +156,8 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
             character: revealed ? characterView(message) : null,
             createdAt: message.createdAt,
           })),
-        // 목은 함께 지낼 포켓몬 배치를 아직 저장하지 않는다
         companions: [],
+        ...(isOwner && { replies: revealed ? replyDecorations(state) : [] }),
         page: { number: page, size: PAGE_SIZE, totalPages },
       }
     },
@@ -254,6 +257,24 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ],
   [
     'POST',
+    /^\/trees\/([A-Za-z0-9]{10})\/replies\/(\d+)\/open$/,
+    (state, [_treeId, dexText]): ReplyView => {
+      const dexNo = Number(dexText)
+      const pokemon = pokemonView(dexNo)
+      const openedAt = state.openedReplies?.[dexNo] ?? new Date().toISOString()
+      saveMockState({ ...state, openedReplies: { ...state.openedReplies, [dexNo]: openedAt } })
+      const nickname = findOwnedTree(state)?.ownerNickname ?? '친구'
+      return {
+        dexNo,
+        pokemon,
+        text: `${nickname}, 편지 고마워! 메리 크리스마스, 그리고 새해 복 많이 받아. — ${pokemon.name}`,
+        repliedAt: REVEAL_AT,
+        openedAt,
+      }
+    },
+  ],
+  [
+    'POST',
     /^\/pokemon-trees\/(\d+)\/letters$/,
     (state, [dexText], body): WritePublicLetterResponse => {
       // 목은 한도·닉네임 에러를 내지 않는다 (요청은 성공한다는 약속). 에러 화면은 테스트에서 확인한다
@@ -279,6 +300,24 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     },
   ],
 ]
+
+/** 목 사용자가 편지를 보낸 포켓몬마다 답장 하나 (공개 후, 명세 6장 replies). 시각은 공개 시각으로 둔다 */
+function replyDecorations(state: MockState): ReplyDecoration[] {
+  const dexNos = [
+    ...new Set(
+      publicLettersOf(state)
+        .filter((l) => l.mine)
+        .map((l) => l.dexNo),
+    ),
+  ]
+  return dexNos.map((dexNo) => ({
+    dexNo,
+    pokemon: pokemonView(dexNo),
+    ball: mockBalls.find((ball) => ball.ballId === 4) ?? mockBalls[0],
+    opened: state.openedReplies?.[dexNo] !== undefined,
+    repliedAt: REVEAL_AT,
+  }))
+}
 
 function publicLettersOf(state: MockState): MockPublicLetter[] {
   return state.publicLetters ?? mockPublicLetters

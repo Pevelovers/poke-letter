@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import { configQuery, meQuery, treeQuery } from '@/api/queries'
-import type { MeResponse } from '@/api/types'
+import type { Decoration, MeResponse, ReplyDecoration } from '@/api/types'
 import { LogoutButton } from '@/components/auth/LogoutButton'
 import { WithdrawButton } from '@/components/auth/WithdrawButton'
 import { RevealBadge } from '@/components/common/RevealBadge'
@@ -12,6 +12,7 @@ import { PageLayout } from '@/components/layout/PageLayout'
 import { setLastLoginProvider } from '@/lib/last-login-provider'
 import { takeReturnTo } from '@/lib/return-to'
 import { DecorationPager } from '@/components/tree/DecorationPager'
+import { ReplyDialog } from '@/components/tree/ReplyDialog'
 import { ShareButton } from '@/components/tree/ShareButton'
 import { TreeScene } from '@/components/tree/TreeScene'
 import { strings } from '@/config/strings'
@@ -64,12 +65,49 @@ export function MyTreePage() {
   )
 }
 
+/** 한 쪽에 다는 장식 수 (POL-TRE-04) */
+const PAGE_SIZE = 10
+
+/** 답장 장식은 도감 번호를 음수로 바꾼 번호를 써서 친구 메시지 번호와 겹치지 않게 한다 */
+function toReplyDecoration(reply: ReplyDecoration): Decoration {
+  return {
+    messageId: -reply.dexNo,
+    nickname: reply.pokemon.name,
+    ball: reply.ball,
+    shiny: false,
+    character: null,
+    createdAt: reply.repliedAt,
+    unreadReply: !reply.opened,
+  }
+}
+
+/**
+ * 내 트리. 공개 후에는 포켓몬 답장(US-15)을 친구 메시지와 같은 볼 모양으로 단다.
+ * 배치 규칙 (#114): 답장을 앞쪽 페이지에 10개씩 먼저 달고, 그 뒤 페이지부터 친구 메시지를 10개씩 단다.
+ * 답장은 12/25에 한꺼번에 오는 새 소식이라 첫 화면에 보이게 한다. 공개 전에는 답장이 없어 지금과 같다
+ */
 function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
   const [page, setPage] = useState(0)
   const [lockedNotice, setLockedNotice] = useState(false)
+  const [openDexNo, setOpenDexNo] = useState<number | null>(null)
   const now = useNow()
   const { data: config } = useQuery(configQuery)
-  const { data } = useQuery({ ...treeQuery(tree.treeId, page), placeholderData: keepPreviousData })
+  // 답장은 페이지와 상관없이 전부 온다. 첫 페이지 응답에서 읽는다
+  const { data: first } = useQuery(treeQuery(tree.treeId, 0))
+  const replies = first?.replies ?? []
+  const replyPages = Math.ceil(replies.length / PAGE_SIZE)
+  const messageCount = first?.messageCount ?? tree.messageCount
+  const messagePages = messageCount > 0 ? (first?.page.totalPages ?? 1) : 0
+  const onReplyPage = page < replyPages
+  const { data } = useQuery({
+    ...treeQuery(tree.treeId, Math.max(0, page - replyPages)),
+    placeholderData: keepPreviousData,
+    enabled: !onReplyPage,
+  })
+  const revealed = first?.revealed ?? false
+  const decorations = onReplyPage
+    ? replies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(toReplyDecoration)
+    : (data?.decorations ?? [])
 
   const showLockedNotice = () => {
     // 공개 전에는 장식을 눌러도 내용을 보여 주지 않는다 (POL-RVL-01)
@@ -81,19 +119,19 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
     <>
       <section className="flex flex-col items-center gap-2 text-center">
         <h1 className="text-2xl">{strings.common.treeTitle(tree.ownerNickname)}</h1>
-        {config && (
-          <RevealBadge revealAt={config.revealAt} revealed={data?.revealed ?? false} now={now} />
-        )}
-        <p className="text-sm text-muted-foreground">
-          {strings.me.messageCount(data?.messageCount ?? tree.messageCount)}
-        </p>
+        {config && <RevealBadge revealAt={config.revealAt} revealed={revealed} now={now} />}
+        <p className="text-sm text-muted-foreground">{strings.me.messageCount(messageCount)}</p>
       </section>
 
       <div className="relative">
         <TreeScene
-          decorations={data?.decorations ?? []}
+          decorations={decorations}
           now={now}
-          onDecorationClick={data?.revealed ? undefined : showLockedNotice}
+          // 공개 후에는 답장만 눌러 연다. 친구 메시지 열기는 개봉 화면(#21)에서 붙인다
+          onDecorationClick={
+            revealed ? (decoration) => setOpenDexNo(-decoration.messageId) : showLockedNotice
+          }
+          canClick={revealed ? (decoration) => decoration.messageId < 0 : undefined}
         />
         {lockedNotice && (
           <p
@@ -105,12 +143,30 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
         )}
       </div>
 
-      {data && data.messageCount === 0 && (
+      {replies.length > 0 && (
+        <p className="text-center text-sm text-muted-foreground">
+          {strings.reply.repliesHint(replies.length)}
+        </p>
+      )}
+      {first && messageCount === 0 && replies.length === 0 && (
         <p className="text-center text-sm text-muted-foreground">{strings.me.emptyTree}</p>
       )}
-      {data && <DecorationPager page={data.page} onPageChange={setPage} />}
+      {first && (
+        <DecorationPager
+          page={{
+            number: page,
+            size: PAGE_SIZE,
+            totalPages: Math.max(1, replyPages + messagePages),
+          }}
+          onPageChange={setPage}
+        />
+      )}
 
       <ShareButton treeId={tree.treeId} treeName={strings.common.treeTitle(tree.ownerNickname)} />
+
+      {openDexNo !== null && (
+        <ReplyDialog treeId={tree.treeId} dexNo={openDexNo} onClose={() => setOpenDexNo(null)} />
+      )}
     </>
   )
 }

@@ -26,6 +26,8 @@ export interface MockState {
   withdrawnProvider?: LoginProvider | null
   /** 목에서 쓴 공용 편지를 포함한 전체. 없으면 고정 데이터(`mockPublicLetters`)로 시작한다 */
   publicLetters?: MockPublicLetter[]
+  /** 트리 주인이 연 답장의 도감 번호와 처음 연 시각 */
+  openedReplies?: Record<number, string>
   trees: Record<string, MockTree>
   nextMessageId: number
 }
