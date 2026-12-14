@@ -1,3 +1,5 @@
+import { appNow } from '@/lib/dev-clock'
+
 import type { BallView, LoginProvider } from '../types'
 import { mockCharacters } from './characters'
 import {
@@ -117,5 +119,5 @@ export function isMockRevealed(revealAt: string): boolean {
   } catch {
     // 무시
   }
-  return Date.now() >= Date.parse(revealAt)
+  return appNow().getTime() >= Date.parse(revealAt)
 }

@@ -244,6 +244,17 @@ export const strings = {
     sentDescriptionRevealed: '트리에서 바로 읽을 수 있어요.',
     viewTree: '작별 트리 보기',
   },
+  peek: {
+    from: (nickname: string) => `${nickname}님이 보낸 포켓몬`,
+    shinyName: (name: string) => `색이 다른 ${name}`,
+    hint: '편지 내용은 트리 주인만 읽을 수 있어요.',
+  },
+  devClock: {
+    now: (time: string) => `임시 시각 ${time}`,
+    skipToReveal: '12/25로',
+    advance: '+6시간',
+    reset: '오늘로',
+  },
   message: {
     from: (nickname: string) => `${nickname}의 메시지`,
     loadFailed: '메시지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',

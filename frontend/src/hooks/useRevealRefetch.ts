@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { queryKeys } from '@/api/queries'
+import { appNow } from '@/lib/dev-clock'
 
 /** 공개 시각이 지났는데도 서버가 아직 공개하지 않았을 때 다시 묻는 간격 */
 const RETRY_MS = 10_000
@@ -23,7 +24,7 @@ export function useRevealRefetch(revealAt: string | undefined, revealed: boolean
     const target = Date.parse(revealAt)
     let timer: number
     const check = () => {
-      const left = target - Date.now()
+      const left = target - appNow().getTime()
       if (left > 0) {
         timer = window.setTimeout(check, Math.min(left, CHECK_MS))
         return

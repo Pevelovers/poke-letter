@@ -4,11 +4,13 @@ import { useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import { configQuery, treeQuery } from '@/api/queries'
+import type { Decoration } from '@/api/types'
 import { ActionButton } from '@/components/common/ActionButton'
 import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { Button } from '@/components/ui/button'
 import { DecorationPager } from '@/components/tree/DecorationPager'
+import { PokemonPeekDialog } from '@/components/tree/PokemonPeekDialog'
 import { TreeScene } from '@/components/tree/TreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
@@ -17,6 +19,7 @@ import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 /** `/t/:treeId` 공유 링크로 들어온 트리 보기 (US-03, F-TRE-03) */
 export function TreeViewPage({ treeId }: { treeId: string }) {
   const [page, setPage] = useState(0)
+  const [peek, setPeek] = useState<Decoration | null>(null)
   const now = useNow()
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...treeQuery(treeId, page), placeholderData: keepPreviousData })
@@ -54,7 +57,13 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
             </p>
           </section>
 
-          <TreeScene decorations={tree.data.decorations} now={now} />
+          <TreeScene
+            decorations={tree.data.decorations}
+            now={now}
+            // 공개 후 볼을 누르면 담긴 포켓몬을 보여 준다. 내용은 주인만 읽는다 (#72)
+            onDecorationClick={tree.data.revealed ? setPeek : undefined}
+          />
+          {peek && <PokemonPeekDialog decoration={peek} onClose={() => setPeek(null)} />}
           <DecorationPager page={tree.data.page} onPageChange={setPage} />
 
           {tree.data.full ? (

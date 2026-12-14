@@ -12,6 +12,7 @@ import { BackHeader } from '@/components/layout/BackHeader'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
+import { appNow } from '@/lib/dev-clock'
 import { formatCooldown, markUniteSent, uniteCooldownLeftMs } from '@/lib/unite-cooldown'
 import { useUniteDraftStore } from '@/stores/uniteDraft'
 
@@ -55,7 +56,7 @@ export function UniteWritePage() {
         allowMasking: variables.allowMasking,
       }),
     onSuccess: () => {
-      markUniteSent(new Date())
+      markUniteSent(appNow())
       clear()
       void queryClient.invalidateQueries({ queryKey: queryKeys.uniteTreeAll })
       void navigate({ to: '/unite-tree/sent', replace: true })

@@ -1,4 +1,5 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
@@ -30,14 +31,36 @@ describe('TreeViewPage', () => {
     expect(screen.queryByRole('img', { name: '이상해씨' })).not.toBeInTheDocument()
   })
 
-  it('공개 후에는 볼 대신 포켓몬을 달고, 이로치는 이로치 이미지로 보여 준다', async () => {
+  it('공개 후에도 볼을 달고, 볼을 누르면 포켓몬과 이름만 보여 준다 (내용 없음)', async () => {
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/t/demoTree01')
 
-    expect(await screen.findByRole('img', { name: '이상해씨' })).toBeInTheDocument()
-    const shiny = screen.getByLabelText('피카츄친구의 장식 (이로치)').querySelector('img')
-    expect(shiny).toHaveAttribute('src', expect.stringContaining('/shiny/'))
-    expect(screen.queryByRole('img', { name: '몬스터볼' })).not.toBeInTheDocument()
+    // 트리에는 포켓몬이 아니라 볼이 그대로 달려 있다
+    expect((await screen.findAllByRole('img', { name: '몬스터볼' })).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('img', { name: '이상해씨' })).not.toBeInTheDocument()
+    expect(
+      screen.getByLabelText('피카츄친구의 장식 (이로치)').querySelector('[data-shiny="true"]'),
+    ).not.toBeNull()
+
+    await userEvent.click(screen.getByLabelText('이슬의 장식'))
+    const dialog = await screen.findByRole('dialog', { name: /이상해씨/ })
+    expect(within(dialog).getByRole('img', { name: '이상해씨' })).toBeInTheDocument()
+    expect(within(dialog).getByText('이슬님이 보낸 포켓몬')).toBeInTheDocument()
+    expect(within(dialog).queryByText('메리 크리스마스!')).not.toBeInTheDocument()
+  })
+
+  it('이로치 볼을 누르면 이로치 이미지를 보여 준다', async () => {
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    renderRoute('/t/demoTree01')
+
+    await userEvent.click(await screen.findByLabelText('피카츄친구의 장식 (이로치)'))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByRole('img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/shiny/'),
+    )
+    expect(within(dialog).getByText(/색이 다른/)).toBeInTheDocument()
   })
 
   it('가득 찬 트리는 버튼 대신 안내를 보여 준다', async () => {
