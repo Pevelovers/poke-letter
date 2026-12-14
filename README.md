@@ -75,20 +75,14 @@ MCP 서버는 루트 `.mcp.json`에 있다 (처음 쓸 때 Claude Code가 사용
   - 비밀번호는 로컬 개발용 기본값이다. 바꾸려면 Claude Code를 실행하는 셸에 `POKELETTER_RO_PASSWORD`를 넣는다
 - **`context7`**: 라이브러리 최신 문서를 찾는다. 질문은 외부 서비스로 전송되므로 코드·데이터·접속 정보는 넣지 않는다
 
-## 프론트 미리보기 배포 (Netlify)
+## 프론트만 띄우기 (목 모드)
 
-백엔드 없이 프론트엔드만 올려 개발 현황을 보여 줄 때 쓴다. 설정은 루트 `netlify.toml`에 있다.
+백엔드 없이 프론트엔드만 `pnpm dev`로 띄우면 브라우저 안의 목 API로 동작한다. 별도 미리보기 사이트는 두지 않는다 (Netlify는 2026-12-14에 삭제했다, #193).
 
-- **목 API로 동작한다.** 데이터는 방문자 브라우저의 로컬스토리지에만 저장되고, 로그인 버튼은 바로 `/me`로 간다
-- **포켓몬·볼 이미지와 PokéAPI는 그대로 쓸 수 있다.** 이미지는 `raw.githubusercontent.com`의 PokéAPI 스프라이트를 직접 불러오고, 에디터(`/editor`)는 브라우저에서 `pokeapi.co`를 호출한다. 두 곳 모두 다른 도메인에서의 요청을 허용한다(`Access-Control-Allow-Origin: *`)
-- 에디터는 `/editor`에서 열린다
-
-배포 방법은 두 가지다.
-
-| 방법 | 하는 법 | 커밋하지 않는 임시 에셋 (`public/art-temp`, `public/fonts-temp`) |
-|---|---|---|
-| **저장소 연결** | Netlify에서 이 저장소를 연결한다. 빌드 설정은 `netlify.toml`을 읽는다 | 저장소에 없으므로 올라가지 않는다. 트리 배경은 하늘색, 글꼴은 원스토어 모바일POP체로 보인다 |
-| **CLI 수동 배포** | `cd frontend && pnpm build && pnpm dlx netlify-cli deploy --dir dist` (미리보기 주소), 확정은 `--prod` | 내 컴퓨터의 빌드 결과를 그대로 올리므로 함께 공개된다. Pokemon DPPt 글꼴(CC BY-SA 3.0)은 출처 표기가 필요하다 |
+- **데이터는 브라우저 로컬스토리지에만 저장된다.** 로그인 버튼은 바로 `/me`로 간다. `frontend/.env.local`에 `VITE_API_MOCK=false`를 넣으면 실제 서버에 붙는다
+- **테스트용 임시 시계:** 화면 위쪽 가운데 막대에서 "12/25로", "+6시간"으로 공개 후 화면과 6시간 구간 한도를 확인한다. 새로고침하면 오늘로 돌아온다. 운영 빌드(`VITE_API_MOCK=false`)에는 들어가지 않는다
+- **포켓몬·볼 이미지와 PokéAPI는 그대로 쓸 수 있다.** 이미지는 `raw.githubusercontent.com`의 PokéAPI 스프라이트를 직접 불러오고, 에디터(`/editor`)는 브라우저에서 `pokeapi.co`를 호출한다
+- 실제 로그인·서버 연동은 목 모드로 확인되지 않는다. 운영 배포는 `main` 병합 시 GitHub Actions가 한다 (`deploy/README.md`)
 
 ## 구조
 
