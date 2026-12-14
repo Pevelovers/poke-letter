@@ -15,7 +15,9 @@ describe('유나이트 작별 트리 보기', () => {
   it('우표를 최근 편지부터 20개씩 보여 주고, 쪽을 넘길 수 있다', async () => {
     renderRoute('/unite-tree')
 
-    expect(await screen.findByRole('heading', { name: '유나이트 작별 트리' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: '포켓몬 유나이트 작별 트리' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('작별 편지 45통')).toBeInTheDocument()
     const stamps = await screen.findAllByRole('button', { name: /의 우표/ })
     expect(stamps).toHaveLength(20)

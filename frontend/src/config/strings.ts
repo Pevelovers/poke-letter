@@ -33,7 +33,7 @@ export const strings = {
     privacyLink: '개인정보 처리방침',
   },
   landing: {
-    headline: '친구에게 포켓몬과 함께\n크리스마스 메시지를 받아 보세요',
+    headline: '마음을 전하세요\n친구에게, 모험을 함께한 동료에게',
     popularTitle: '지금 인기 있는 포켓몬 트리',
     popularTree: (name: string) => `${name} 트리`,
     popularRecent: (count: number) => `최근 6시간 동안 편지 ${count}통`,
@@ -41,6 +41,10 @@ export const strings = {
     visitPopular: (name: string) => `${name} 트리 보러 가기`,
     noPopular: '아직 포켓몬 트리가 없어요. 첫 편지를 보내 보세요!',
     jumpWalker: (name: string) => `${name} 점프시키기`,
+    delibird: '딜리버드',
+    delibirdLabel: '딜리버드를 눌러 눈 내리게 하기',
+    /** 딜리버드를 누르고 2초 뒤부터 대화상자에 5초 동안 보인다 */
+    snowStarted: '눈이 내리기 시작했다!',
     start: '내 트리 만들기',
     myTree: '내 트리 보기',
   },
@@ -210,9 +214,9 @@ export const strings = {
     loginToWrite: '로그인하고 편지를 보내 보세요.',
   },
   unite: {
-    title: '유나이트 작별 트리',
+    title: '포켓몬 유나이트 작별 트리',
     description: '포켓몬 유나이트에게 마지막 인사를 남겨 보세요. 로그인 없이 쓸 수 있어요.',
-    bannerTitle: '유나이트 작별 트리',
+    bannerTitle: '포켓몬 유나이트 작별 트리',
     bannerDescription: '포켓몬 유나이트에게 마지막 인사를 남겨 보세요',
     letterCount: (count: number) => `작별 편지 ${count}통`,
     empty: '아직 편지가 없어요. 첫 작별 편지를 남겨 보세요!',

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
@@ -59,5 +59,44 @@ describe('LandingPage', () => {
     expect(
       screen.queryByText(/친구들이 포켓몬과 메시지를 담은 볼을 달아 줘요/),
     ).not.toBeInTheDocument()
+  })
+
+  it('인기 트리에는 가장 최근 편지 묶음(오래된 순 마지막 쪽)만 단다', async () => {
+    renderRoute('/')
+
+    // 목 데이터의 피카츄는 14통이라 최근 4통만 달린다
+    await screen.findByRole('img', { name: '피카츄' })
+    await waitFor(() => expect(screen.getAllByRole('img', { name: /볼$/ }).length).toBe(4))
+  })
+
+  it('딜리버드를 누르면 2초 뒤 눈이 내리고 문구가 5초 보이며, 눈은 30초 동안 내린다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    renderRoute('/')
+    const delibird = await screen.findByRole('button', { name: '딜리버드를 눌러 눈 내리게 하기' })
+    const headline = () => screen.getByRole('heading', { level: 1 })
+
+    fireEvent.click(delibird)
+    expect(headline()).not.toHaveTextContent('눈이 내리기 시작했다!')
+    expect(screen.queryAllByTestId('snowflake')).toHaveLength(0)
+
+    act(() => vi.advanceTimersByTime(2000))
+    expect(headline()).toHaveTextContent('눈이 내리기 시작했다!')
+    const flakes = screen.getAllByTestId('snowflake')
+    expect(flakes.length).toBeGreaterThan(10)
+    for (const flake of flakes) {
+      expect(['0.4', '0.5', '0.6', '0.7', '0.8']).toContain(flake.style.opacity)
+    }
+
+    act(() => vi.advanceTimersByTime(5000))
+    expect(headline()).not.toHaveTextContent('눈이 내리기 시작했다!')
+    expect(screen.getAllByTestId('snowflake').length).toBeGreaterThan(10)
+
+    // 그치기 1.5초 전부터 서서히 사라지고, 30초가 되면 없어진다
+    act(() => vi.advanceTimersByTime(23_500))
+    const overlay = screen.getAllByTestId('snowflake')[0].parentElement!
+    expect(overlay).toHaveClass('opacity-0')
+    act(() => vi.advanceTimersByTime(1500))
+    expect(screen.queryAllByTestId('snowflake')).toHaveLength(0)
+    vi.useRealTimers()
   })
 })
