@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import { configQuery, pokemonTreeQuery, reportPublicLetter } from '@/api/queries'
-import type { Decoration, PokemonTreeResponse, PublicLetterDecoration } from '@/api/types'
+import type { PokemonTreeResponse } from '@/api/types'
 import { ActionButton } from '@/components/common/ActionButton'
 import { NoIndex } from '@/components/common/NoIndex'
 import { PixelImage } from '@/components/common/PixelImage'
@@ -20,21 +20,9 @@ import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
+import { toPublicDecoration } from '@/lib/public-letter-decoration'
 import { writeBlockedReason } from '@/lib/public-letter-quota'
 import { QuotaNotice } from '@/components/pokemon/QuotaNotice'
-
-/** 공용 편지 장식을 트리 장면이 그리는 장식 모양으로 바꾼다. 공용 트리에는 이로치·포켓몬이 없다 */
-function toDecoration(letter: PublicLetterDecoration): Decoration {
-  return {
-    messageId: letter.letterId,
-    nickname: letter.nickname,
-    ball: letter.ball,
-    shiny: false,
-    character: null,
-    createdAt: letter.createdAt,
-    mine: letter.mine,
-  }
-}
 
 /**
  * `/pokemon/:dexNo` 포켓몬 공용 트리 보기 (US-16). 볼 장식을 최근 편지부터 10개씩 보여 주고,
@@ -53,7 +41,7 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
   }
 
   const data = tree.data
-  const decorations = data?.decorations.map(toDecoration) ?? []
+  const decorations = data?.decorations.map(toPublicDecoration) ?? []
 
   return (
     <PageLayout headerLeft={<BackLink />} className="gap-5">

@@ -8,6 +8,7 @@ import type {
   CreateMessageRequest,
   CreateMessageResponse,
   CreateTreeResponse,
+  LandingResponse,
   MeResponse,
   OwnerMessageResponse,
   PokemonTreeResponse,
@@ -37,6 +38,7 @@ export const queryKeys = {
   uniteTreeAll: ['unite-tree'] as const,
   uniteTree: (page: number, size: number) => ['unite-tree', page, size] as const,
   uniteLetter: (letterId: number) => ['unite-tree', 'letters', letterId] as const,
+  landing: ['landing'] as const,
   pokemonTrees: ['pokemon-trees'] as const,
   ownerMessage: (treeId: string, messageId: number) =>
     ['trees', treeId, 'messages', messageId] as const,
@@ -172,3 +174,10 @@ export const ownerMessageQuery = (treeId: string, messageId: number) =>
     queryFn: () => apiRequest<OwnerMessageResponse>(`/trees/${treeId}/messages/${messageId}`),
     staleTime: Infinity,
   })
+
+/** 랜딩 인기 트리. 서버가 6시간 구간마다 한 번 세어 고정한다 (POL-LND-01) */
+export const landingQuery = queryOptions({
+  queryKey: queryKeys.landing,
+  queryFn: () => apiRequest<LandingResponse>('/landing'),
+  staleTime: 60_000,
+})

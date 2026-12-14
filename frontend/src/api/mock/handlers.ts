@@ -8,6 +8,7 @@ import type {
   CreateTreeRequest,
   CreateTreeResponse,
   LoginProvider,
+  LandingResponse,
   MeResponse,
   OwnerMessageResponse,
   PokemonTreeResponse,
@@ -230,6 +231,37 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     },
   ],
   ['GET', /^\/balls$/, (): BallsResponse => ({ pack: 'pokemon', balls: mockBalls })],
+  [
+    'GET',
+    /^\/landing$/,
+    (state): LandingResponse => {
+      // 목은 서버의 6시간 구간 집계를 흉내 낸다: 방금 끝난 구간 1등, 없으면 누적 1등
+      const letters = publicLettersOf(state)
+      if (letters.length === 0) return { popular: null }
+      const current = letterWindow(appNow())
+      const from = new Date(current.start.getTime() - 6 * 3_600_000)
+      const inWindow = letters.filter((letter) => {
+        const at = Date.parse(letter.createdAt)
+        return at >= from.getTime() && at < current.start.getTime()
+      })
+      const top = (list: MockPublicLetter[]) => {
+        const counts = new Map<number, number>()
+        for (const letter of list) counts.set(letter.dexNo, (counts.get(letter.dexNo) ?? 0) + 1)
+        return [...counts].sort((a, b) => b[1] - a[1])[0]
+      }
+      const recent = inWindow.length > 0
+      const [dexNo, letterCount] = top(recent ? inWindow : letters)
+      return {
+        popular: {
+          pokemon: pokemonView(dexNo),
+          letterCount,
+          basis: recent ? 'RECENT' : 'ALL_TIME',
+          from: recent ? from.toISOString() : null,
+          to: recent ? current.start.toISOString() : null,
+        },
+      }
+    },
+  ],
   [
     'GET',
     /^\/pokemon-trees$/,

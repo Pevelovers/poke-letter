@@ -300,3 +300,18 @@ export interface OwnerMessageResponse {
   ball: BallView
   createdAt: string
 }
+
+/** 랜딩 인기 트리 (명세 6장 GET /landing, POL-LND-01·02) */
+export interface LandingPopular {
+  pokemon: PokemonView
+  /** RECENT면 그 6시간 구간의 편지 수, ALL_TIME이면 누적 편지 수 */
+  letterCount: number
+  basis: 'RECENT' | 'ALL_TIME'
+  from: string | null
+  to: string | null
+}
+
+export interface LandingResponse {
+  /** 포켓몬 트리가 하나도 없으면 null */
+  popular: LandingPopular | null
+}

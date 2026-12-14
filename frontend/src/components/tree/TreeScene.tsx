@@ -1,17 +1,25 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import type { Decoration } from '@/api/types'
-import { assets, treeSprite } from '@/config/assets'
+import { PixelImage } from '@/components/common/PixelImage'
+import { assets, spriteSize, treeSprite } from '@/config/assets'
+import { strings } from '@/config/strings'
 import { isDaytimeInSeoul } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 import { Ornament } from './Ornament'
 
-/** 볼 장식 배율 (design.md §1) */
-const BALL_SCALE = 2
+/**
+ * 볼 장식 한 변(px). 볼 그림의 여백을 잘라 모든 볼을 이 크기로 통일한다 (2026-12-15, 이전: 원본 30px의 2배라
+ * 실제 볼 크기가 출처마다 달랐다). 장식 자리 사이 가장 좁은 간격(약 54px)보다 작게 둔다
+ */
+const BALL_SIZE = 40
 
 const TREE_WIDTH = Math.round(treeSprite.frameWidth * treeSprite.scale * treeSprite.widthRatio)
 const TREE_HEIGHT = treeSprite.frameHeight * treeSprite.scale
+
+/** 트리 장면 높이(px). 배율을 쓰면 같이 줄인다 */
+const SCENE_HEIGHT = 440
 
 /**
  * 트리 위 장식 자리 10곳 (POL-TRE-04 한 페이지 10개).
@@ -20,16 +28,17 @@ const TREE_HEIGHT = treeSprite.frameHeight * treeSprite.scale
  * [제안] 배치 방식은 디자인 확정 전 임시값이다 (design.md "남은 결정").
  */
 const SLOTS: ReadonlyArray<readonly [x: number, y: number]> = [
-  [133, 86],
-  [93, 161],
-  [173, 161],
-  [53, 237],
-  [133, 230],
-  [213, 237],
-  [27, 307],
-  [98, 301],
-  [168, 301],
-  [239, 307],
+  // 둥근 나무(art-temp/tree.png)의 잎 안에 4줄(1·2·3·4개)로 둔다. 위로 갈수록 잎이 좁다 (2026-12-15)
+  [133, 95],
+  [95, 148],
+  [171, 148],
+  [62, 203],
+  [133, 198],
+  [204, 203],
+  [42, 258],
+  [102, 253],
+  [164, 253],
+  [224, 258],
 ]
 
 /** 스프라이트시트를 프레임 수만큼 넘기는 눈 애니메이션 값 (index.css `.tree-sprite`) */
@@ -47,31 +56,69 @@ interface TreeSceneProps {
   decorations: Decoration[]
   onDecorationClick?: (decoration: Decoration) => void
   now: Date
+  /** 트리 바닥을 걸어 다닐 포켓몬 (랜딩 인기 트리). 어떤 포켓몬의 트리인지 보여 준다 */
+  walker?: { imageUrl: string; name: string }
+  /** 트리(장식 포함) 크기 배율. 랜딩은 0.8 (2026-12-15). 장면 높이도 같이 줄인다 */
+  treeScale?: number
+  /** 트리 가운데를 둘 가로 위치(0~1, 화면 왼쪽 기준). 없으면 정중앙. 랜딩은 0.3 */
+  treeAnchor?: number
+  /** 장면 높이(px). 트리 밑동은 장면 바닥에서 32px 위에 놓인다. 없으면 440px × treeScale */
+  sceneHeight?: number
 }
 
 /** 야외 배경 + 트리 + 볼 장식. 서울 일출·일몰 기준으로 낮과 밤이 바뀐다 (F-TRE-10) */
-export function TreeScene({ decorations, onDecorationClick, now }: TreeSceneProps) {
+export function TreeScene({
+  decorations,
+  onDecorationClick,
+  now,
+  walker,
+  treeScale = 1,
+  treeAnchor,
+  sceneHeight,
+}: TreeSceneProps) {
   const daytime = isDaytimeInSeoul(now)
+  // 새 트리 그림이 없으면(운영 서버에 아직 없을 때 등) 예전 눈 덮인 트리로 그린다
+  const [treeImageFailed, setTreeImageFailed] = useState(false)
 
   return (
     <div
       data-testid="tree-scene"
       data-time={daytime ? 'day' : 'night'}
+      // 배경은 화면 전체(PageLayout)가 그린다. 트리 장면은 투명하게 두어 배경 위에 트리만 올린다
       className={cn(
-        // 좌우 여백 없이 화면 폭을 꽉 채운다 (페이지 본문의 px-4를 상쇄)
-        'pixelated relative -mx-4 flex h-[440px] items-end justify-center overflow-hidden',
-        daytime ? 'bg-scene-sky-day' : 'bg-scene-sky-night',
+        'pixelated relative -mx-4 flex items-end overflow-hidden',
+        treeAnchor === undefined ? 'justify-center' : 'justify-start',
       )}
-      style={{
-        backgroundImage: `url(${daytime ? assets.backgroundDay : assets.backgroundNight})`,
-        backgroundSize: '360px 640px',
-        backgroundPosition: 'center bottom',
-        backgroundRepeat: 'repeat-x',
-      }}
+      style={{ height: sceneHeight ?? SCENE_HEIGHT * treeScale }}
     >
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-16 bg-scene-snow/60" />
-      <div className="relative mb-8" style={{ width: TREE_WIDTH, height: TREE_HEIGHT }}>
-        <div aria-hidden className="tree-sprite absolute inset-0" style={treeStyle} />
+      {walker && <Walker imageUrl={walker.imageUrl} name={walker.name} />}
+      <div
+        className="relative mb-8 shrink-0 origin-bottom"
+        style={{
+          width: TREE_WIDTH,
+          height: TREE_HEIGHT,
+          // 트리 가운데가 화면 폭의 treeAnchor 지점에 오게 한다 (배율은 가운데 기준이라 위치가 그대로다)
+          marginLeft:
+            treeAnchor === undefined
+              ? undefined
+              : `calc(${treeAnchor * 100}% - ${TREE_WIDTH / 2}px)`,
+          // 장식 자리와 볼 크기를 함께 줄이려고 트리 묶음 전체를 배율로 줄인다
+          transform: treeScale === 1 ? undefined : `scale(${treeScale})`,
+        }}
+      >
+        {treeImageFailed ? (
+          <div aria-hidden className="tree-sprite absolute inset-0" style={treeStyle} />
+        ) : (
+          <img
+            src={daytime ? assets.tree : assets.treeNight}
+            alt=""
+            aria-hidden
+            draggable={false}
+            onError={() => setTreeImageFailed(true)}
+            // 트리 칸 안에 비율대로 맞추고 바닥에 붙인다. 원본이 큰 그림이라 부드럽게 줄인다
+            className="absolute inset-0 size-full object-contain object-bottom select-none [image-rendering:auto]"
+          />
+        )}
         <ul aria-label="장식">
           {decorations.slice(0, SLOTS.length).map((decoration, index) => {
             const [x, y] = SLOTS[index]
@@ -85,13 +132,132 @@ export function TreeScene({ decorations, onDecorationClick, now }: TreeSceneProp
               >
                 <Ornament
                   decoration={decoration}
-                  scale={BALL_SCALE}
+                  size={BALL_SIZE}
                   onClick={onDecorationClick && (() => onDecorationClick(decoration))}
                 />
               </li>
             )
           })}
         </ul>
+      </div>
+    </div>
+  )
+}
+
+/** 연속으로 눌러도 점프는 이 간격(ms)에 한 번만 한다. 점프하는 동안에도 다시 뛰지 않는다 */
+const JUMP_COOLDOWN_MS = 500
+
+/** 점프 애니메이션 길이(ms). index.css의 .pokemon-jump와 같다 */
+const JUMP_DURATION_MS = 900
+
+/** 걷는 범위(트리 가운데 기준 ±px)와 속도(px/초) */
+const WALK_RANGE = 110
+const WALK_SPEED = 28
+
+/** 목적지에 닿으면 이 범위(ms)에서 무작위로 멈춰 쉰다 */
+const PAUSE_MIN_MS = 600
+const PAUSE_MAX_MS = 3000
+
+const randomBetween = (min: number, max: number) => min + Math.random() * (max - min)
+
+/**
+ * 트리 바닥을 걷는 포켓몬 (랜딩 인기 트리, #117). 무작위 목적지까지 걸어가 무작위 시간(0.6~3초) 쉬고 다시 걷는다.
+ * 움직임은 화면을 다시 그리지 않도록 요소의 transform을 직접 바꾼다. 포켓몬 정면 스프라이트는 왼쪽을 보고 있어서
+ * 오른쪽으로 갈 때만 좌우를 뒤집는다. 걷는 동안에만 통통 뛰는 걸음(.pokemon-hop)을 붙인다.
+ * 누르면 웅크렸다 뛰어오르고 천천히 내려와 살짝 튕긴다. 기기에서 동작 줄이기를 켜면 가운데에 서 있고 뛰지 않는다
+ */
+function Walker({ imageUrl, name }: { imageUrl: string; name: string }) {
+  const [jumps, setJumps] = useState(0)
+  const [jumping, setJumping] = useState(false)
+  const jumpingRef = useRef(false)
+  const lastJumpAt = useRef(0)
+  const endTimer = useRef<number | undefined>(undefined)
+  const walkerRef = useRef<HTMLDivElement>(null)
+  const stepRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => () => window.clearTimeout(endTimer.current), [])
+
+  useEffect(() => {
+    const walker = walkerRef.current
+    const step = stepRef.current
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!walker || !step || reduceMotion || typeof window.requestAnimationFrame !== 'function') {
+      return
+    }
+    let x = 0
+    let target = randomBetween(-WALK_RANGE, WALK_RANGE)
+    let facingRight = target > x
+    let restUntil = 0
+    let last = performance.now()
+    let frame = 0
+
+    const tick = (time: number) => {
+      // 탭이 가려졌다 돌아오면 시간이 크게 튀므로 한 번에 너무 많이 움직이지 않게 자른다
+      const elapsed = Math.min(64, time - last)
+      last = time
+      const resting = time < restUntil || jumpingRef.current
+      if (!resting) {
+        const direction = Math.sign(target - x)
+        x += direction * WALK_SPEED * (elapsed / 1000)
+        if (direction !== 0) facingRight = direction > 0
+        if (direction === 0 || (direction > 0 ? x >= target : x <= target)) {
+          x = target
+          restUntil = time + randomBetween(PAUSE_MIN_MS, PAUSE_MAX_MS)
+          target = randomBetween(-WALK_RANGE, WALK_RANGE)
+        }
+      }
+      walker.style.transform = `translateX(${x.toFixed(1)}px) scaleX(${facingRight ? -1 : 1})`
+      step.classList.toggle('pokemon-hop', !resting)
+      frame = window.requestAnimationFrame(tick)
+    }
+    frame = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(frame)
+  }, [])
+
+  const jump = () => {
+    const now = Date.now()
+    if (jumpingRef.current || now - lastJumpAt.current < JUMP_COOLDOWN_MS) return
+    lastJumpAt.current = now
+    jumpingRef.current = true
+    setJumps((count) => count + 1)
+    setJumping(true)
+    // 애니메이션 끝 이벤트는 브라우저마다 이름이 달라 시간으로 끝낸다. 점프 길이(index.css)와 같다
+    window.clearTimeout(endTimer.current)
+    endTimer.current = window.setTimeout(() => {
+      jumpingRef.current = false
+      setJumping(false)
+    }, JUMP_DURATION_MS)
+  }
+
+  return (
+    // 걷는 칸 자체는 누르기를 막지 않고, 포켓몬 그림 부분만 누를 수 있다
+    <div
+      ref={walkerRef}
+      className="pokemon-walker pointer-events-none absolute bottom-2 left-1/2 z-20 -ml-10 size-20"
+    >
+      <div ref={stepRef} className="relative size-full">
+        <button
+          type="button"
+          onClick={jump}
+          aria-label={strings.landing.jumpWalker(name)}
+          data-jumps={jumps}
+          // 점프 중에는 다시 뛰지 않고 끝나면 클래스를 떼므로, 다음 점프는 클래스를 다시 붙이기만 해도 처음부터 돈다.
+          // 예전처럼 key를 바꿔 다시 만들면 그림(img)까지 새로 그려져 점프 직전에 깜박였다
+          className={cn(
+            'pointer-events-auto absolute inset-2 origin-bottom',
+            jumping && 'pokemon-jump',
+          )}
+        >
+          <PixelImage
+            src={imageUrl}
+            alt={name}
+            width={spriteSize.pokemon.width}
+            height={spriteSize.pokemon.height}
+            scale={1}
+            smooth
+            className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2"
+          />
+        </button>
       </div>
     </div>
   )
