@@ -6,14 +6,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { reportPublicLetter } from '@/api/queries'
 import { strings } from '@/config/strings'
 
 interface LockedLetterDialogProps {
-  dexNo: number
-  letterId: number
   nickname: string
+  /** 신고 호출. 포켓몬 편지와 유나이트 편지가 각자 넘긴다 */
+  report: () => Promise<void>
   loggedIn: boolean
+  /** 비로그인일 때 로그인을 마치고 돌아올 화면 */
+  returnTo: string
   onClose: () => void
 }
 
@@ -21,10 +22,10 @@ interface LockedLetterDialogProps {
  * 공개 전에 장식을 눌렀을 때. 내용은 열 수 없지만 닉네임만 보고 신고할 수 있다 (US-16 E3, POL-PUB-06)
  */
 export function LockedLetterDialog({
-  dexNo,
-  letterId,
   nickname,
+  report,
   loggedIn,
+  returnTo,
   onClose,
 }: LockedLetterDialogProps) {
   return (
@@ -34,11 +35,7 @@ export function LockedLetterDialog({
           <DialogTitle className="text-lg">{strings.pokemonTree.lockedTitle(nickname)}</DialogTitle>
           <DialogDescription>{strings.pokemonTree.lockedMessage}</DialogDescription>
         </DialogHeader>
-        <ReportButton
-          report={() => reportPublicLetter(letterId)}
-          loggedIn={loggedIn}
-          returnTo={`/pokemon/${dexNo}`}
-        />
+        <ReportButton report={report} loggedIn={loggedIn} returnTo={returnTo} />
       </DialogContent>
     </Dialog>
   )

@@ -11,6 +11,8 @@ export interface AppConfigResponse {
   loginProviders: LoginProvider[]
   characterPack: 'pokemon' | 'ornament'
   notice: string | null
+  /** 유나이트 작별 트리 접수 마감 시각 (2027-03-23 09:00 KST) */
+  uniteCloseAt: string
 }
 
 export interface MeResponse {
@@ -237,4 +239,51 @@ export interface WritePublicLetterRequest {
 export interface WritePublicLetterResponse {
   letter: PublicLetterDecoration
   me: PublicLetterQuota
+}
+
+/** 유나이트 포켓몬. 이미지 주소는 서버가 slug로 만든다 (명세 7장, TD-22) */
+export interface UniteCharacter {
+  uniteCharacterId: number
+  dexNo: number
+  name: string
+  slug: string
+  /** 전신: 선택 화면, 열린 편지 */
+  imageUrl: string
+  /** 얼굴 확대: 트리의 우표 */
+  stampImageUrl: string
+}
+
+export interface UniteCharactersResponse {
+  characters: UniteCharacter[]
+}
+
+/** 유나이트 트리의 장식(우표) 하나. 볼도, 내 편지 표시도 없다 */
+export interface UniteDecoration {
+  letterId: number
+  nickname: string
+  uniteCharacter: UniteCharacter
+  createdAt: string
+}
+
+export interface UniteTreeResponse {
+  revealed: boolean
+  /** 마감 전이면 true. false면 "편지 남기기"를 숨긴다 */
+  acceptingLetters: boolean
+  closeAt: string
+  letterCount: number
+  decorations: UniteDecoration[]
+  page: PageInfo
+}
+
+export interface UniteLetterResponse extends UniteDecoration {
+  content: string
+}
+
+export interface WriteUniteLetterRequest {
+  /** 중복 저장 방지 번호 (UUID) */
+  requestId: string
+  nickname: string
+  content: string
+  uniteCharacterId: number
+  allowMasking: boolean
 }

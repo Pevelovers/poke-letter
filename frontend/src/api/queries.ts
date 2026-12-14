@@ -14,8 +14,13 @@ import type {
   PublicLetterResponse,
   ReplyView,
   TreeResponse,
+  UniteCharactersResponse,
+  UniteDecoration,
+  UniteLetterResponse,
+  UniteTreeResponse,
   WritePublicLetterRequest,
   WritePublicLetterResponse,
+  WriteUniteLetterRequest,
 } from './types'
 
 /** 쿼리 키를 한곳에서 관리해 무효화할 때 오타를 막는다 */
@@ -26,6 +31,10 @@ export const queryKeys = {
   treeAll: (treeId: string) => ['trees', treeId] as const,
   characters: ['characters'] as const,
   balls: ['balls'] as const,
+  uniteCharacters: ['unite-characters'] as const,
+  uniteTreeAll: ['unite-tree'] as const,
+  uniteTree: (page: number, size: number) => ['unite-tree', page, size] as const,
+  uniteLetter: (letterId: number) => ['unite-tree', 'letters', letterId] as const,
   pokemonTrees: ['pokemon-trees'] as const,
   pokemonTree: (dexNo: number, page: number) => ['pokemon-trees', dexNo, page] as const,
   publicLetter: (dexNo: number, letterId: number) =>
@@ -113,3 +122,37 @@ export const writePublicLetter = (dexNo: number, request: WritePublicLetterReque
 /** 내 트리의 포켓몬 답장 하나 열기 (트리 주인, CSRF, 공개 후). 처음 열면 기록되고, 다시 열어도 같은 응답이다 */
 export const openReply = (treeId: string, dexNo: number) =>
   apiRequest<ReplyView>(`/trees/${treeId}/replies/${dexNo}/open`, { method: 'POST' })
+
+/** 유나이트 트리 한 쪽에 보여 줄 우표 수. 화면 디자인으로 정하고 `size`로 요청한다 (명세 7장) */
+export const UNITE_PAGE_SIZE = 20
+
+/** 유나이트 포켓몬 목록은 한 번 받아 FE에서 거른다 (약 80개) */
+export const uniteCharactersQuery = queryOptions({
+  queryKey: queryKeys.uniteCharacters,
+  queryFn: () => apiRequest<UniteCharactersResponse>('/unite-characters'),
+  staleTime: Infinity,
+})
+
+/** 유나이트 작별 트리 보기. 로그인 없이 누구나 (US-17) */
+export const uniteTreeQuery = (page: number) =>
+  queryOptions({
+    queryKey: queryKeys.uniteTree(page, UNITE_PAGE_SIZE),
+    queryFn: () =>
+      apiRequest<UniteTreeResponse>('/unite-tree', { query: { page, size: UNITE_PAGE_SIZE } }),
+  })
+
+/** 공개 후 우표를 눌러 편지 하나 열기 */
+export const uniteLetterQuery = (letterId: number) =>
+  queryOptions({
+    queryKey: queryKeys.uniteLetter(letterId),
+    queryFn: () => apiRequest<UniteLetterResponse>(`/unite-tree/letters/${letterId}`),
+    staleTime: Infinity,
+  })
+
+/** 작별 편지 쓰기 (로그인 없음). 같은 requestId로 다시 보내면 처음 편지를 돌려준다 */
+export const writeUniteLetter = (request: WriteUniteLetterRequest) =>
+  apiRequest<UniteDecoration>('/unite-tree/letters', { method: 'POST', body: request })
+
+/** 유나이트 편지 신고 (로그인, CSRF). 포켓몬 편지 신고와 같다 */
+export const reportUniteLetter = (letterId: number) =>
+  apiRequest<void>(`/unite-letters/${letterId}/reports`, { method: 'POST' })

@@ -18,6 +18,8 @@ export function LandingPage() {
   const { data: config } = useQuery(configQuery)
   const revealAt = config?.revealAt ?? DEFAULT_REVEAL_AT
   const revealed = now.getTime() >= Date.parse(revealAt)
+  // 접수가 끝나면 배너를 내린다. 마감 뒤에도 주소로는 편지를 읽을 수 있다
+  const showUniteBanner = !config?.uniteCloseAt || now.getTime() < Date.parse(config.uniteCloseAt)
 
   return (
     <PageLayout className="gap-6">
@@ -38,6 +40,16 @@ export function LandingPage() {
           <Link to="/pokemon">{strings.pokemonTree.findEntry}</Link>
         </ActionButton>
       </section>
+
+      {showUniteBanner && (
+        <Link
+          to="/unite-tree"
+          className="flex flex-col gap-1 rounded-xl bg-card px-4 py-3 text-center shadow-sm active:bg-muted"
+        >
+          <span className="text-lg">{strings.unite.bannerTitle}</span>
+          <span className="text-sm text-muted-foreground">{strings.unite.bannerDescription}</span>
+        </Link>
+      )}
     </PageLayout>
   )
 }
