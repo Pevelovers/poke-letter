@@ -15,6 +15,7 @@ export const strings = {
     revealDate: '12월 25일에 열려요',
     dDay: (days: number) => (days > 0 ? `D-${days}` : 'D-DAY'),
     revealed: '메시지가 열렸어요!',
+    revealing: '곧 열려요…',
     /** 트리 제목. 닉네임과 '의' 사이를 띄운다 (POL-TRE-02) */
     treeTitle: (nickname: string) => `${nickname} 의 트리`,
   },
@@ -242,6 +243,10 @@ export const strings = {
     sentDescription: '12월 25일에 모두가 읽을 수 있어요.',
     sentDescriptionRevealed: '트리에서 바로 읽을 수 있어요.',
     viewTree: '작별 트리 보기',
+  },
+  message: {
+    from: (nickname: string) => `${nickname}의 메시지`,
+    loadFailed: '메시지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   report: {
     open: '신고하기',

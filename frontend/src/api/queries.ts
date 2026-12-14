@@ -9,6 +9,7 @@ import type {
   CreateMessageResponse,
   CreateTreeResponse,
   MeResponse,
+  OwnerMessageResponse,
   PokemonTreeResponse,
   PokemonTreesResponse,
   PublicLetterResponse,
@@ -27,6 +28,7 @@ import type {
 export const queryKeys = {
   config: ['config'] as const,
   me: ['me'] as const,
+  treeRoot: ['trees'] as const,
   tree: (treeId: string, page: number) => ['trees', treeId, page] as const,
   treeAll: (treeId: string) => ['trees', treeId] as const,
   characters: ['characters'] as const,
@@ -36,6 +38,8 @@ export const queryKeys = {
   uniteTree: (page: number, size: number) => ['unite-tree', page, size] as const,
   uniteLetter: (letterId: number) => ['unite-tree', 'letters', letterId] as const,
   pokemonTrees: ['pokemon-trees'] as const,
+  ownerMessage: (treeId: string, messageId: number) =>
+    ['trees', treeId, 'messages', messageId] as const,
   pokemonTree: (dexNo: number, page: number) => ['pokemon-trees', dexNo, page] as const,
   publicLetter: (dexNo: number, letterId: number) =>
     ['pokemon-trees', dexNo, 'letters', letterId] as const,
@@ -156,3 +160,11 @@ export const writeUniteLetter = (request: WriteUniteLetterRequest) =>
 /** 유나이트 편지 신고 (로그인, CSRF). 포켓몬 편지 신고와 같다 */
 export const reportUniteLetter = (letterId: number) =>
   apiRequest<void>(`/unite-letters/${letterId}/reports`, { method: 'POST' })
+
+/** 내 트리의 친구 메시지 하나 열기 (트리 주인, 공개 후). 포켓몬과 내용을 받는다 */
+export const ownerMessageQuery = (treeId: string, messageId: number) =>
+  queryOptions({
+    queryKey: queryKeys.ownerMessage(treeId, messageId),
+    queryFn: () => apiRequest<OwnerMessageResponse>(`/trees/${treeId}/messages/${messageId}`),
+    staleTime: Infinity,
+  })
