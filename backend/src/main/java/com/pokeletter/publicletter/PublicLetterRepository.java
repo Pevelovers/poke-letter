@@ -25,6 +25,15 @@ public interface PublicLetterRepository extends JpaRepository<PublicLetter, Long
 			order by count(l) desc, l.dexNo asc""")
 	List<PokemonTreeCount> countVisibleByDexNo();
 
+	/** 구간 [from, to) 안의 보이는 편지 수. 랜딩 인기 트리 집계용 (POL-LND-01). 편지 수 많은 순. */
+	@Query("""
+			select new com.pokeletter.publicletter.PokemonTreeCount(l.dexNo, count(l))
+			from PublicLetter l join l.author a
+			where l.hidden = false and a.withdrawnAt is null and l.createdAt >= :from and l.createdAt < :to
+			group by l.dexNo
+			order by count(l) desc, l.dexNo asc""")
+	List<PokemonTreeCount> countVisibleByDexNoBetween(Instant from, Instant to);
+
 	/** 트리의 보이는 편지. 최근 편지부터 (US-16). 작성자와 볼을 함께 읽는다. */
 	@Query(value = """
 			select l from PublicLetter l join fetch l.author a join fetch l.ball
