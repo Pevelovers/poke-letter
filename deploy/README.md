@@ -119,33 +119,53 @@ docker compose up -d --build
 
 ### 처음 한 번 준비
 
-내 컴퓨터에서 배포 전용 키를 만든다 (비밀번호 없음). **개인 키 파일 내용은 어디에도 붙여 넣지 않는다.**
+**명령은 한 줄씩 짧게 실행한다.** 긴 명령은 붙여 넣을 때 줄바꿈으로 잘려 실패한 적이 있다. 1~4는 **내 컴퓨터(맥북)** 에서, 3의 서버 확인만 서버에서 한다. 개인 키 파일 내용은 어디에도 붙여 넣지 않는다.
+
+1. 배포 전용 키를 만든다 (비밀번호 없음)
 
 ```bash
-ssh-keygen -t ed25519 -N "" -C "github-actions-deploy" -f ~/.ssh/pokeletter-deploy
+ssh-keygen -t ed25519 -N "" -C deploy -f ~/.ssh/pokeletter-deploy
 ```
 
-서버의 `~/.ssh/authorized_keys`에 넣을 줄을 만든다 (공개 키라 화면에 나와도 된다). 출력된 한 줄 전체를 복사한다.
+2. 서버의 `authorized_keys`에 넣을 줄을 파일로 만든다. `restrict`는 터미널·포트 전달·에이전트 전달을 모두 막고, `command=`는 이 키가 `deploy.sh`만 실행하게 한다. 공개 키라 화면에 나와도 된다
 
 ```bash
-printf 'command="/home/ubuntu/poke-letter/deploy/deploy.sh",no-pty,no-port-forwarding,no-X11-forwarding,no-agent-forwarding %s\n' "$(cat ~/.ssh/pokeletter-deploy.pub)"
+printf 'restrict,command="%s" %s\n' /home/ubuntu/poke-letter/deploy/deploy.sh "$(cat ~/.ssh/pokeletter-deploy.pub)" > ~/.ssh/deploy-line.txt
+cat ~/.ssh/deploy-line.txt
 ```
 
-서버에 접속해 `vim ~/.ssh/authorized_keys`로 열고 맨 아래에 그 줄을 붙여 넣어 저장한다. 기존 줄(내 키)은 건드리지 않는다.
-
-GitHub 쪽 설정 (내 컴퓨터에서 `gh`로):
+3. 서버에 **백업을 만들고 추가**한다. 클립보드와 vim을 쓰지 않고 `ssh`로 바로 넣는다 (맨 앞의 빈 줄은 기존 마지막 줄과 붙는 사고를 막는다)
 
 ```bash
-gh api -X PUT repos/Pevelovers/poke-letter/environments/production
-gh secret set DEPLOY_SSH_KEY --env production < ~/.ssh/pokeletter-deploy
-gh secret set DEPLOY_HOST --env production --body 161.33.42.86
-gh secret set DEPLOY_USER --env production --body ubuntu
-ssh-keyscan -t ed25519 161.33.42.86 2>/dev/null | gh secret set DEPLOY_KNOWN_HOSTS --env production
+ssh -i ~/.ssh/pokeletter.key ubuntu@161.33.42.86 'cp ~/.ssh/authorized_keys ~/.ssh/authorized_keys.bak'
+(echo; cat ~/.ssh/deploy-line.txt) | ssh -i ~/.ssh/pokeletter.key ubuntu@161.33.42.86 'cat >> ~/.ssh/authorized_keys'
+ssh -i ~/.ssh/pokeletter.key ubuntu@161.33.42.86 'cut -c1-70 ~/.ssh/authorized_keys'
+rm ~/.ssh/deploy-line.txt
 ```
 
-`DEPLOY_KNOWN_HOSTS`는 서버의 신원 확인용이다. 값이 내가 평소 접속하는 서버와 같은지 `ssh-keygen -lf <(ssh-keyscan -t ed25519 161.33.42.86 2>/dev/null)` 지문과 `ssh-keygen -F 161.33.42.86 -l`을 비교하면 더 안전하다.
+기존 키 줄과 `restrict,command=…` 줄이 **따로** 보여야 한다. 서버에 이미 최신 `deploy.sh`가 있어야 값 검사가 동작한다(`git pull` 또는 `./deploy.sh` 한 번 실행 뒤). 확인은 일부러 잘못된 값을 보내 본다. `허용되지 않는 요청입니다: abc`가 나와야 한다
 
-확인: Actions 탭 → Deploy → Run workflow. 초록색이면 준비 끝이다. 이후 `main` 병합마다 자동으로 배포된다.
+```bash
+ssh -i ~/.ssh/pokeletter-deploy -o IdentitiesOnly=yes ubuntu@161.33.42.86 abc
+```
+
+4. GitHub에 비밀 값 4개를 올린다. `-R`을 붙이면 어느 폴더에서 실행해도 된다. 개인 키는 `.pub`이 **없는** 파일이다
+
+```bash
+gh secret set DEPLOY_SSH_KEY --env production -R Pevelovers/poke-letter < ~/.ssh/pokeletter-deploy
+gh secret set DEPLOY_HOST --env production -R Pevelovers/poke-letter --body 161.33.42.86
+gh secret set DEPLOY_USER --env production -R Pevelovers/poke-letter --body ubuntu
+```
+
+`DEPLOY_KNOWN_HOSTS`는 가짜 서버로 가는 것을 막는 서버 신원 값이다. **먼저 지문을 확인**한다. 서버에서 처음 접속할 때 보이는(또는 서버에서 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`로 보는) 지문과 같아야 한다
+
+```bash
+ssh-keyscan -t ed25519 161.33.42.86 2>/dev/null | ssh-keygen -lf -
+ssh-keyscan -t ed25519 161.33.42.86 2>/dev/null | gh secret set DEPLOY_KNOWN_HOSTS --env production -R Pevelovers/poke-letter
+gh secret list --env production -R Pevelovers/poke-letter
+```
+
+5. 확인: Actions 탭 → Deploy → Run workflow (또는 `gh workflow run deploy.yml -R Pevelovers/poke-letter`). 초록색이면 준비 끝이다. 이후 `main` 병합마다 자동으로 배포된다
 
 ### 키를 바꾸거나 자동 배포를 끄려면
 
