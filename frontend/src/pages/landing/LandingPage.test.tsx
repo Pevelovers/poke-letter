@@ -13,7 +13,7 @@ describe('LandingPage', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(screen.queryByText(/12월 25일에 열려요/)).not.toBeInTheDocument()
     // 헤더: 메인 타이틀(서비스 이름)과 가운데 서브 타이틀. D-day는 두지 않는다
-    expect(screen.getByText('키우미집에서 맞이하는 크리스마스')).toBeInTheDocument()
+    expect(screen.getByText(/키우미집에서 맞이하는 크리스마스/)).toBeInTheDocument()
     expect(screen.queryByText(/^D-(\d+|DAY)$/)).not.toBeInTheDocument()
     expect(screen.getByText('비공식 팬 프로젝트')).toBeInTheDocument()
     expect(screen.getByText(/pokeletter\.contact@gmail\.com/)).toBeInTheDocument()

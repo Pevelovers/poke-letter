@@ -49,6 +49,8 @@
     format('woff');
   font-weight: normal;
   font-display: swap;
+  /* 이 글꼴의 줄표(—, U+2014)는 빈 글자라 보이지 않는다. 줄표만 빼서 기기 기본 글꼴로 그리게 한다 */
+  unicode-range: U+0000-2013, U+2015-10FFFF;
 }
 
 @theme inline {

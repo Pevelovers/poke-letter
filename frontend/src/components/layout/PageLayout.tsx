@@ -33,25 +33,23 @@ export function PageLayout({
     <div className="flex min-h-svh justify-center bg-muted">
       <div className="flex w-full max-w-md flex-col bg-background">
         {!hideHeader && (
-          // 왼쪽 메인 타이틀(서비스 이름), 가운데 서브 타이틀, 오른쪽 버튼. 가운데가 늘 화면 가운데에 오도록 3칸으로 나눈다
-          <header className="grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4">
-            <div className="flex min-w-0 items-center justify-self-start">
-              {headerLeft ?? (
+          // 메인 타이틀(서비스 이름)과 서브 타이틀을 같은 크기로 한 줄에 잇고("PokéLetter — …"), 오른쪽에 버튼을 둔다.
+          // 화면이 좁으면 서브 타이틀만 말줄임으로 줄인다
+          <header className="flex h-14 items-center justify-between gap-2 px-4">
+            {headerLeft ?? (
+              <div className="flex min-w-0 items-baseline gap-1.5 text-base select-none">
                 <Link
                   to="/"
                   // 서비스 이름은 글자 선택·끌어 옮기기를 막는다
                   draggable={false}
-                  className="text-xl text-primary select-none [-webkit-user-drag:none]"
+                  className="shrink-0 text-primary [-webkit-user-drag:none]"
                 >
                   <BrandName />
                 </Link>
-              )}
-            </div>
-            {/* 뒤로 가기 헤더처럼 화면 제목이 따로 있으면 서브 타이틀은 두지 않는다 */}
-            <p className="truncate text-center text-sm text-muted-foreground select-none">
-              {headerLeft ? null : strings.subtitle}
-            </p>
-            <div className="flex items-center gap-1 justify-self-end">{headerRight}</div>
+                <p className="truncate text-muted-foreground">{strings.subtitle}</p>
+              </div>
+            )}
+            <div className="flex shrink-0 items-center gap-1">{headerRight}</div>
           </header>
         )}
         <main className={cn('flex flex-1 flex-col px-4 pb-6', className)}>{children}</main>
