@@ -82,6 +82,19 @@ app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동�
 
 ## 업데이트
 
+서버에서 한 줄로 한다. 이미지에 `prev` 이름표 붙이기, 코드 받기, 빌드·재시작, 응답 확인까지 해 준다.
+
+```bash
+cd ~/poke-letter/deploy
+./deploy.sh              # main 최신
+./deploy.sh v2026.12.18  # 확인한 태그나 커밋만 올릴 때
+./deploy.sh --rollback   # 직전 이미지(prev)로 되돌림
+```
+
+내 컴퓨터에서 접속해 바로 실행할 수도 있다: `ssh -i ~/.ssh/pokeletter.key ubuntu@<서버 IP> 'cd ~/poke-letter/deploy && ./deploy.sh'`
+
+아래는 스크립트가 하는 일을 손으로 하는 방법이다. 스크립트가 안 될 때 쓴다.
+
 새로 빌드하면 같은 이름(`:latest`)의 이전 이미지를 덮어쓴다. 되돌릴 수 있게 먼저 지금 이미지에 `prev` 이름을 붙인다 (POL-OPS-05).
 
 ```bash
