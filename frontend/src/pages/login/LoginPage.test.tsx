@@ -11,7 +11,10 @@ describe('LoginPage', () => {
     renderRoute('/login')
 
     await screen.findByRole('button', { name: '카카오로 시작하기' })
-    const labels = screen.getAllByRole('button').map((button) => button.textContent)
+    // 테스트용 임시 시계(목 모드) 버튼은 로그인 버튼이 아니므로 뺀다
+    const labels = screen
+      .getAllByRole('button', { name: /시작하기|계속하기/ })
+      .map((button) => button.textContent)
     expect(labels).toEqual(['카카오로 시작하기', '네이버로 시작하기', 'Google로 시작하기'])
   })
 
@@ -20,7 +23,10 @@ describe('LoginPage', () => {
     renderRoute('/login')
 
     await screen.findByRole('button', { name: 'Google로 계속하기' })
-    const labels = screen.getAllByRole('button').map((button) => button.textContent)
+    // 테스트용 임시 시계(목 모드) 버튼은 로그인 버튼이 아니므로 뺀다
+    const labels = screen
+      .getAllByRole('button', { name: /시작하기|계속하기/ })
+      .map((button) => button.textContent)
     expect(labels).toEqual(['Google로 계속하기', '카카오로 시작하기', '네이버로 시작하기'])
   })
 

@@ -26,6 +26,7 @@ import type {
   UniteTreeResponse,
   WriteUniteLetterRequest,
 } from '../types'
+import { appNow } from '@/lib/dev-clock'
 import { letterWindow } from '@/lib/time'
 
 import { mockCharacters } from './characters'
@@ -70,7 +71,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     /^\/config$/,
     (): AppConfigResponse => ({
       revealAt: REVEAL_AT,
-      serverTime: new Date().toISOString(),
+      serverTime: appNow().toISOString(),
       loginProviders: ['google', 'kakao', 'naver'],
       characterPack: 'pokemon',
       notice: null,
@@ -200,7 +201,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
         characterId: request.characterId,
         shiny: request.shiny,
         ball,
-        createdAt: new Date().toISOString(),
+        createdAt: appNow().toISOString(),
       }
       saveMockState({
         ...state,
@@ -317,7 +318,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
         content: request.content,
         uniteCharacterId: request.uniteCharacterId,
         requestId: request.requestId,
-        createdAt: new Date().toISOString(),
+        createdAt: appNow().toISOString(),
       }
       if (!existing) saveMockState({ ...state, uniteLetters: [...letters, letter] })
       return uniteDecoration(letter)
@@ -348,7 +349,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     (state, [_treeId, dexText]): ReplyView => {
       const dexNo = Number(dexText)
       const pokemon = pokemonView(dexNo)
-      const openedAt = state.openedReplies?.[dexNo] ?? new Date().toISOString()
+      const openedAt = state.openedReplies?.[dexNo] ?? appNow().toISOString()
       saveMockState({ ...state, openedReplies: { ...state.openedReplies, [dexNo]: openedAt } })
       const nickname = findOwnedTree(state)?.ownerNickname ?? '친구'
       return {
@@ -379,7 +380,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
         ball: mockBalls.find((ball) => ball.ballId === request.ballId) ?? mockBalls[0],
         mine: true,
         requestId: request.requestId,
-        createdAt: new Date().toISOString(),
+        createdAt: appNow().toISOString(),
       }
       const next = { ...state, publicLetters: existing ? letters : [...letters, letter] }
       if (!existing) saveMockState(next)
@@ -433,7 +434,7 @@ const PUBLIC_LETTER_LIMIT = 3
 
 /** 로그인한 목 사용자의 이번 6시간 구간 한도 (명세 6장 `me`, #174) */
 function quota(state: MockState, dexNo: number): PublicLetterQuota {
-  const window = letterWindow(new Date())
+  const window = letterWindow(appNow())
   const mineInWindow = publicLettersOf(state).filter(
     (letter) =>
       letter.mine &&
