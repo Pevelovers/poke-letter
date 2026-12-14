@@ -99,6 +99,10 @@ export const publicLetterQuery = (dexNo: number, letterId: number) =>
     staleTime: Infinity,
   })
 
+/** 공용 편지 신고 (로그인, CSRF). 사유는 없고, 다시 신고해도 같은 결과다 (명세 6장) */
+export const reportPublicLetter = (letterId: number) =>
+  apiRequest<void>(`/public-letters/${letterId}/reports`, { method: 'POST' })
+
 /** 포켓몬에게 편지 쓰기 (로그인, CSRF). 같은 requestId로 다시 보내면 처음 편지를 돌려준다 (명세 6장) */
 export const writePublicLetter = (dexNo: number, request: WritePublicLetterRequest) =>
   apiRequest<WritePublicLetterResponse>(`/pokemon-trees/${dexNo}/letters`, {

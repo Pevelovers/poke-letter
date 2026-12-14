@@ -51,8 +51,11 @@ describe('포켓몬 트리 보기', () => {
     expect(ornaments).toHaveLength(10)
 
     await userEvent.click(ornaments[0])
-    expect(await screen.findByRole('status')).toHaveTextContent('12월 25일에 열 수 있어요')
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // 내용은 열 수 없고, 닉네임만 보고 신고할 수 있는 창이 열린다
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('편지는 12월 25일에 열 수 있어요.')).toBeInTheDocument()
+    expect(within(dialog).queryByText('메리 크리스마스! 올해도 고마웠어.')).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: '신고하기' })).toBeInTheDocument()
   })
 
   it('로그인했으면 내 편지에 표시를 단다', async () => {
