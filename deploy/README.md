@@ -16,7 +16,7 @@ app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동�
 | `app` | Spring Boot | `backend/Dockerfile` |
 | `mysql` | 공식 `mysql:8.4` | 만들지 않는다. 데이터는 `mysql-data` 볼륨 |
 
-지금은 **VM에서 저장소를 받아 직접 빌드**한다. VM이 arm64라 이미지도 arm64로 만들어진다. 레지스트리와 자동 배포는 나중에 붙인다.
+지금은 **VM에서 저장소를 받아 직접 빌드**한다. VM이 arm64라 이미지도 arm64로 만들어진다. 배포는 `main` 병합 시 GitHub Actions가 서버의 `deploy.sh`를 실행한다(아래 "자동 배포"). 이미지 레지스트리는 쓰지 않는다.
 
 모든 명령은 이 `deploy/` 폴더에서 실행한다.
 
