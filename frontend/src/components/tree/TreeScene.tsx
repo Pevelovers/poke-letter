@@ -18,6 +18,9 @@ const BALL_SIZE = 40
 const TREE_WIDTH = Math.round(treeSprite.frameWidth * treeSprite.scale * treeSprite.widthRatio)
 const TREE_HEIGHT = treeSprite.frameHeight * treeSprite.scale
 
+/** 트리 장면 높이(px). 배율을 쓰면 같이 줄인다 */
+const SCENE_HEIGHT = 440
+
 /**
  * 트리 위 장식 자리 10곳 (POL-TRE-04 한 페이지 10개).
  * 값은 화면에 그린 트리(266×387) 안에서 장식 중심의 px 좌표다.
@@ -25,16 +28,17 @@ const TREE_HEIGHT = treeSprite.frameHeight * treeSprite.scale
  * [제안] 배치 방식은 디자인 확정 전 임시값이다 (design.md "남은 결정").
  */
 const SLOTS: ReadonlyArray<readonly [x: number, y: number]> = [
-  [133, 86],
-  [93, 161],
-  [173, 161],
-  [53, 237],
-  [133, 230],
-  [213, 237],
-  [27, 307],
-  [98, 301],
-  [168, 301],
-  [239, 307],
+  // 둥근 나무(art-temp/tree.png)의 잎 안에 4줄(1·2·3·4개)로 둔다. 위로 갈수록 잎이 좁다 (2026-12-15)
+  [133, 95],
+  [95, 148],
+  [171, 148],
+  [62, 203],
+  [133, 198],
+  [204, 203],
+  [42, 258],
+  [102, 253],
+  [164, 253],
+  [224, 258],
 ]
 
 /** 스프라이트시트를 프레임 수만큼 넘기는 눈 애니메이션 값 (index.css `.tree-sprite`) */
@@ -54,32 +58,67 @@ interface TreeSceneProps {
   now: Date
   /** 트리 바닥을 걸어 다닐 포켓몬 (랜딩 인기 트리). 어떤 포켓몬의 트리인지 보여 준다 */
   walker?: { imageUrl: string; name: string }
+  /** 트리(장식 포함) 크기 배율. 랜딩은 0.8 (2026-12-15). 장면 높이도 같이 줄인다 */
+  treeScale?: number
+  /** 트리 가운데를 둘 가로 위치(0~1, 화면 왼쪽 기준). 없으면 정중앙. 랜딩은 0.3 */
+  treeAnchor?: number
+  /** 장면 높이(px). 트리 밑동은 장면 바닥에서 32px 위에 놓인다. 없으면 440px × treeScale */
+  sceneHeight?: number
 }
 
 /** 야외 배경 + 트리 + 볼 장식. 서울 일출·일몰 기준으로 낮과 밤이 바뀐다 (F-TRE-10) */
-export function TreeScene({ decorations, onDecorationClick, now, walker }: TreeSceneProps) {
+export function TreeScene({
+  decorations,
+  onDecorationClick,
+  now,
+  walker,
+  treeScale = 1,
+  treeAnchor,
+  sceneHeight,
+}: TreeSceneProps) {
   const daytime = isDaytimeInSeoul(now)
+  // 새 트리 그림이 없으면(운영 서버에 아직 없을 때 등) 예전 눈 덮인 트리로 그린다
+  const [treeImageFailed, setTreeImageFailed] = useState(false)
 
   return (
     <div
       data-testid="tree-scene"
       data-time={daytime ? 'day' : 'night'}
+      // 배경은 화면 전체(PageLayout)가 그린다. 트리 장면은 투명하게 두어 배경 위에 트리만 올린다
       className={cn(
-        // 좌우 여백 없이 화면 폭을 꽉 채운다 (페이지 본문의 px-4를 상쇄)
-        'pixelated relative -mx-4 flex h-[440px] items-end justify-center overflow-hidden',
-        daytime ? 'bg-scene-sky-day' : 'bg-scene-sky-night',
+        'pixelated relative -mx-4 flex items-end overflow-hidden',
+        treeAnchor === undefined ? 'justify-center' : 'justify-start',
       )}
-      style={{
-        backgroundImage: `url(${daytime ? assets.backgroundDay : assets.backgroundNight})`,
-        backgroundSize: '360px 640px',
-        backgroundPosition: 'center bottom',
-        backgroundRepeat: 'repeat-x',
-      }}
+      style={{ height: sceneHeight ?? SCENE_HEIGHT * treeScale }}
     >
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-16 bg-scene-snow/60" />
       {walker && <Walker imageUrl={walker.imageUrl} name={walker.name} />}
-      <div className="relative mb-8" style={{ width: TREE_WIDTH, height: TREE_HEIGHT }}>
-        <div aria-hidden className="tree-sprite absolute inset-0" style={treeStyle} />
+      <div
+        className="relative mb-8 shrink-0 origin-bottom"
+        style={{
+          width: TREE_WIDTH,
+          height: TREE_HEIGHT,
+          // 트리 가운데가 화면 폭의 treeAnchor 지점에 오게 한다 (배율은 가운데 기준이라 위치가 그대로다)
+          marginLeft:
+            treeAnchor === undefined
+              ? undefined
+              : `calc(${treeAnchor * 100}% - ${TREE_WIDTH / 2}px)`,
+          // 장식 자리와 볼 크기를 함께 줄이려고 트리 묶음 전체를 배율로 줄인다
+          transform: treeScale === 1 ? undefined : `scale(${treeScale})`,
+        }}
+      >
+        {treeImageFailed ? (
+          <div aria-hidden className="tree-sprite absolute inset-0" style={treeStyle} />
+        ) : (
+          <img
+            src={daytime ? assets.tree : assets.treeNight}
+            alt=""
+            aria-hidden
+            draggable={false}
+            onError={() => setTreeImageFailed(true)}
+            // 트리 칸 안에 비율대로 맞추고 바닥에 붙인다. 원본이 큰 그림이라 부드럽게 줄인다
+            className="absolute inset-0 size-full object-contain object-bottom select-none [image-rendering:auto]"
+          />
+        )}
         <ul aria-label="장식">
           {decorations.slice(0, SLOTS.length).map((decoration, index) => {
             const [x, y] = SLOTS[index]

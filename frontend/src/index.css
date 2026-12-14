@@ -96,6 +96,8 @@
   --color-scene-sky-day: var(--scene-sky-day);
   --color-scene-sky-night: var(--scene-sky-night);
   --color-scene-snow: var(--scene-snow);
+  /* 본문 배경 이미지(마을 지도)가 덜 덮는 곳을 채우는 풀밭 색. 이미지의 풀 색과 같다 */
+  --color-scene-grass: #40f080;
   --color-brand-kakao: var(--brand-kakao);
   --color-brand-kakao-foreground: var(--brand-kakao-foreground);
   --color-brand-naver: var(--brand-naver);
@@ -280,6 +282,45 @@
   }
   100% {
     transform: translateY(0) scale(1, 1);
+  }
+}
+/* 딜리버드: 제자리에서 짧고 낮게 두 번 뛴다 (0.6초) */
+.delibird-hop {
+  animation: delibird-hop 0.6s ease-out;
+}
+@keyframes delibird-hop {
+  0%,
+  50%,
+  100% {
+    transform: translateY(0);
+  }
+  25%,
+  75% {
+    transform: translateY(-8px);
+  }
+}
+/* 눈송이: 장면 위에서 아래로 떨어지며 살짝 흔들린다 */
+.snowflake {
+  animation-name: snowflake-fall;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+  animation-iteration-count: infinite;
+}
+@keyframes snowflake-fall {
+  0% {
+    transform: translate(0, -10px);
+  }
+  50% {
+    transform: translate(6px, 50cqh);
+  }
+  100% {
+    transform: translate(-4px, 100cqh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .delibird-hop,
+  .snowflake {
+    animation: none;
   }
 }
 @keyframes pokemon-hop {
