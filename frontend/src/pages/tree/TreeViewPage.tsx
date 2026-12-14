@@ -6,6 +6,7 @@ import { ApiError } from '@/api/client'
 import { configQuery, treeQuery } from '@/api/queries'
 import type { Decoration } from '@/api/types'
 import { ActionButton } from '@/components/common/ActionButton'
+import { NoIndex } from '@/components/common/NoIndex'
 import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { Button } from '@/components/ui/button'
@@ -88,6 +89,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
 function TreeNotFound() {
   return (
     <PageLayout className="items-center justify-center gap-3 text-center">
+      <NoIndex />
       <h1 className="text-xl">{strings.treeView.notFoundTitle}</h1>
       <p className="text-muted-foreground">{strings.treeView.notFoundDescription}</p>
       <ActionButton asChild className="mt-4">

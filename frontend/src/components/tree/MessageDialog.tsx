@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ownerMessageQuery } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
 import { Sparkle } from '@/components/common/Sparkle'
+import { DeleteMessageButton } from '@/components/tree/DeleteMessageButton'
 import {
   Dialog,
   DialogContent,
@@ -18,13 +19,15 @@ interface MessageDialogProps {
   treeId: string
   messageId: number
   onClose: () => void
+  /** 지운 뒤 부른다 (창은 이어서 닫는다) */
+  onDeleted?: () => void
 }
 
 /**
  * 공개 후 트리 주인이 장식을 눌러 친구 메시지를 연다 (US-06). 포켓몬과 메시지를 보여 준다.
- * 이로치면 반짝이고 이로치 이미지가 온다. 개봉 연출은 P1이라 지금은 창으로만 연다
+ * 이로치면 반짝이고 이로치 이미지가 온다. 개봉 연출은 P1이라 지금은 창으로만 연다. 지우기도 여기서 한다 (POL-MSG-06)
  */
-export function MessageDialog({ treeId, messageId, onClose }: MessageDialogProps) {
+export function MessageDialog({ treeId, messageId, onClose, onDeleted }: MessageDialogProps) {
   const message = useQuery(ownerMessageQuery(treeId, messageId))
 
   return (
@@ -61,6 +64,14 @@ export function MessageDialog({ treeId, messageId, onClose }: MessageDialogProps
             <p className="self-end text-xs text-muted-foreground">
               {formatDateTime(message.data.createdAt)}
             </p>
+            <DeleteMessageButton
+              treeId={treeId}
+              messageId={messageId}
+              onDeleted={() => {
+                onDeleted?.()
+                onClose()
+              }}
+            />
           </>
         ) : (
           <DialogHeader>
