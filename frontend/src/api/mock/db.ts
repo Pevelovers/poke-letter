@@ -18,6 +18,8 @@ export interface MockMessage {
   characterId: number
   shiny: boolean
   ball: BallView
+  /** 같은 번호로 다시 보내면 처음 편지를 돌려준다 (#81) */
+  requestId?: string
   createdAt: string
 }
 

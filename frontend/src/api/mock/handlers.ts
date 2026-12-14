@@ -194,7 +194,19 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
         messages: [],
       }
       const ball = mockBalls.find((item) => item.ballId === request.ballId) ?? mockBalls[0]
+      // 같은 requestId면 새로 저장하지 않고 처음 편지를 돌려준다 (명세 #81)
+      const duplicate = tree.messages.find((item) => item.requestId === request.requestId)
+      if (duplicate) {
+        return {
+          messageId: duplicate.messageId,
+          nickname: duplicate.nickname,
+          ball: duplicate.ball,
+          shiny: duplicate.shiny,
+          character: characterView(duplicate),
+        }
+      }
       const message: MockMessage = {
+        requestId: request.requestId,
         messageId: state.nextMessageId,
         nickname: request.nickname,
         content: request.content,
