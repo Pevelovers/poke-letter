@@ -337,6 +337,18 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     },
   ],
   [
+    'DELETE',
+    /^\/trees\/([A-Za-z0-9]{10})\/messages\/(\d+)$/,
+    (state, [treeId, messageText]): undefined => {
+      const tree = state.trees[treeId]
+      if (tree) {
+        const messages = tree.messages.filter((item) => item.messageId !== Number(messageText))
+        saveMockState({ ...state, trees: { ...state.trees, [treeId]: { ...tree, messages } } })
+      }
+      return undefined
+    },
+  ],
+  [
     'GET',
     /^\/trees\/([A-Za-z0-9]{10})\/messages\/(\d+)$/,
     (state, [treeId, messageText]): OwnerMessageResponse => {

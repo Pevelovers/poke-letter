@@ -255,6 +255,15 @@ export const strings = {
     advance: '+6시간',
     reset: '오늘로',
   },
+  messageDelete: {
+    open: '삭제하기',
+    title: '이 메시지를 삭제할까요?',
+    description: '삭제하면 되돌릴 수 없어요.',
+    confirm: '삭제하기',
+    cancel: '취소',
+    pending: '삭제하는 중',
+    failed: '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.',
+  },
   message: {
     from: (nickname: string) => `${nickname}의 메시지`,
     loadFailed: '메시지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
