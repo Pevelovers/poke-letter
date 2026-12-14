@@ -28,7 +28,14 @@ export function LoginPage() {
       </section>
       <div className="flex flex-col gap-3">
         {providers.map((provider) => (
-          <LoginButton key={provider} provider={provider} isLastUsed={provider === lastUsed} />
+          <div key={provider} className="flex flex-col gap-1">
+            <LoginButton provider={provider} isLastUsed={provider === lastUsed} />
+            {provider === lastUsed && (
+              <p className="text-center font-sans text-xs text-muted-foreground">
+                {strings.login.recentlyUsed}
+              </p>
+            )}
+          </div>
         ))}
       </div>
       <p className="text-center font-sans text-xs text-muted-foreground">

@@ -35,7 +35,7 @@ public class SecurityConfig {
 
 	private static final String[] PUBLIC_PATHS = {
 		"/actuator/health", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**", "/error",
-		"/api/v1/config", "/api/v1/characters", "/api/v1/balls", "/t/*",
+		"/api/v1/config", "/api/v1/characters", "/api/v1/balls", "/api/v1/landing", "/t/*",
 	};
 
 	private static final String ANONYMOUS_MESSAGE_PATH = "/api/v1/trees/*/messages";

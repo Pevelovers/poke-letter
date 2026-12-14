@@ -16,6 +16,7 @@ describe('LoginPage', () => {
       .getAllByRole('button', { name: /시작하기|계속하기/ })
       .map((button) => button.textContent)
     expect(labels).toEqual(['카카오로 시작하기', '네이버로 시작하기', 'Google로 시작하기'])
+    expect(screen.queryByText('최근 로그인')).not.toBeInTheDocument()
   })
 
   it('마지막으로 쓴 제공자를 맨 위에 "계속하기"로 보여 준다', async () => {
@@ -28,6 +29,8 @@ describe('LoginPage', () => {
       .getAllByRole('button', { name: /시작하기|계속하기/ })
       .map((button) => button.textContent)
     expect(labels).toEqual(['Google로 계속하기', '카카오로 시작하기', '네이버로 시작하기'])
+    // 버튼 아래에 "최근 로그인"을 한 번만 보여 준다
+    expect(screen.getAllByText('최근 로그인')).toHaveLength(1)
   })
 
   it('목 모드에서 로그인하면 내 트리 화면으로 가고 제공자를 기억한다', async () => {

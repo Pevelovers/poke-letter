@@ -25,6 +25,14 @@
 		file_server
 	}
 
+	# 랜딩 배경·트리 그림. 서버 폴더(compose.yaml의 /srv-art)에서 내려준다 (#200)
+	# /art-temp/page-bg-day.png → /srv-art/page-bg-day.png. 없는 파일은 404 (SPA index.html로 돌리지 않는다)
+	handle_path /art-temp/* {
+		root * /srv-art
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
 	# 나머지는 FE 정적 파일. 없는 경로(/me 등)는 index.html로 돌려 SPA가 처리한다
 	handle {
 		root * /srv
