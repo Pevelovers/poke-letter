@@ -7,6 +7,8 @@ import { hasFinalConsonant } from '@/lib/text'
 export const strings = {
   /** 서비스 이름. 화면에는 BrandName으로 그린다. 다른 문구에서는 `{brand}` 자리로 쓴다 */
   appName: 'PokéLetter',
+  /** 헤더 가운데 서브 타이틀. 서비스 이름(메인 타이틀)과 함께 보인다 */
+  subtitle: '키우미집에서 맞이하는 크리스마스',
   common: {
     loading: '불러오는 중이에요',
     retry: '다시 시도',
