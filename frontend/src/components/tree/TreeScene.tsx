@@ -202,8 +202,8 @@ function Walker({ imageUrl, name }: { imageUrl: string; name: string }) {
           onClick={jump}
           aria-label={strings.landing.jumpWalker(name)}
           data-jumps={jumps}
-          // 같은 클래스를 다시 붙여도 애니메이션이 처음부터 다시 돌도록 점프마다 key를 바꾼다
-          key={jumps}
+          // 점프 중에는 다시 뛰지 않고 끝나면 클래스를 떼므로, 다음 점프는 클래스를 다시 붙이기만 해도 처음부터 돈다.
+          // 예전처럼 key를 바꿔 다시 만들면 그림(img)까지 새로 그려져 점프 직전에 깜박였다
           className={cn(
             'pointer-events-auto absolute inset-2 origin-bottom',
             jumping && 'pokemon-jump',

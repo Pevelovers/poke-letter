@@ -239,8 +239,8 @@
   animation: pokemon-hop 0.6s ease-in-out infinite;
 }
 /*
- * 누르면 (0.9초): 웅크림 → 늘어나며 도약 → 꼭대기에서 잠깐 → 천천히 낙하(가속) → 착지 웅크림 → 작은 반동 → 제자리.
- * 낙하는 전체의 약 40%라 천천히 내려오고, 반동은 2px로 작게 한다
+ * 누르면 (0.9초): 바로 도약 → 꼭대기에서 잠깐 → 천천히 낙하(가속) → 착지 웅크림 → 작은 반동 → 제자리.
+ * 점프 직전 웅크림은 뺐다(2026-12-15). 낙하는 전체의 약 40%라 천천히 내려오고, 반동은 2px로 작게 한다
  */
 .pokemon-jump {
   animation: pokemon-jump 0.9s linear;
@@ -254,10 +254,6 @@
 @keyframes pokemon-jump {
   0% {
     transform: translateY(0) scale(1, 1);
-    animation-timing-function: ease-out;
-  }
-  10% {
-    transform: translateY(0) scale(1.1, 0.88);
     animation-timing-function: ease-out;
   }
   30% {
