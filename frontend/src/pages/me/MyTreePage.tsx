@@ -12,6 +12,7 @@ import { PageLayout } from '@/components/layout/PageLayout'
 import { setLastLoginProvider } from '@/lib/last-login-provider'
 import { takeReturnTo } from '@/lib/return-to'
 import { DecorationPager } from '@/components/tree/DecorationPager'
+import { LockedMessageDialog } from '@/components/tree/LockedMessageDialog'
 import { MessageDialog } from '@/components/tree/MessageDialog'
 import { ReplyDialog } from '@/components/tree/ReplyDialog'
 import { ShareButton } from '@/components/tree/ShareButton'
@@ -90,9 +91,10 @@ function toReplyDecoration(reply: ReplyDecoration): Decoration {
  */
 function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
   const [page, setPage] = useState(0)
-  const [lockedNotice, setLockedNotice] = useState(false)
   const [openDexNo, setOpenDexNo] = useState<number | null>(null)
-  const [openMessageId, setOpenMessageId] = useState<number | null>(null)
+  const [openMessage, setOpenMessage] = useState<{ messageId: number; nickname: string } | null>(
+    null,
+  )
   const now = useNow()
   const { data: config } = useQuery(configQuery)
   // 답장은 페이지와 상관없이 전부 온다. 첫 페이지 응답에서 읽는다
@@ -114,12 +116,6 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
     ? replies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(toReplyDecoration)
     : (data?.decorations ?? [])
 
-  const showLockedNotice = () => {
-    // 공개 전에는 장식을 눌러도 내용을 보여 주지 않는다 (POL-RVL-01)
-    setLockedNotice(true)
-    window.setTimeout(() => setLockedNotice(false), 2000)
-  }
-
   return (
     <>
       <section className="flex flex-col items-center gap-2 text-center">
@@ -132,24 +128,14 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
         <TreeScene
           decorations={decorations}
           now={now}
-          // 공개 후에는 답장(음수 번호)과 친구 메시지를 눌러 연다 (US-06, US-15)
-          onDecorationClick={
-            revealed
-              ? (decoration) =>
-                  decoration.messageId < 0
-                    ? setOpenDexNo(-decoration.messageId)
-                    : setOpenMessageId(decoration.messageId)
-              : showLockedNotice
+          // 답장(음수 번호)은 공개 후에만 있고 열기만 한다 (US-15). 친구 메시지는 공개 전에도 눌러
+          // 닉네임만 보고 지울 수 있고, 공개 후에는 내용을 읽는다 (US-06, POL-MSG-06)
+          onDecorationClick={(decoration) =>
+            decoration.messageId < 0
+              ? setOpenDexNo(-decoration.messageId)
+              : setOpenMessage({ messageId: decoration.messageId, nickname: decoration.nickname })
           }
         />
-        {lockedNotice && (
-          <p
-            role="status"
-            className="absolute inset-x-6 top-4 rounded-xl bg-foreground/85 px-4 py-2 text-center text-sm text-background"
-          >
-            {strings.me.lockedMessage}
-          </p>
-        )}
       </div>
 
       {replies.length > 0 && (
@@ -173,13 +159,24 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
 
       <ShareButton treeId={tree.treeId} treeName={strings.common.treeTitle(tree.ownerNickname)} />
 
-      {openMessageId !== null && (
-        <MessageDialog
-          treeId={tree.treeId}
-          messageId={openMessageId}
-          onClose={() => setOpenMessageId(null)}
-        />
-      )}
+      {openMessage &&
+        (revealed ? (
+          <MessageDialog
+            treeId={tree.treeId}
+            messageId={openMessage.messageId}
+            onClose={() => setOpenMessage(null)}
+            // 지운 뒤 없어진 쪽에 머물지 않게 첫 쪽으로 간다
+            onDeleted={() => setPage(0)}
+          />
+        ) : (
+          <LockedMessageDialog
+            treeId={tree.treeId}
+            messageId={openMessage.messageId}
+            nickname={openMessage.nickname}
+            onClose={() => setOpenMessage(null)}
+            onDeleted={() => setPage(0)}
+          />
+        ))}
       {openDexNo !== null && (
         <ReplyDialog treeId={tree.treeId} dexNo={openDexNo} onClose={() => setOpenDexNo(null)} />
       )}
