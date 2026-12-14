@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react'
 
 import type { Decoration } from '@/api/types'
-import { assets, treeSprite } from '@/config/assets'
+import { PixelImage } from '@/components/common/PixelImage'
+import { assets, spriteSize, treeSprite } from '@/config/assets'
 import { isDaytimeInSeoul } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
@@ -47,10 +48,12 @@ interface TreeSceneProps {
   decorations: Decoration[]
   onDecorationClick?: (decoration: Decoration) => void
   now: Date
+  /** 트리 바닥을 걸어 다닐 포켓몬 (랜딩 인기 트리). 어떤 포켓몬의 트리인지 보여 준다 */
+  walker?: { imageUrl: string; name: string }
 }
 
 /** 야외 배경 + 트리 + 볼 장식. 서울 일출·일몰 기준으로 낮과 밤이 바뀐다 (F-TRE-10) */
-export function TreeScene({ decorations, onDecorationClick, now }: TreeSceneProps) {
+export function TreeScene({ decorations, onDecorationClick, now, walker }: TreeSceneProps) {
   const daytime = isDaytimeInSeoul(now)
 
   return (
@@ -70,6 +73,22 @@ export function TreeScene({ decorations, onDecorationClick, now }: TreeSceneProp
       }}
     >
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-16 bg-scene-snow/60" />
+      {walker && (
+        // 트리보다 앞, 눈 바닥 위를 좌우로 걷는다. 누르는 것을 가리지 않게 pointer-events-none
+        <div className="pokemon-walker pointer-events-none absolute bottom-2 left-1/2 z-20 -ml-10 size-20">
+          <div className="pokemon-hop relative size-full overflow-visible">
+            <PixelImage
+              src={walker.imageUrl}
+              alt={walker.name}
+              width={spriteSize.pokemon.width}
+              height={spriteSize.pokemon.height}
+              scale={1}
+              smooth
+              className="absolute top-1/2 left-1/2 max-w-none -translate-1/2"
+            />
+          </div>
+        </div>
+      )}
       <div className="relative mb-8" style={{ width: TREE_WIDTH, height: TREE_HEIGHT }}>
         <div aria-hidden className="tree-sprite absolute inset-0" style={treeStyle} />
         <ul aria-label="장식">

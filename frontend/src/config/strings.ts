@@ -32,7 +32,12 @@ export const strings = {
   },
   landing: {
     headline: '친구에게 포켓몬과 함께\n크리스마스 메시지를 받아 보세요',
-    description: '트리를 만들고 링크를 공유하면, 친구들이 포켓몬과 메시지를 담은 볼을 달아 줘요.',
+    popularTitle: '지금 인기 있는 포켓몬 트리',
+    popularTree: (name: string) => `${name} 트리`,
+    popularRecent: (count: number) => `최근 6시간 동안 편지 ${count}통`,
+    popularAllTime: (count: number) => `지금까지 편지 ${count}통`,
+    visitPopular: (name: string) => `${name} 트리 보러 가기`,
+    noPopular: '아직 포켓몬 트리가 없어요. 첫 편지를 보내 보세요!',
     start: '내 트리 만들기',
     myTree: '내 트리 보기',
   },

@@ -34,6 +34,10 @@ describe('포켓몬 트리 찾기', () => {
     expect(await screen.findByRole('link', { name: /꼬부기.*트리 없음/ })).toBeInTheDocument()
 
     await userEvent.clear(input)
+    await userEvent.type(input, '지라치')
+    expect(await screen.findByRole('link', { name: /지라치.*트리 없음/ })).toBeInTheDocument()
+
+    await userEvent.clear(input)
     await userEvent.type(input, '없는포켓몬')
     expect(await screen.findByText('찾는 포켓몬이 없어요.')).toBeInTheDocument()
   })
