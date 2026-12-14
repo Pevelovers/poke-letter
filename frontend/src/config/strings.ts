@@ -199,6 +199,12 @@ export const strings = {
     lettersClosed: '지금은 편지를 받지 않아요.',
     loginToWrite: '로그인하고 편지를 보내 보세요.',
   },
+  reply: {
+    unread: '새 답장',
+    title: (name: string) => `${name}의 답장`,
+    openFailed: '답장을 열지 못했어요. 잠시 후 다시 시도해 주세요.',
+    repliesHint: (count: number) => `포켓몬 답장 ${count}통이 트리에 달렸어요. 눌러서 열어 보세요.`,
+  },
   pokemonWrite: {
     title: (name: string) => `${name}에게 편지 쓰기`,
     from: (nickname: string) => `보내는 사람: ${nickname}`,

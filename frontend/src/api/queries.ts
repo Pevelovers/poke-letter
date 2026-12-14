@@ -12,6 +12,7 @@ import type {
   PokemonTreeResponse,
   PokemonTreesResponse,
   PublicLetterResponse,
+  ReplyView,
   TreeResponse,
   WritePublicLetterRequest,
   WritePublicLetterResponse,
@@ -104,3 +105,7 @@ export const writePublicLetter = (dexNo: number, request: WritePublicLetterReque
     method: 'POST',
     body: request,
   })
+
+/** 내 트리의 포켓몬 답장 하나 열기 (트리 주인, CSRF, 공개 후). 처음 열면 기록되고, 다시 열어도 같은 응답이다 */
+export const openReply = (treeId: string, dexNo: number) =>
+  apiRequest<ReplyView>(`/trees/${treeId}/replies/${dexNo}/open`, { method: 'POST' })

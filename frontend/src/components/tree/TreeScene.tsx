@@ -46,11 +46,13 @@ const treeStyle = {
 interface TreeSceneProps {
   decorations: Decoration[]
   onDecorationClick?: (decoration: Decoration) => void
+  /** 누를 수 있는 장식만 고른다. 없으면 onDecorationClick이 있을 때 모두 누를 수 있다 */
+  canClick?: (decoration: Decoration) => boolean
   now: Date
 }
 
 /** 야외 배경 + 트리 + 볼 장식. 서울 일출·일몰 기준으로 낮과 밤이 바뀐다 (F-TRE-10) */
-export function TreeScene({ decorations, onDecorationClick, now }: TreeSceneProps) {
+export function TreeScene({ decorations, onDecorationClick, canClick, now }: TreeSceneProps) {
   const daytime = isDaytimeInSeoul(now)
 
   return (
@@ -86,7 +88,11 @@ export function TreeScene({ decorations, onDecorationClick, now }: TreeSceneProp
                 <Ornament
                   decoration={decoration}
                   scale={BALL_SCALE}
-                  onClick={onDecorationClick && (() => onDecorationClick(decoration))}
+                  onClick={
+                    onDecorationClick && (canClick?.(decoration) ?? true)
+                      ? () => onDecorationClick(decoration)
+                      : undefined
+                  }
                 />
               </li>
             )

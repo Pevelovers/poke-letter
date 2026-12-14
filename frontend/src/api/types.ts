@@ -57,13 +57,35 @@ export interface Decoration {
   createdAt: string
   /** 포켓몬 공용 트리에서 내가 쓴 편지 (명세 6장 `mine`). 개인 트리에는 없다 */
   mine?: boolean
+  /** 아직 열지 않은 포켓몬 답장 장식 (명세 6장 `replies`의 `opened: false`) */
+  unreadReply?: boolean
 }
 
-/** 트리 주인이 배치한 포켓몬 (POL-CMP). 공개 전에도 누구나 받는다 */
+/**
+ * 트리 옆 포켓몬: 트리 주인이 연 답장의 포켓몬 (명세 6장, POL-CMP-08). 걷기 연출은 출시 후(#116)라 지금은 쓰지 않는다
+ */
 export interface Companion {
-  slot: number
-  shiny: boolean
-  character: CharacterView
+  dexNo: number
+  pokemon: PokemonView
+}
+
+/** 내 트리에 달리는 포켓몬 답장 장식. 문구는 없고 열기 API로 받는다 (명세 6장) */
+export interface ReplyDecoration {
+  dexNo: number
+  pokemon: PokemonView
+  /** 항상 몬스터볼 */
+  ball: BallView
+  opened: boolean
+  repliedAt: string
+}
+
+/** `POST /trees/{treeId}/replies/{dexNo}/open` 응답. 다시 열어도 같다 */
+export interface ReplyView {
+  dexNo: number
+  pokemon: PokemonView
+  text: string
+  repliedAt: string
+  openedAt: string
 }
 
 export interface PageInfo {
@@ -80,8 +102,10 @@ export interface TreeResponse {
   messageCount: number
   full: boolean
   decorations: Decoration[]
-  /** 0~6개, slot 오름차순. 페이지와 상관없이 항상 전체 */
+  /** 트리 주인이 연 답장의 포켓몬, openedAt 오름차순 */
   companions: Companion[]
+  /** 트리 주인에게만 온다. 페이지 없이 전부, repliedAt 오름차순. 공개 전에는 빈 배열 (POL-PUB-08) */
+  replies?: ReplyDecoration[]
   page: PageInfo
 }
 
