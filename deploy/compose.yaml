@@ -75,6 +75,8 @@ services:
       # 유나이트 포켓몬 이미지 (full/, stamp/). 저장소에 넣지 않고 서버 폴더에 둔다 (#93, #94)
       # 폴더가 없거나 비어 있으면 /unite/* 는 404가 되고 FE가 기본 오너먼트로 대체한다
       - ${UNITE_IMAGE_HOST_DIR:-/srv/pokeletter/unite}:/srv-unite:ro
+      # 랜딩 배경·트리 그림 (#200). 게임 그래픽이라 저장소에 넣지 않는다. 없으면 FE가 풀색 바탕·예전 트리로 대신한다
+      - ${ART_IMAGE_HOST_DIR:-/srv/pokeletter/art-temp}:/srv-art:ro
       # 발급받은 인증서. 지우면 다시 발급받아야 하고, Let's Encrypt 발급 횟수 제한에 걸릴 수 있다
       - caddy-data:/data
       - caddy-config:/config
