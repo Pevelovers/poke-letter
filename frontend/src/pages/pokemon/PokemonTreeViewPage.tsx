@@ -7,6 +7,7 @@ import { ApiError } from '@/api/client'
 import { configQuery, pokemonTreeQuery, reportPublicLetter } from '@/api/queries'
 import type { Decoration, PokemonTreeResponse, PublicLetterDecoration } from '@/api/types'
 import { ActionButton } from '@/components/common/ActionButton'
+import { NoIndex } from '@/components/common/NoIndex'
 import { PixelImage } from '@/components/common/PixelImage'
 import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
@@ -191,6 +192,7 @@ function BackLink() {
 function PokemonNotFound() {
   return (
     <PageLayout className="items-center justify-center gap-3 text-center">
+      <NoIndex />
       <h1 className="text-xl">{strings.pokemonTree.notFoundTitle}</h1>
       <p className="text-muted-foreground">{strings.pokemonTree.notFoundDescription}</p>
       <ActionButton asChild className="mt-4">

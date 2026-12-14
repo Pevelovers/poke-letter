@@ -161,6 +161,10 @@ export const writeUniteLetter = (request: WriteUniteLetterRequest) =>
 export const reportUniteLetter = (letterId: number) =>
   apiRequest<void>(`/unite-letters/${letterId}/reports`, { method: 'POST' })
 
+/** 받은 메시지 삭제 (트리 주인, CSRF). 공개 전에도 되고 즉시 영구 삭제다. 포켓몬 답장은 지울 수 없다 (POL-MSG-06) */
+export const deleteMessage = (treeId: string, messageId: number) =>
+  apiRequest<void>(`/trees/${treeId}/messages/${messageId}`, { method: 'DELETE' })
+
 /** 내 트리의 친구 메시지 하나 열기 (트리 주인, 공개 후). 포켓몬과 내용을 받는다 */
 export const ownerMessageQuery = (treeId: string, messageId: number) =>
   queryOptions({
