@@ -188,9 +188,10 @@ class PokemonTreeService {
 	}
 
 	/**
-	 * 그 종의 기본 폼. 대체 팩 표시(오너먼트로 바꾸기)는 #74에서 개인 트리 응답과 함께 붙인다. 지금은 포켓몬 팩만 있다.
+	 * 그 종의 기본 폼. 랜딩 인기 트리도 쓴다. 없으면 {@code 404 POKEMON_NOT_FOUND}. 대체 팩 표시(오너먼트로 바꾸기)는
+	 * #74에서 개인 트리 응답과 함께 붙인다. 지금은 포켓몬 팩만 있다.
 	 */
-	private PokemonView pokemon(int dexNo) {
+	PokemonView pokemon(int dexNo) {
 		PackCharacter character = characterRepository
 			.findFirstByPackAndDexNoAndForm(CharacterPack.POKEMON.id(), dexNo, BASE_FORM)
 			.orElseThrow(() -> new ApiException(ErrorCode.POKEMON_NOT_FOUND));
