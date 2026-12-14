@@ -40,7 +40,7 @@ export function DevClockToolbar() {
     <div
       role="toolbar"
       aria-label="임시 시계"
-      className="fixed top-1 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-full bg-foreground/85 px-2 py-1 font-sans text-xs text-background shadow"
+      className="fixed bottom-2 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-full bg-foreground/85 px-2 py-1 font-sans text-xs text-background shadow"
     >
       {offsetMs !== 0 && <span>{text.now(formatNow(appNow()))}</span>}
       <button
