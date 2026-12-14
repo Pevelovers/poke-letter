@@ -10,6 +10,7 @@ import { ActionButton } from '@/components/common/ActionButton'
 import { PixelImage } from '@/components/common/PixelImage'
 import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
+import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
 import { DecorationPager } from '@/components/tree/DecorationPager'
 import { TreeScene } from '@/components/tree/TreeScene'
@@ -39,20 +40,13 @@ function toDecoration(letter: PublicLetterDecoration): Decoration {
  */
 export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
   const [page, setPage] = useState(0)
-  const [openLetterId, setOpenLetterId] = useState<number | null>(null)
-  const [lockedNotice, setLockedNotice] = useState(false)
+  const [openLetter, setOpenLetter] = useState<{ letterId: number; nickname: string } | null>(null)
   const now = useNow()
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...pokemonTreeQuery(dexNo, page), placeholderData: keepPreviousData })
 
   if (tree.error instanceof ApiError && tree.error.status === 404) {
     return <PokemonNotFound />
-  }
-
-  const showLockedNotice = () => {
-    // 공개 전에는 닉네임만 보이고 내용은 열 수 없다 (POL-PUB-06)
-    setLockedNotice(true)
-    window.setTimeout(() => setLockedNotice(false), 2000)
   }
 
   const data = tree.data
@@ -89,18 +83,11 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
             <TreeScene
               decorations={decorations}
               now={now}
+              // 공개 전에도 누르면 닉네임만 보고 신고할 수 있는 창이 열린다 (US-16 E3)
               onDecorationClick={(decoration) =>
-                data.revealed ? setOpenLetterId(decoration.messageId) : showLockedNotice()
+                setOpenLetter({ letterId: decoration.messageId, nickname: decoration.nickname })
               }
             />
-            {lockedNotice && (
-              <p
-                role="status"
-                className="absolute inset-x-6 top-4 rounded-xl bg-foreground/85 px-4 py-2 text-center text-sm text-background"
-              >
-                {strings.pokemonTree.lockedMessage}
-              </p>
-            )}
           </div>
 
           {data.letterCount === 0 ? (
@@ -120,13 +107,23 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
 
           <WriteEntry dexNo={dexNo} tree={data} />
 
-          {openLetterId !== null && (
-            <PublicLetterDialog
-              dexNo={dexNo}
-              letterId={openLetterId}
-              onClose={() => setOpenLetterId(null)}
-            />
-          )}
+          {openLetter &&
+            (data.revealed ? (
+              <PublicLetterDialog
+                dexNo={dexNo}
+                letterId={openLetter.letterId}
+                loggedIn={data.me !== undefined}
+                onClose={() => setOpenLetter(null)}
+              />
+            ) : (
+              <LockedLetterDialog
+                dexNo={dexNo}
+                letterId={openLetter.letterId}
+                nickname={openLetter.nickname}
+                loggedIn={data.me !== undefined}
+                onClose={() => setOpenLetter(null)}
+              />
+            ))}
         </>
       )}
     </PageLayout>

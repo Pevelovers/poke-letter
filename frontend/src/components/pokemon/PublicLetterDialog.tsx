@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { publicLetterQuery } from '@/api/queries'
+import { publicLetterQuery, reportPublicLetter } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
+import { ReportButton } from '@/components/report/ReportButton'
 import {
   Dialog,
   DialogContent,
@@ -16,11 +17,17 @@ import { formatDateTime } from '@/lib/time'
 interface PublicLetterDialogProps {
   dexNo: number
   letterId: number
+  loggedIn: boolean
   onClose: () => void
 }
 
 /** 공개 후 공용 트리의 장식을 눌러 편지 하나를 연다 (US-16, 명세 6장 "편지 열기") */
-export function PublicLetterDialog({ dexNo, letterId, onClose }: PublicLetterDialogProps) {
+export function PublicLetterDialog({
+  dexNo,
+  letterId,
+  loggedIn,
+  onClose,
+}: PublicLetterDialogProps) {
   const letter = useQuery(publicLetterQuery(dexNo, letterId))
 
   return (
@@ -51,6 +58,11 @@ export function PublicLetterDialog({ dexNo, letterId, onClose }: PublicLetterDia
             <p className="text-right text-xs text-muted-foreground">
               {formatDateTime(letter.data.createdAt)}
             </p>
+            <ReportButton
+              report={() => reportPublicLetter(letterId)}
+              loggedIn={loggedIn}
+              returnTo={`/pokemon/${dexNo}`}
+            />
           </>
         ) : (
           <DialogHeader>

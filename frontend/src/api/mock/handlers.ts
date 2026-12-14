@@ -255,6 +255,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       return { ...publicDecoration(letter, state.provider !== null), content: letter.content }
     },
   ],
+  ['POST', /^\/public-letters\/(\d+)\/reports$/, (): undefined => undefined],
   [
     'POST',
     /^\/trees\/([A-Za-z0-9]{10})\/replies\/(\d+)\/open$/,
