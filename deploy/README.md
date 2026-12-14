@@ -106,6 +106,53 @@ docker compose up -d --build
 
 바뀐 이미지의 컨테이너만 다시 뜬다. 앱이 다시 뜨는 몇 초 동안 접속이 끊기고, 로그인 세션은 서버 메모리에 있어 **모두 다시 로그인해야 한다**. 스키마 변경은 앱이 시작할 때 Flyway가 적용한다.
 
+## 자동 배포 (GitHub Actions)
+
+`main`에 병합되고 CI(`ci.yml`)가 통과하면 `.github/workflows/deploy.yml`이 **그 커밋**을 운영 서버에 배포한다. 서버에서는 `deploy.sh`가 실행된다. Actions 탭에서 "Deploy → Run workflow"로 수동 배포(커밋·태그 지정, `--rollback`)도 할 수 있다.
+
+- **보안:** 서버는 배포 전용 SSH 키로만 연다. 키는 서버의 `authorized_keys`에서 `command=`로 `deploy.sh`만 실행하도록 묶는다. 키가 새도 `deploy.sh` 외에는 아무것도 못 하고, `deploy.sh`는 커밋 해시·태그·`--rollback` 말고는 거절한다. 워크플로는 저장소 코드를 받아 실행하지 않고, 외부 PR에는 반응하지 않는다(`workflow_run`은 main의 CI 결과만 본다)
+- **22번 포트:** GitHub 러너가 들어오므로 SSH 22번을 전체에 열어 둔다. 비밀번호 로그인은 꺼져 있고 키만 받는다
+- **배포 중단:** 2026-12-23부터 자동 배포는 건너뛴다(D-06). 더 일찍 멈추려면 저장소 변수 `DEPLOY_FREEZE=true`. 수동 실행은 막지 않는다
+- **설정이 없으면** 실패하지 않고 건너뛴다 (`DEPLOY_SSH_KEY`가 없을 때)
+- 서버의 저장소는 배포한 커밋에 맞춰진다(분리 HEAD). 손으로 할 때는 `git pull` 대신 `./deploy.sh`를 쓴다
+- FE만 바뀐 배포는 web 컨테이너만 다시 뜨므로 로그인이 유지된다. BE가 바뀌면 앱이 다시 떠서 로그인이 풀린다
+
+### 처음 한 번 준비
+
+내 컴퓨터에서 배포 전용 키를 만든다 (비밀번호 없음). **개인 키 파일 내용은 어디에도 붙여 넣지 않는다.**
+
+```bash
+ssh-keygen -t ed25519 -N "" -C "github-actions-deploy" -f ~/.ssh/pokeletter-deploy
+```
+
+서버의 `~/.ssh/authorized_keys`에 넣을 줄을 만든다 (공개 키라 화면에 나와도 된다). 출력된 한 줄 전체를 복사한다.
+
+```bash
+printf 'command="/home/ubuntu/poke-letter/deploy/deploy.sh",no-pty,no-port-forwarding,no-X11-forwarding,no-agent-forwarding %s\n' "$(cat ~/.ssh/pokeletter-deploy.pub)"
+```
+
+서버에 접속해 `vim ~/.ssh/authorized_keys`로 열고 맨 아래에 그 줄을 붙여 넣어 저장한다. 기존 줄(내 키)은 건드리지 않는다.
+
+GitHub 쪽 설정 (내 컴퓨터에서 `gh`로):
+
+```bash
+gh api -X PUT repos/Pevelovers/poke-letter/environments/production
+gh secret set DEPLOY_SSH_KEY --env production < ~/.ssh/pokeletter-deploy
+gh secret set DEPLOY_HOST --env production --body 161.33.42.86
+gh secret set DEPLOY_USER --env production --body ubuntu
+ssh-keyscan -t ed25519 161.33.42.86 2>/dev/null | gh secret set DEPLOY_KNOWN_HOSTS --env production
+```
+
+`DEPLOY_KNOWN_HOSTS`는 서버의 신원 확인용이다. 값이 내가 평소 접속하는 서버와 같은지 `ssh-keygen -lf <(ssh-keyscan -t ed25519 161.33.42.86 2>/dev/null)` 지문과 `ssh-keygen -F 161.33.42.86 -l`을 비교하면 더 안전하다.
+
+확인: Actions 탭 → Deploy → Run workflow. 초록색이면 준비 끝이다. 이후 `main` 병합마다 자동으로 배포된다.
+
+### 키를 바꾸거나 자동 배포를 끄려면
+
+- 끄기: 저장소 변수 `DEPLOY_FREEZE=true` (`gh variable set DEPLOY_FREEZE --body true`)
+- 완전히 끊기: 서버 `authorized_keys`에서 `github-actions-deploy` 줄 삭제
+- 키 교체: 위 순서를 다시 하고 옛 줄을 지운다
+
 ## 롤백
 
 새 버전에 문제가 있으면 직전 이미지로 띄운다. 빌드하지 않고 `prev` 이미지를 그대로 쓴다.
