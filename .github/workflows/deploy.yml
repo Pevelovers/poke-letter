@@ -1,0 +1,104 @@
+name: Deploy
+
+# main에 병합돼 CI가 통과하면 운영 서버에 자동 배포한다 (#167).
+#
+# - 배포하는 커밋은 CI가 통과한 바로 그 커밋이다. 그사이 main이 앞서 갔어도 통과한 커밋만 올린다
+# - 서버에는 배포 전용 SSH 키로만 들어가고, 그 키는 서버의 authorized_keys 설정(command=)으로
+#   deploy/deploy.sh 외에는 아무것도 실행하지 못한다. 이 워크플로는 저장소 코드를 받아 실행하지 않는다
+# - 2026-12-23부터는 자동 배포를 멈춘다 (D-06). 급할 때는 Actions 탭에서 수동 실행한다.
+#   그 전에 멈추려면 저장소 변수 DEPLOY_FREEZE=true
+# - 설정(비밀 값)이 없으면 실패하지 않고 건너뛴다. 준비 방법은 deploy/README.md "자동 배포"
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: '배포할 커밋 해시나 v로 시작하는 태그. 비우면 이 실행의 커밋. --rollback이면 직전 이미지로 되돌림'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# 배포는 한 번에 하나씩. 진행 중인 배포는 끊지 않는다
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: 운영 서버 배포
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: production
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    steps:
+      - name: 배포할 대상과 중단 기간 확인
+        id: target
+        env:
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          DISPATCH_REF: ${{ inputs.ref }}
+          DISPATCH_SHA: ${{ github.sha }}
+          FREEZE: ${{ vars.DEPLOY_FREEZE }}
+          HAS_KEY: ${{ secrets.DEPLOY_SSH_KEY != '' }}
+        run: |
+          if [[ "$EVENT" == "workflow_run" ]]; then
+            target="$RUN_SHA"
+          else
+            target="${DISPATCH_REF:-$DISPATCH_SHA}"
+          fi
+          # 서버도 같은 규칙으로 거르지만 여기서 먼저 막는다
+          if [[ ! "$target" =~ ^([0-9a-f]{7,40}|v[0-9][0-9A-Za-z._-]*|--rollback)$ ]]; then
+            echo "::error::허용되지 않는 배포 대상입니다: $target"
+            exit 1
+          fi
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
+          today="$(TZ=Asia/Seoul date +%Y%m%d)"
+          if [[ "$HAS_KEY" != "true" ]]; then
+            echo "::notice::배포 설정(DEPLOY_SSH_KEY)이 없어 건너뜁니다. deploy/README.md의 자동 배포 준비를 하세요."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$EVENT" == "workflow_run" && ( "$today" -ge 20261223 || "$FREEZE" == "true" ) ]]; then
+            echo "::notice::배포 중단 기간이라 자동 배포를 건너뜁니다. 급하면 Actions 탭에서 수동 실행하세요."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: SSH 설정
+        if: steps.target.outputs.skip != 'true'
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: 서버에서 배포
+        if: steps.target.outputs.skip != 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          TARGET: ${{ steps.target.outputs.target }}
+        run: |
+          echo "배포 대상: $TARGET"
+          # 서버의 deploy.sh가 실행된다. 요청 값은 deploy.sh가 SSH_ORIGINAL_COMMAND로 받는다
+          ssh -i ~/.ssh/deploy_key \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o BatchMode=yes \
+            -o ConnectTimeout=20 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=20 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "$TARGET"
+
+      - name: 정리
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
