@@ -3,29 +3,22 @@ import { Link } from '@tanstack/react-router'
 
 import { configQuery, landingQuery, pokemonTreeQuery } from '@/api/queries'
 import { ActionButton } from '@/components/common/ActionButton'
-import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { TreeScene } from '@/components/tree/TreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { toPublicDecoration } from '@/lib/public-letter-decoration'
 
-/** 기본 공개 시각. 설정을 받기 전에도 화면을 그리기 위해 쓴다 */
-const DEFAULT_REVEAL_AT = '2026-12-25T00:00:00+09:00'
-
-/** `/` 공개일, 지금 인기 있는 포켓몬 트리, 시작 버튼 (US-01 1단계, F-LND-01) */
+/** `/` 지금 인기 있는 포켓몬 트리와 시작 버튼 (US-01 1단계, F-LND-01). 남은 날(D-day)은 헤더에 있다 */
 export function LandingPage() {
   const now = useNow()
   const { data: config } = useQuery(configQuery)
-  const revealAt = config?.revealAt ?? DEFAULT_REVEAL_AT
-  const revealed = now.getTime() >= Date.parse(revealAt)
   // 접수가 끝나면 배너를 내린다. 마감 뒤에도 주소로는 편지를 읽을 수 있다
   const showUniteBanner = !config?.uniteCloseAt || now.getTime() < Date.parse(config.uniteCloseAt)
 
   return (
     <PageLayout className="gap-6">
       <section className="flex flex-col items-center gap-3 pt-4 text-center">
-        <RevealBadge revealAt={revealAt} revealed={revealed} now={now} />
         <h1 className="text-2xl leading-snug whitespace-pre-line">{strings.landing.headline}</h1>
       </section>
 
@@ -80,18 +73,8 @@ function PopularTree({ now }: { now: Date }) {
 
   const { pokemon } = popular
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="popular-tree-title">
-      <div className="flex flex-col items-center gap-1 text-center">
-        <p className="text-sm text-muted-foreground">{strings.landing.popularTitle}</p>
-        <h2 id="popular-tree-title" className="text-xl">
-          {strings.landing.popularTree(pokemon.name)}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {popular.basis === 'RECENT'
-            ? strings.landing.popularRecent(popular.letterCount)
-            : strings.landing.popularAllTime(popular.letterCount)}
-        </p>
-      </div>
+    // 어떤 포켓몬의 트리인지는 바닥을 걷는 포켓몬과 아래 버튼으로 알린다 (2026-12-15, 제목·편지 수 문구 삭제)
+    <section className="flex flex-col gap-3" aria-label={strings.landing.popularTree(pokemon.name)}>
       <TreeScene
         decorations={tree?.decorations.map(toPublicDecoration) ?? []}
         now={now}

@@ -10,8 +10,10 @@ describe('LandingPage', () => {
   it('서비스 소개, 공개일, 비공식 고지를 보여 준다', async () => {
     renderRoute('/')
 
-    expect(await screen.findByRole('heading', { name: /크리스마스 메시지/ })).toBeInTheDocument()
-    expect(screen.getByText(/12월 25일에 열려요/)).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+    // 남은 날은 본문 배지 대신 헤더에 보인다
+    expect(screen.queryByText(/12월 25일에 열려요/)).not.toBeInTheDocument()
+    expect(await screen.findByText(/^D-(\d+|DAY)$/)).toBeInTheDocument()
     expect(screen.getByText('비공식 팬 프로젝트')).toBeInTheDocument()
     expect(screen.getByText(/pokeletter\.contact@gmail\.com/)).toBeInTheDocument()
   })
@@ -28,10 +30,10 @@ describe('LandingPage', () => {
     renderRoute('/')
 
     // 목 데이터는 피카츄 편지가 가장 많다
-    expect(await screen.findByRole('heading', { name: '피카츄 트리' })).toBeInTheDocument()
-    expect(screen.getByText('지금 인기 있는 포켓몬 트리')).toBeInTheDocument()
-    expect(screen.getByText(/편지 \d+통/)).toBeInTheDocument()
-    const walker = screen.getByRole('img', { name: '피카츄' })
+    const walker = await screen.findByRole('img', { name: '피카츄' })
+    // 제목·편지 수 문구는 없앴다
+    expect(screen.queryByText('지금 인기 있는 포켓몬 트리')).not.toBeInTheDocument()
+    expect(screen.queryByText(/편지 \d+통/)).not.toBeInTheDocument()
     expect(walker.closest('.pokemon-walker')).not.toBeNull()
     expect((await screen.findAllByRole('img', { name: '몬스터볼' })).length).toBeGreaterThan(0)
 
@@ -52,7 +54,7 @@ describe('LandingPage', () => {
 
   it('예전 소개 문구는 보이지 않는다', async () => {
     renderRoute('/')
-    await screen.findByRole('heading', { name: /크리스마스 메시지/ })
+    await screen.findByRole('heading', { level: 1 })
     expect(
       screen.queryByText(/친구들이 포켓몬과 메시지를 담은 볼을 달아 줘요/),
     ).not.toBeInTheDocument()
