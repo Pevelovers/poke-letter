@@ -232,21 +232,20 @@
 }
 
 /*
- * 트리 바닥을 걸어 다니는 포켓몬 (랜딩 인기 트리, #117). 포켓몬 정면 스프라이트는 왼쪽을 보고 있어서
- * 오른쪽으로 갈 때만 좌우를 뒤집는다. 기기에서 동작 줄이기를 켜면 제자리에 서 있다 (POL-CMP-06)
+ * 트리 바닥을 걸어 다니는 포켓몬 (랜딩 인기 트리, #117). 좌우 이동과 쉬는 시간은 TreeScene의 Walker가 정한다.
+ * 걷는 동안만 통통 뛰는 걸음을 붙이고, 누르면 점프한다. 기기에서 동작 줄이기를 켜면 움직이지 않는다 (POL-CMP-06)
  */
-.pokemon-walker {
-  animation: pokemon-walk 16s linear infinite;
-}
 .pokemon-hop {
   animation: pokemon-hop 0.6s ease-in-out infinite;
 }
-/* 누르면: 웅크림 → 늘어나며 도약 → 꼭대기 → 착지 웅크림 → 작은 반동 → 제자리 (0.5초) */
+/*
+ * 누르면 (0.9초): 웅크림 → 늘어나며 도약 → 꼭대기에서 잠깐 → 천천히 낙하(가속) → 착지 웅크림 → 작은 반동 → 제자리.
+ * 낙하는 전체의 약 40%라 천천히 내려오고, 반동은 2px로 작게 한다
+ */
 .pokemon-jump {
-  animation: pokemon-jump 0.5s ease-out;
+  animation: pokemon-jump 0.9s linear;
 }
 @media (prefers-reduced-motion: reduce) {
-  .pokemon-walker,
   .pokemon-hop,
   .pokemon-jump {
     animation: none;
@@ -255,41 +254,34 @@
 @keyframes pokemon-jump {
   0% {
     transform: translateY(0) scale(1, 1);
+    animation-timing-function: ease-out;
   }
-  15% {
-    transform: translateY(0) scale(1.15, 0.8);
+  10% {
+    transform: translateY(0) scale(1.1, 0.88);
+    animation-timing-function: ease-out;
   }
-  35% {
-    transform: translateY(-28px) scale(0.92, 1.1);
+  30% {
+    transform: translateY(-30px) scale(0.96, 1.05);
+    animation-timing-function: ease-out;
   }
-  55% {
+  40% {
     transform: translateY(-36px) scale(1, 1);
+    animation-timing-function: ease-in;
   }
-  75% {
-    transform: translateY(0) scale(1.12, 0.86);
+  80% {
+    transform: translateY(0) scale(1, 1);
+    animation-timing-function: ease-out;
   }
-  88% {
-    transform: translateY(-6px) scale(0.97, 1.04);
+  87% {
+    transform: translateY(0) scale(1.05, 0.95);
+    animation-timing-function: ease-out;
+  }
+  94% {
+    transform: translateY(-2px) scale(1, 1);
+    animation-timing-function: ease-in-out;
   }
   100% {
     transform: translateY(0) scale(1, 1);
-  }
-}
-@keyframes pokemon-walk {
-  0% {
-    transform: translateX(-110px) scaleX(-1);
-  }
-  48% {
-    transform: translateX(110px) scaleX(-1);
-  }
-  50% {
-    transform: translateX(110px) scaleX(1);
-  }
-  98% {
-    transform: translateX(-110px) scaleX(1);
-  }
-  100% {
-    transform: translateX(-110px) scaleX(-1);
   }
 }
 @keyframes pokemon-hop {

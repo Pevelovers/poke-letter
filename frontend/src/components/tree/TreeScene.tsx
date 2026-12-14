@@ -105,39 +105,98 @@ export function TreeScene({ decorations, onDecorationClick, now, walker }: TreeS
   )
 }
 
-/** 연속으로 눌러도 점프는 이 간격(ms)에 한 번만 한다 */
+/** 연속으로 눌러도 점프는 이 간격(ms)에 한 번만 한다. 점프하는 동안에도 다시 뛰지 않는다 */
 const JUMP_COOLDOWN_MS = 500
 
 /** 점프 애니메이션 길이(ms). index.css의 .pokemon-jump와 같다 */
-const JUMP_DURATION_MS = 500
+const JUMP_DURATION_MS = 900
+
+/** 걷는 범위(트리 가운데 기준 ±px)와 속도(px/초) */
+const WALK_RANGE = 110
+const WALK_SPEED = 28
+
+/** 목적지에 닿으면 이 범위(ms)에서 무작위로 멈춰 쉰다 */
+const PAUSE_MIN_MS = 600
+const PAUSE_MAX_MS = 3000
+
+const randomBetween = (min: number, max: number) => min + Math.random() * (max - min)
 
 /**
- * 트리 바닥을 걷는 포켓몬 (랜딩 인기 트리, #117). 누르면 살짝 웅크렸다가 뛰어오르고, 내려와서 한 번 더 튕긴다.
- * 0.5초 안에 다시 누르면 무시한다. 기기에서 동작 줄이기를 켜면 걷지도 뛰지도 않는다 (index.css)
+ * 트리 바닥을 걷는 포켓몬 (랜딩 인기 트리, #117). 무작위 목적지까지 걸어가 무작위 시간(0.6~3초) 쉬고 다시 걷는다.
+ * 움직임은 화면을 다시 그리지 않도록 요소의 transform을 직접 바꾼다. 포켓몬 정면 스프라이트는 왼쪽을 보고 있어서
+ * 오른쪽으로 갈 때만 좌우를 뒤집는다. 걷는 동안에만 통통 뛰는 걸음(.pokemon-hop)을 붙인다.
+ * 누르면 웅크렸다 뛰어오르고 천천히 내려와 살짝 튕긴다. 기기에서 동작 줄이기를 켜면 가운데에 서 있고 뛰지 않는다
  */
 function Walker({ imageUrl, name }: { imageUrl: string; name: string }) {
   const [jumps, setJumps] = useState(0)
   const [jumping, setJumping] = useState(false)
+  const jumpingRef = useRef(false)
   const lastJumpAt = useRef(0)
   const endTimer = useRef<number | undefined>(undefined)
+  const walkerRef = useRef<HTMLDivElement>(null)
+  const stepRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => () => window.clearTimeout(endTimer.current), [])
 
+  useEffect(() => {
+    const walker = walkerRef.current
+    const step = stepRef.current
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!walker || !step || reduceMotion || typeof window.requestAnimationFrame !== 'function') {
+      return
+    }
+    let x = 0
+    let target = randomBetween(-WALK_RANGE, WALK_RANGE)
+    let facingRight = target > x
+    let restUntil = 0
+    let last = performance.now()
+    let frame = 0
+
+    const tick = (time: number) => {
+      // 탭이 가려졌다 돌아오면 시간이 크게 튀므로 한 번에 너무 많이 움직이지 않게 자른다
+      const elapsed = Math.min(64, time - last)
+      last = time
+      const resting = time < restUntil || jumpingRef.current
+      if (!resting) {
+        const direction = Math.sign(target - x)
+        x += direction * WALK_SPEED * (elapsed / 1000)
+        if (direction !== 0) facingRight = direction > 0
+        if (direction === 0 || (direction > 0 ? x >= target : x <= target)) {
+          x = target
+          restUntil = time + randomBetween(PAUSE_MIN_MS, PAUSE_MAX_MS)
+          target = randomBetween(-WALK_RANGE, WALK_RANGE)
+        }
+      }
+      walker.style.transform = `translateX(${x.toFixed(1)}px) scaleX(${facingRight ? -1 : 1})`
+      step.classList.toggle('pokemon-hop', !resting)
+      frame = window.requestAnimationFrame(tick)
+    }
+    frame = window.requestAnimationFrame(tick)
+    return () => window.cancelAnimationFrame(frame)
+  }, [])
+
   const jump = () => {
     const now = Date.now()
-    if (now - lastJumpAt.current < JUMP_COOLDOWN_MS) return
+    if (jumpingRef.current || now - lastJumpAt.current < JUMP_COOLDOWN_MS) return
     lastJumpAt.current = now
+    jumpingRef.current = true
     setJumps((count) => count + 1)
     setJumping(true)
     // 애니메이션 끝 이벤트는 브라우저마다 이름이 달라 시간으로 끝낸다. 점프 길이(index.css)와 같다
     window.clearTimeout(endTimer.current)
-    endTimer.current = window.setTimeout(() => setJumping(false), JUMP_DURATION_MS)
+    endTimer.current = window.setTimeout(() => {
+      jumpingRef.current = false
+      setJumping(false)
+    }, JUMP_DURATION_MS)
   }
 
   return (
     // 걷는 칸 자체는 누르기를 막지 않고, 포켓몬 그림 부분만 누를 수 있다
-    <div className="pokemon-walker pointer-events-none absolute bottom-2 left-1/2 z-20 -ml-10 size-20">
-      <div className={cn('relative size-full', !jumping && 'pokemon-hop')}>
+    <div
+      ref={walkerRef}
+      className="pokemon-walker pointer-events-none absolute bottom-2 left-1/2 z-20 -ml-10 size-20"
+    >
+      <div ref={stepRef} className="relative size-full">
         <button
           type="button"
           onClick={jump}
