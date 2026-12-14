@@ -12,11 +12,13 @@ import { PageLayout } from '@/components/layout/PageLayout'
 import { setLastLoginProvider } from '@/lib/last-login-provider'
 import { takeReturnTo } from '@/lib/return-to'
 import { DecorationPager } from '@/components/tree/DecorationPager'
+import { MessageDialog } from '@/components/tree/MessageDialog'
 import { ReplyDialog } from '@/components/tree/ReplyDialog'
 import { ShareButton } from '@/components/tree/ShareButton'
 import { TreeScene } from '@/components/tree/TreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
+import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 
 import { CreateTreeForm } from './CreateTreeForm'
 
@@ -90,6 +92,7 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
   const [page, setPage] = useState(0)
   const [lockedNotice, setLockedNotice] = useState(false)
   const [openDexNo, setOpenDexNo] = useState<number | null>(null)
+  const [openMessageId, setOpenMessageId] = useState<number | null>(null)
   const now = useNow()
   const { data: config } = useQuery(configQuery)
   // 답장은 페이지와 상관없이 전부 온다. 첫 페이지 응답에서 읽는다
@@ -105,6 +108,8 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
     enabled: !onReplyPage,
   })
   const revealed = first?.revealed ?? false
+  // 남은 시간이 0이 되면 서버에 다시 묻고, 서버가 공개했을 때만 연다 (POL-RVL-04)
+  useRevealRefetch(config?.revealAt, first?.revealed)
   const decorations = onReplyPage
     ? replies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(toReplyDecoration)
     : (data?.decorations ?? [])
@@ -127,11 +132,15 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
         <TreeScene
           decorations={decorations}
           now={now}
-          // 공개 후에는 답장만 눌러 연다. 친구 메시지 열기는 개봉 화면(#21)에서 붙인다
+          // 공개 후에는 답장(음수 번호)과 친구 메시지를 눌러 연다 (US-06, US-15)
           onDecorationClick={
-            revealed ? (decoration) => setOpenDexNo(-decoration.messageId) : showLockedNotice
+            revealed
+              ? (decoration) =>
+                  decoration.messageId < 0
+                    ? setOpenDexNo(-decoration.messageId)
+                    : setOpenMessageId(decoration.messageId)
+              : showLockedNotice
           }
-          canClick={revealed ? (decoration) => decoration.messageId < 0 : undefined}
         />
         {lockedNotice && (
           <p
@@ -164,6 +173,13 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
 
       <ShareButton treeId={tree.treeId} treeName={strings.common.treeTitle(tree.ownerNickname)} />
 
+      {openMessageId !== null && (
+        <MessageDialog
+          treeId={tree.treeId}
+          messageId={openMessageId}
+          onClose={() => setOpenMessageId(null)}
+        />
+      )}
       {openDexNo !== null && (
         <ReplyDialog treeId={tree.treeId} dexNo={openDexNo} onClose={() => setOpenDexNo(null)} />
       )}

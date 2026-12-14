@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
+import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 import { writeBlockedReason } from '@/lib/public-letter-quota'
 import { QuotaNotice } from '@/components/pokemon/QuotaNotice'
 
@@ -44,6 +45,7 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
   const now = useNow()
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...pokemonTreeQuery(dexNo, page), placeholderData: keepPreviousData })
+  useRevealRefetch(config?.revealAt, tree.data?.revealed)
 
   if (tree.error instanceof ApiError && tree.error.status === 404) {
     return <PokemonNotFound />

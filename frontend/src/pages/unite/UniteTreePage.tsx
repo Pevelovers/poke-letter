@@ -14,6 +14,7 @@ import { UniteStamp } from '@/components/unite/UniteStamp'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
+import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 
 /** 마감일을 "2027년 3월 23일"처럼 서울 기준으로 보여 준다 */
 function formatCloseDate(iso: string): string {
@@ -35,6 +36,7 @@ export function UniteTreePage() {
   const now = useNow()
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...uniteTreeQuery(page), placeholderData: keepPreviousData })
+  useRevealRefetch(config?.revealAt, tree.data?.revealed)
   // 신고는 로그인한 회원만 한다. 비로그인이면 401이라 로그인 안내로 이어진다 (POL-RPT-01)
   const me = useQuery(meQuery)
   const loggedIn = me.isSuccess

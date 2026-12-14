@@ -12,6 +12,7 @@ import { DecorationPager } from '@/components/tree/DecorationPager'
 import { TreeScene } from '@/components/tree/TreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
+import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 
 /** `/t/:treeId` 공유 링크로 들어온 트리 보기 (US-03, F-TRE-03) */
 export function TreeViewPage({ treeId }: { treeId: string }) {
@@ -19,6 +20,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
   const now = useNow()
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...treeQuery(treeId, page), placeholderData: keepPreviousData })
+  useRevealRefetch(config?.revealAt, tree.data?.revealed)
 
   if (tree.error instanceof ApiError && tree.error.status === 404) {
     return <TreeNotFound />

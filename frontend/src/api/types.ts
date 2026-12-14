@@ -287,3 +287,14 @@ export interface WriteUniteLetterRequest {
   uniteCharacterId: number
   allowMasking: boolean
 }
+
+/** 트리 주인이 공개 후 여는 친구 메시지 하나 (명세 3장). 포켓몬은 이로치면 이로치 이미지다 */
+export interface OwnerMessageResponse {
+  messageId: number
+  nickname: string
+  content: string
+  shiny: boolean
+  character: CharacterView
+  ball: BallView
+  createdAt: string
+}

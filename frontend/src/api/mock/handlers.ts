@@ -9,6 +9,7 @@ import type {
   CreateTreeResponse,
   LoginProvider,
   MeResponse,
+  OwnerMessageResponse,
   PokemonTreeResponse,
   PokemonTreesResponse,
   PokemonView,
@@ -320,6 +321,25 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       }
       if (!existing) saveMockState({ ...state, uniteLetters: [...letters, letter] })
       return uniteDecoration(letter)
+    },
+  ],
+  [
+    'GET',
+    /^\/trees\/([A-Za-z0-9]{10})\/messages\/(\d+)$/,
+    (state, [treeId, messageText]): OwnerMessageResponse => {
+      const message = state.trees[treeId]?.messages.find(
+        (item) => item.messageId === Number(messageText),
+      )
+      if (!message) throw new Error('목 메시지가 없습니다')
+      return {
+        messageId: message.messageId,
+        nickname: message.nickname,
+        content: message.content,
+        shiny: message.shiny,
+        character: characterView(message),
+        ball: message.ball,
+        createdAt: message.createdAt,
+      }
     },
   ],
   [

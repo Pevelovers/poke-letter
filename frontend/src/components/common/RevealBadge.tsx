@@ -13,7 +13,10 @@ export function RevealBadge({ revealAt, revealed, now }: RevealBadgeProps) {
     <p className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 font-game text-base text-accent-foreground">
       {revealed
         ? strings.common.revealed
-        : `${strings.common.revealDate} · ${strings.common.dDay(daysUntil(revealAt, now))}`}
+        : now.getTime() >= Date.parse(revealAt)
+          ? // 공개 시각은 지났지만 서버가 아직 공개하지 않았다. 서버가 공개하면 열린다 (POL-RVL-04)
+            strings.common.revealing
+          : `${strings.common.revealDate} · ${strings.common.dDay(daysUntil(revealAt, now))}`}
     </p>
   )
 }
