@@ -259,6 +259,11 @@ export const strings = {
     from: (nickname: string) => `${nickname}의 메시지`,
     loadFailed: '메시지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
+  notFound: {
+    title: '페이지를 찾을 수 없어요',
+    description: '주소가 잘못되었거나 없어진 페이지예요.',
+    home: '처음으로',
+  },
   report: {
     open: '신고하기',
     title: '이 편지를 신고할까요?',

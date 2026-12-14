@@ -3,6 +3,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 
+import { NotFoundPage } from '@/pages/NotFoundPage'
 import { DevClockToolbar } from '@/components/dev/DevClockToolbar'
 
 interface RouterContext {
@@ -11,6 +12,8 @@ interface RouterContext {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootLayout,
+  // 어느 경로에도 맞지 않는 주소는 모두 이 화면으로 온다
+  notFoundComponent: NotFoundPage,
 })
 
 function RootLayout() {
