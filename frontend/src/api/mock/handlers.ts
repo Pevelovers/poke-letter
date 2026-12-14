@@ -19,11 +19,23 @@ import type {
   WritePublicLetterRequest,
   WritePublicLetterResponse,
   TreeResponse,
+  UniteCharactersResponse,
+  UniteDecoration,
+  UniteLetterResponse,
+  UniteTreeResponse,
+  WriteUniteLetterRequest,
 } from '../types'
 import { letterWindow } from '@/lib/time'
 
 import { mockCharacters } from './characters'
-import { mockBalls, mockPublicLetters, type MockPublicLetter } from './fixtures'
+import {
+  mockBalls,
+  mockPublicLetters,
+  mockUniteCharacters,
+  mockUniteLetters,
+  type MockPublicLetter,
+  type MockUniteLetter,
+} from './fixtures'
 import {
   findOwnedTree,
   isMockRevealed,
@@ -61,6 +73,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       loginProviders: ['google', 'kakao', 'naver'],
       characterPack: 'pokemon',
       notice: null,
+      uniteCloseAt: '2027-03-23T09:00:00+09:00',
     }),
   ],
   [
@@ -256,6 +269,59 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     },
   ],
   ['POST', /^\/public-letters\/(\d+)\/reports$/, (): undefined => undefined],
+  ['POST', /^\/unite-letters\/(\d+)\/reports$/, (): undefined => undefined],
+  [
+    'GET',
+    /^\/unite-characters$/,
+    (): UniteCharactersResponse => ({ characters: mockUniteCharacters }),
+  ],
+  [
+    'GET',
+    /^\/unite-tree$/,
+    (state, _params, _body, query): UniteTreeResponse => {
+      const page = Number(query.get('page') ?? 0)
+      const size = Number(query.get('size') ?? 20)
+      // 최근 편지부터 (명세 7장)
+      const letters = uniteLettersOf(state).toReversed()
+      return {
+        revealed: isMockRevealed(REVEAL_AT),
+        acceptingLetters: true,
+        closeAt: '2027-03-23T09:00:00+09:00',
+        letterCount: letters.length,
+        decorations: letters.slice(page * size, (page + 1) * size).map(uniteDecoration),
+        page: { number: page, size, totalPages: Math.max(1, Math.ceil(letters.length / size)) },
+      }
+    },
+  ],
+  [
+    'GET',
+    /^\/unite-tree\/letters\/(\d+)$/,
+    (state, [letterText]): UniteLetterResponse => {
+      const letter = uniteLettersOf(state).find((item) => item.letterId === Number(letterText))
+      if (!letter) throw new Error('목 유나이트 편지가 없습니다')
+      return { ...uniteDecoration(letter), content: letter.content }
+    },
+  ],
+  [
+    'POST',
+    /^\/unite-tree\/letters$/,
+    (state, _params, body): UniteDecoration => {
+      // 목은 도배·사칭 닉네임 에러를 내지 않는다 (요청은 성공한다는 약속). 에러 화면은 테스트에서 확인한다
+      const request = body as WriteUniteLetterRequest
+      const letters = uniteLettersOf(state)
+      const existing = letters.find((letter) => letter.requestId === request.requestId)
+      const letter: MockUniteLetter = existing ?? {
+        letterId: Math.max(...letters.map((item) => item.letterId)) + 1,
+        nickname: request.nickname,
+        content: request.content,
+        uniteCharacterId: request.uniteCharacterId,
+        requestId: request.requestId,
+        createdAt: new Date().toISOString(),
+      }
+      if (!existing) saveMockState({ ...state, uniteLetters: [...letters, letter] })
+      return uniteDecoration(letter)
+    },
+  ],
   [
     'POST',
     /^\/trees\/([A-Za-z0-9]{10})\/replies\/(\d+)\/open$/,
@@ -318,6 +384,21 @@ function replyDecorations(state: MockState): ReplyDecoration[] {
     opened: state.openedReplies?.[dexNo] !== undefined,
     repliedAt: REVEAL_AT,
   }))
+}
+
+function uniteLettersOf(state: MockState): MockUniteLetter[] {
+  return state.uniteLetters ?? mockUniteLetters
+}
+
+function uniteDecoration(letter: MockUniteLetter): UniteDecoration {
+  return {
+    letterId: letter.letterId,
+    nickname: letter.nickname,
+    uniteCharacter:
+      mockUniteCharacters.find((item) => item.uniteCharacterId === letter.uniteCharacterId) ??
+      mockUniteCharacters[0],
+    createdAt: letter.createdAt,
+  }
 }
 
 function publicLettersOf(state: MockState): MockPublicLetter[] {

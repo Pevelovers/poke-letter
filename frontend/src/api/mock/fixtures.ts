@@ -1,4 +1,5 @@
-import type { BallView } from '../types'
+import type { BallView, UniteCharacter } from '../types'
+import { mockCharacters } from './characters'
 
 /**
  * 목 API용 데이터. 이미지는 외부 스프라이트 URL을 그대로 쓴다 (POL-IP-03).
@@ -108,3 +109,37 @@ function publicLetter(dexNo: number, index: number): MockPublicLetter {
     createdAt: new Date(Date.parse('2026-12-15T09:00:00+09:00') + index * 3_600_000).toISOString(),
   }
 }
+
+/**
+ * 목 모드의 유나이트 포켓몬. 서버 이미지(`/unite/...`)는 저장소에 없으므로 일반 스프라이트로 대신한다.
+ * 이미지가 안 뜨면 기본 오너먼트를 보여 주는 동작은 `public/unite/`가 없는 로컬 개발에서도 확인할 수 있다 (POL-IP-03)
+ */
+export const mockUniteCharacters: UniteCharacter[] = mockCharacters
+  .filter((character) => character.form === 'base')
+  .slice(0, 24)
+  .map((character, index) => ({
+    uniteCharacterId: 35900 + index,
+    dexNo: character.dexNo,
+    name: character.name,
+    slug: `mock-${character.dexNo}`,
+    imageUrl: character.imageUrl,
+    stampImageUrl: character.imageUrl,
+  }))
+
+export interface MockUniteLetter {
+  letterId: number
+  nickname: string
+  content: string
+  uniteCharacterId: number
+  requestId?: string
+  createdAt: string
+}
+
+/** 두 쪽 반(45통)이라 쪽 넘김을 확인할 수 있다 */
+export const mockUniteLetters: MockUniteLetter[] = [...Array(45).keys()].map((index) => ({
+  letterId: 501 + index,
+  nickname: mockNicknames[index % mockNicknames.length],
+  content: '3년 동안 고마웠어. 다들 건강하게 지내!',
+  uniteCharacterId: mockUniteCharacters[index % mockUniteCharacters.length].uniteCharacterId,
+  createdAt: new Date(Date.parse('2026-12-15T09:00:00+09:00') + index * 1_800_000).toISOString(),
+}))

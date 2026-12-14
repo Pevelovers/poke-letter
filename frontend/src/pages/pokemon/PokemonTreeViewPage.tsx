@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 
 import { ApiError } from '@/api/client'
-import { configQuery, pokemonTreeQuery } from '@/api/queries'
+import { configQuery, pokemonTreeQuery, reportPublicLetter } from '@/api/queries'
 import type { Decoration, PokemonTreeResponse, PublicLetterDecoration } from '@/api/types'
 import { ActionButton } from '@/components/common/ActionButton'
 import { PixelImage } from '@/components/common/PixelImage'
@@ -117,10 +117,10 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
               />
             ) : (
               <LockedLetterDialog
-                dexNo={dexNo}
-                letterId={openLetter.letterId}
                 nickname={openLetter.nickname}
+                report={() => reportPublicLetter(openLetter.letterId)}
                 loggedIn={data.me !== undefined}
+                returnTo={`/pokemon/${dexNo}`}
                 onClose={() => setOpenLetter(null)}
               />
             ))}
