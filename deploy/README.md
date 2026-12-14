@@ -227,6 +227,31 @@ http://localhost:8080
 
 끝나면 `docker compose down`으로 내린다 (`-v`를 붙이면 DB 데이터도 지워진다).
 
+## 배경·트리 그림
+
+랜딩의 배경(키우미집 마당 낮·밤)과 트리(낮·밤) 그림은 게임 그래픽이라 공개 저장소에 넣지 않는다 (#200). 서버 폴더 `/srv/pokeletter/art-temp`(`.env`의 `ART_IMAGE_HOST_DIR`, 없으면 이 기본값)에 두면 web이 `/art-temp/*`로 내려준다. 파일이 없으면 404이고, FE는 배경을 풀색 바탕으로, 트리를 예전 눈 덮인 트리로 대신 그린다.
+
+필요한 파일: `page-bg-day.png`, `page-bg-night.png`, `tree-day.png`, `tree-night.png` (로컬 `frontend/public/art-temp/`)
+
+내 컴퓨터에서 올린다. 폴더를 먼저 만든다:
+
+```bash
+ssh -i ~/.ssh/pokeletter.key ubuntu@<서버 IP> 'sudo mkdir -p /srv/pokeletter/art-temp && sudo chown ubuntu /srv/pokeletter/art-temp'
+```
+
+```bash
+cd frontend/public/art-temp
+rsync -av -e "ssh -i ~/.ssh/pokeletter.key" page-bg-day.png page-bg-night.png tree-day.png tree-night.png ubuntu@<서버 IP>:/srv/pokeletter/art-temp/
+```
+
+```bash
+# 확인: 200이 나와야 한다
+curl -sI https://<사이트 주소>/art-temp/page-bg-day.png | head -1
+```
+
+- 그림을 바꾸면 rsync로 다시 올린다. web을 다시 띄울 필요는 없다. 브라우저 캐시가 1일이라 같은 이름으로 바꾼 그림은 늦게 반영된다
+- **서버를 옮길 때 이 폴더도 함께 옮긴다.** 저장소에 없으므로 clone만으로는 복구되지 않는다
+
 ## 유나이트 이미지
 
 유나이트 포켓몬 이미지는 공개 저장소에 넣지 않는다 (#93). 서버 폴더 `/srv/pokeletter/unite`(`.env`의 `UNITE_IMAGE_HOST_DIR`)에 `full/`, `stamp/`로 두면 web이 `/unite/*`로 내려준다. 파일이 없으면 404이고 FE는 기본 오너먼트로 대신 보여 준다.
