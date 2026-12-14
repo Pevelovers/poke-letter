@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
 import { createTree, queryKeys } from '@/api/queries'
@@ -21,6 +21,8 @@ export function CreateTreeForm() {
   const [error, setError] = useState<string>()
   const [privacyChecked, setPrivacyChecked] = useState(false)
   const [privacyError, setPrivacyError] = useState<string>()
+  // 두 번 눌러도 POST /trees는 한 번만 보낸다. 상태 갱신을 기다리지 않는 동기 플래그다
+  const submitting = useRef(false)
 
   const mutation = useMutation({
     mutationFn: createTree,
@@ -35,14 +37,19 @@ export function CreateTreeForm() {
         setError(strings.common.networkError)
       }
     },
+    onSettled: () => {
+      submitting.current = false
+    },
   })
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
+    if (submitting.current) return
     const nicknameMissing = nickname.trim() === ''
     setError(nicknameMissing ? strings.me.nicknameRequired : undefined)
     setPrivacyError(privacyChecked ? undefined : strings.me.privacyRequired)
     if (nicknameMissing || !privacyChecked) return
+    submitting.current = true
     mutation.mutate(nickname.trim())
   }
 

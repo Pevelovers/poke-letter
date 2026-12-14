@@ -41,6 +41,23 @@ describe('MyTreePage', () => {
     expect(router.state.location.pathname).toBe('/me')
   })
 
+  it('트리 만들기를 빠르게 두 번 눌러도 요청은 한 번만 나간다', async () => {
+    const original = client.apiRequest
+    const spy = vi
+      .spyOn(client, 'apiRequest')
+      .mockImplementation((path, options) => original(path, options))
+    renderRoute('/me')
+
+    await userEvent.type(await screen.findByLabelText('닉네임을 정해 주세요'), '지우')
+    await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
+    await userEvent.dblClick(screen.getByRole('button', { name: '트리 만들기' }))
+
+    await screen.findByRole('heading', { name: '지우 의 트리' })
+    expect(
+      spy.mock.calls.filter(([path, options]) => path === '/trees' && options?.method === 'POST'),
+    ).toHaveLength(1)
+  })
+
   it('닉네임은 10자까지만 입력된다', async () => {
     renderRoute('/me')
 

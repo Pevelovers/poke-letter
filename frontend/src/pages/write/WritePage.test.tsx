@@ -128,4 +128,57 @@ describe('WritePage', () => {
     expect(useDraftStore.getState().drafts[TREE_ID]?.content).toBe('또 보냄')
     expect(screen.getByRole('button', { name: '보내기' })).toBeEnabled()
   })
+
+  it('중복 저장 방지 번호(requestId)를 보내고, 실패 후 다시 보내도 같은 번호를 쓴다', async () => {
+    setDraft({ nickname: '이슬', content: '안녕', characterId: 13300 })
+    const requests: Array<{ requestId?: string }> = []
+    let fail = true
+    interceptSend(async (body) => {
+      requests.push(body as { requestId?: string })
+      if (fail) throw new ApiError(500, { code: 'INTERNAL_ERROR', message: '오류' })
+      return {
+        messageId: 1,
+        nickname: '이슬',
+        ball: { ballId: 4, name: '몬스터볼', imageUrl: '' },
+        shiny: false,
+        character: { characterId: 13300, name: '이브이', imageUrl: '' },
+      }
+    })
+    renderRoute(WRITE)
+
+    await userEvent.click(await screen.findByRole('button', { name: '보내기' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('전송하지 못했어요')
+    fail = false
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }))
+    await screen.findByRole('heading', { name: '이브이와 함께 보냈어요' })
+
+    expect(requests).toHaveLength(2)
+    expect(requests[0].requestId).toMatch(/^[0-9a-f-]{36}$/)
+    expect(requests[1].requestId).toBe(requests[0].requestId)
+    // 성공하면 초안과 함께 번호도 지운다
+    expect(useDraftStore.getState().drafts[TREE_ID]).toBeUndefined()
+  })
+
+  it('빠르게 두 번 눌러도 한 번만 보낸다', async () => {
+    setDraft({ nickname: '이슬', content: '안녕', characterId: 13300 })
+    let sent = 0
+    interceptSend(async () => {
+      sent += 1
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      return {
+        messageId: 1,
+        nickname: '이슬',
+        ball: { ballId: 4, name: '몬스터볼', imageUrl: '' },
+        shiny: false,
+        character: { characterId: 13300, name: '이브이', imageUrl: '' },
+      }
+    })
+    renderRoute(WRITE)
+
+    const send = await screen.findByRole('button', { name: '보내기' })
+    await userEvent.dblClick(send)
+    await screen.findByRole('heading', { name: '이브이와 함께 보냈어요' })
+
+    expect(sent).toBe(1)
+  })
 })

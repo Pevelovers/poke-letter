@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
 import { createMessage, queryKeys, treeQuery } from '@/api/queries'
@@ -37,9 +37,21 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   // 욕설로 한 번 거절된 닉네임·내용. 새로고침하면 사라지는 메모리 값이다 (POL-FLT-07)
   const [rejected, setRejected] = useState<{ nickname: string; content: string } | null>(null)
 
+  // 두 번 눌러도 한 번만 보낸다. 상태 갱신을 기다리지 않는 동기 플래그다
+  const sending = useRef(false)
+
   const mutation = useMutation({
-    mutationFn: ({ characterId, allowMasking }: { characterId: number; allowMasking: boolean }) =>
+    mutationFn: ({
+      requestId,
+      characterId,
+      allowMasking,
+    }: {
+      requestId: string
+      characterId: number
+      allowMasking: boolean
+    }) =>
       createMessage(treeId, {
+        requestId,
         nickname: draft.nickname.trim(),
         content: draft.content,
         characterId,
@@ -65,12 +77,16 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
         setFormError(strings.write.failed)
       }
     },
+    onSettled: () => {
+      sending.current = false
+    },
   })
 
   const pokemonMissing = draft.characterId === null
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
+    if (sending.current) return
     const errors = {
       nickname: draft.nickname.trim() === '' ? strings.write.needNickname : undefined,
       content: draft.content.trim() === '' ? strings.write.needContent : undefined,
@@ -85,7 +101,12 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
     }
     setFormError(undefined)
     // 거절된 뒤 고친 내용은 마스킹해서라도 보낸다
-    mutation.mutate({ characterId: draft.characterId, allowMasking: rejected !== null })
+    // 중복 저장 방지 번호는 쓰던 내용과 함께 보관하고, 실패 후 다시 보낼 때도 같은 번호를 쓴다.
+    // 전송에 성공해 초안을 지울 때 함께 지워진다 (#81, POL-MSG-05)
+    const requestId = draft.requestId ?? crypto.randomUUID()
+    if (!draft.requestId) update(treeId, { requestId })
+    sending.current = true
+    mutation.mutate({ requestId, characterId: draft.characterId, allowMasking: rejected !== null })
   }
 
   return (

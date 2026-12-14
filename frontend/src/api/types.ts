@@ -118,6 +118,8 @@ export interface ErrorResponse {
 }
 
 export interface CreateMessageRequest {
+  /** 중복 저장 방지 번호(UUID). 서버는 필수로 받고 없으면 400이다 (#81) */
+  requestId: string
   nickname: string
   content: string
   characterId: number
