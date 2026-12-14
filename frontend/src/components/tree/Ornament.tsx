@@ -1,12 +1,12 @@
 import type { Decoration } from '@/api/types'
-import { PixelImage } from '@/components/common/PixelImage'
 import { Sparkle } from '@/components/common/Sparkle'
-import { spriteSize } from '@/config/assets'
+import { BallImage } from '@/components/tree/BallImage'
 import { strings } from '@/config/strings'
 
 interface OrnamentProps {
   decoration: Decoration
-  scale: 1 | 2 | 3 | 4
+  /** 볼을 그릴 칸의 한 변(px). 모든 볼을 같은 크기로 그린다 */
+  size: number
   onClick?: () => void
 }
 
@@ -14,17 +14,11 @@ interface OrnamentProps {
  * 트리에 달린 장식 하나와 보낸 사람 닉네임. 공개 전후 모두 볼을 달고, 이로치가 든 볼은 반짝인다 (#70, #72).
  * 공개 후 담긴 포켓몬은 볼을 눌렀을 때와 열린 편지지에서 보여 준다.
  */
-export function Ornament({ decoration, scale, onClick }: OrnamentProps) {
+export function Ornament({ decoration, size, onClick }: OrnamentProps) {
   const content = (
     <>
       <Sparkle active={decoration.shiny}>
-        <PixelImage
-          src={decoration.ball.imageUrl}
-          alt={decoration.ball.name}
-          width={spriteSize.ball.width}
-          height={spriteSize.ball.height}
-          scale={scale}
-        />
+        <BallImage src={decoration.ball.imageUrl} alt={decoration.ball.name} size={size} />
       </Sparkle>
       {/* 닉네임은 최대 10자(POL-MSG-02)라 줄이지 않고 한 줄로 다 보여 준다. 볼 아래에 살짝 겹쳐 둔다 */}
       <span className="relative z-10 -mt-2 rounded-full bg-background/45 px-1.5 font-game text-base leading-5 whitespace-nowrap text-foreground">

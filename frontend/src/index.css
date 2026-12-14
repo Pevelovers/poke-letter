@@ -241,10 +241,38 @@
 .pokemon-hop {
   animation: pokemon-hop 0.6s ease-in-out infinite;
 }
+/* 누르면: 웅크림 → 늘어나며 도약 → 꼭대기 → 착지 웅크림 → 작은 반동 → 제자리 (0.5초) */
+.pokemon-jump {
+  animation: pokemon-jump 0.5s ease-out;
+}
 @media (prefers-reduced-motion: reduce) {
   .pokemon-walker,
-  .pokemon-hop {
+  .pokemon-hop,
+  .pokemon-jump {
     animation: none;
+  }
+}
+@keyframes pokemon-jump {
+  0% {
+    transform: translateY(0) scale(1, 1);
+  }
+  15% {
+    transform: translateY(0) scale(1.15, 0.8);
+  }
+  35% {
+    transform: translateY(-28px) scale(0.92, 1.1);
+  }
+  55% {
+    transform: translateY(-36px) scale(1, 1);
+  }
+  75% {
+    transform: translateY(0) scale(1.12, 0.86);
+  }
+  88% {
+    transform: translateY(-6px) scale(0.97, 1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
   }
 }
 @keyframes pokemon-walk {

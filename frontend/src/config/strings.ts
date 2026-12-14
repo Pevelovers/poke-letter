@@ -38,6 +38,7 @@ export const strings = {
     popularAllTime: (count: number) => `지금까지 편지 ${count}통`,
     visitPopular: (name: string) => `${name} 트리 보러 가기`,
     noPopular: '아직 포켓몬 트리가 없어요. 첫 편지를 보내 보세요!',
+    jumpWalker: (name: string) => `${name} 점프시키기`,
     start: '내 트리 만들기',
     myTree: '내 트리 보기',
   },

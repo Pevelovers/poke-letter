@@ -1,15 +1,19 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import type { Decoration } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
 import { assets, spriteSize, treeSprite } from '@/config/assets'
+import { strings } from '@/config/strings'
 import { isDaytimeInSeoul } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 import { Ornament } from './Ornament'
 
-/** 볼 장식 배율 (design.md §1) */
-const BALL_SCALE = 2
+/**
+ * 볼 장식 한 변(px). 볼 그림의 여백을 잘라 모든 볼을 이 크기로 통일한다 (2026-12-15, 이전: 원본 30px의 2배라
+ * 실제 볼 크기가 출처마다 달랐다). 장식 자리 사이 가장 좁은 간격(약 54px)보다 작게 둔다
+ */
+const BALL_SIZE = 40
 
 const TREE_WIDTH = Math.round(treeSprite.frameWidth * treeSprite.scale * treeSprite.widthRatio)
 const TREE_HEIGHT = treeSprite.frameHeight * treeSprite.scale
@@ -73,22 +77,7 @@ export function TreeScene({ decorations, onDecorationClick, now, walker }: TreeS
       }}
     >
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-16 bg-scene-snow/60" />
-      {walker && (
-        // 트리보다 앞, 눈 바닥 위를 좌우로 걷는다. 누르는 것을 가리지 않게 pointer-events-none
-        <div className="pokemon-walker pointer-events-none absolute bottom-2 left-1/2 z-20 -ml-10 size-20">
-          <div className="pokemon-hop relative size-full overflow-visible">
-            <PixelImage
-              src={walker.imageUrl}
-              alt={walker.name}
-              width={spriteSize.pokemon.width}
-              height={spriteSize.pokemon.height}
-              scale={1}
-              smooth
-              className="absolute top-1/2 left-1/2 max-w-none -translate-1/2"
-            />
-          </div>
-        </div>
-      )}
+      {walker && <Walker imageUrl={walker.imageUrl} name={walker.name} />}
       <div className="relative mb-8" style={{ width: TREE_WIDTH, height: TREE_HEIGHT }}>
         <div aria-hidden className="tree-sprite absolute inset-0" style={treeStyle} />
         <ul aria-label="장식">
@@ -104,13 +93,73 @@ export function TreeScene({ decorations, onDecorationClick, now, walker }: TreeS
               >
                 <Ornament
                   decoration={decoration}
-                  scale={BALL_SCALE}
+                  size={BALL_SIZE}
                   onClick={onDecorationClick && (() => onDecorationClick(decoration))}
                 />
               </li>
             )
           })}
         </ul>
+      </div>
+    </div>
+  )
+}
+
+/** 연속으로 눌러도 점프는 이 간격(ms)에 한 번만 한다 */
+const JUMP_COOLDOWN_MS = 500
+
+/** 점프 애니메이션 길이(ms). index.css의 .pokemon-jump와 같다 */
+const JUMP_DURATION_MS = 500
+
+/**
+ * 트리 바닥을 걷는 포켓몬 (랜딩 인기 트리, #117). 누르면 살짝 웅크렸다가 뛰어오르고, 내려와서 한 번 더 튕긴다.
+ * 0.5초 안에 다시 누르면 무시한다. 기기에서 동작 줄이기를 켜면 걷지도 뛰지도 않는다 (index.css)
+ */
+function Walker({ imageUrl, name }: { imageUrl: string; name: string }) {
+  const [jumps, setJumps] = useState(0)
+  const [jumping, setJumping] = useState(false)
+  const lastJumpAt = useRef(0)
+  const endTimer = useRef<number | undefined>(undefined)
+
+  useEffect(() => () => window.clearTimeout(endTimer.current), [])
+
+  const jump = () => {
+    const now = Date.now()
+    if (now - lastJumpAt.current < JUMP_COOLDOWN_MS) return
+    lastJumpAt.current = now
+    setJumps((count) => count + 1)
+    setJumping(true)
+    // 애니메이션 끝 이벤트는 브라우저마다 이름이 달라 시간으로 끝낸다. 점프 길이(index.css)와 같다
+    window.clearTimeout(endTimer.current)
+    endTimer.current = window.setTimeout(() => setJumping(false), JUMP_DURATION_MS)
+  }
+
+  return (
+    // 걷는 칸 자체는 누르기를 막지 않고, 포켓몬 그림 부분만 누를 수 있다
+    <div className="pokemon-walker pointer-events-none absolute bottom-2 left-1/2 z-20 -ml-10 size-20">
+      <div className={cn('relative size-full', !jumping && 'pokemon-hop')}>
+        <button
+          type="button"
+          onClick={jump}
+          aria-label={strings.landing.jumpWalker(name)}
+          data-jumps={jumps}
+          // 같은 클래스를 다시 붙여도 애니메이션이 처음부터 다시 돌도록 점프마다 key를 바꾼다
+          key={jumps}
+          className={cn(
+            'pointer-events-auto absolute inset-2 origin-bottom',
+            jumping && 'pokemon-jump',
+          )}
+        >
+          <PixelImage
+            src={imageUrl}
+            alt={name}
+            width={spriteSize.pokemon.width}
+            height={spriteSize.pokemon.height}
+            scale={1}
+            smooth
+            className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2"
+          />
+        </button>
       </div>
     </div>
   )
