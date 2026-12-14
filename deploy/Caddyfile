@@ -11,7 +11,9 @@
 
 	# 공유 링크. app이 FE index.html에 트리별 미리보기 메타 태그(og:title 등)를 끼워 돌려준다 (F-TRE-08, #87)
 	# 사람이 열면 그대로 SPA가 뜬다. app이 index.html을 받는 곳은 아래 :8081 블록이다
+	# 닉네임이 담긴 주소라 검색 결과에서 뺀다 (#187). robots.txt로 막지 않는다: 크롤러가 막히면 이 헤더를 못 읽는다
 	handle /t/* {
+		header X-Robots-Tag "noindex, nofollow"
 		reverse_proxy app:8080
 	}
 
