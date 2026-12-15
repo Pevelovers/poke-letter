@@ -311,7 +311,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 `204 No Content` · 영구 삭제 (POL-MSG-06) · 공개 전에도 가능 · 친구 편지만 대상이다. 포켓몬 답장은 삭제할 수 없다 (POL-PUB-07)
 
-### `GET /trees/{treeId}/messages/export` — 내보내기 (트리 주인) · P2
+### `GET /trees/{treeId}/messages/export` — 내보내기 (트리 주인) · P2 (3/9까지 구현, 2026-12-15)
 
 공개 후에만 가능. `text/plain; charset=utf-8`, `Content-Disposition: attachment` (A-12)
 
