@@ -99,7 +99,10 @@ export function SceneBackground({
   const fit = animated ? treeZoomFor(sceneWidth, sceneHeightFor(sceneWidth)) : null
   // 지금 확대된 모습인지: 줌인은 들어온 뒤, 줌아웃은 들어오기 전
   const zoomed = treeZoom ? entered : !entered
-  const transition = reducedMotion ? undefined : `transform ${ZOOM_DURATION_MS}ms ${ZOOM_EASING}`
+  // 움직임은 확대가 시작될 때만 켠다. 시작 값이 폭을 재기 전의 임시값에서 실제 값으로 바뀔 때
+  // 전환이 끼면 트리가 잠깐 커졌다 작아져 보인다 (#248)
+  const transition =
+    reducedMotion || !entered ? undefined : `transform ${ZOOM_DURATION_MS}ms ${ZOOM_EASING}`
   // 트리도 같은 시간·곡선으로 같이 커지거나 작아진다 (SceneTreeIntro)
   const intro: SceneIntro | undefined = fit
     ? { mode: treeZoom ? 'in' : 'out', width: sceneWidth, fit, atStart: !entered, transition }
