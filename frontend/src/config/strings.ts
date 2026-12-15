@@ -38,14 +38,26 @@ export const strings = {
     popularTree: (name: string) => `${name} 트리`,
     popularRecent: (count: number) => `최근 6시간 동안 편지 ${count}통`,
     popularAllTime: (count: number) => `지금까지 편지 ${count}통`,
-    visitPopular: (name: string) => `${name} 트리 보러 가기`,
     jumpWalker: (name: string) => `${name} 점프시키기`,
     delibird: '딜리버드',
     delibirdLabel: '딜리버드를 눌러 눈 내리게 하기',
     /** 딜리버드를 누르고 2초 뒤부터 대화상자에 5초 동안 보인다 */
     snowStarted: '눈이 내리기 시작했다!',
-    start: '내 트리 만들기',
     myTree: '내 트리 보기',
+    /** 1단계 버튼 */
+    sendLetter: '편지 보내기',
+    receiveLetter: '편지 받기',
+    /** 2단계: 편지 보내기를 누르면 */
+    askRecipient: '누구에게 보낼까?',
+    recipientPokemon: '포켓몬',
+    recipientFriend: '친구',
+    recipientUnite: '포켓몬 유나이트',
+    back: '뒤로',
+    /** 친구 단계: 친구 트리는 친구가 준 링크로만 들어간다 */
+    friendGuide: '친구가 보내 준 링크로 들어오면\n바로 편지를 쓸 수 있어!',
+    /** 유나이트 접수가 끝난 뒤 */
+    uniteClosedGuide: '유나이트 편지 접수는 끝났어.\n그래도 트리는 계속 볼 수 있어!',
+    viewUniteTree: '유나이트 트리 보기',
   },
   /**
    * 개인정보 처리방침 (SCR-08, F-OPS-02, POL-PRV-01~07). 시행 전에 사람이 법령 의무를 확인한다 (POL-PRV-06).
@@ -217,8 +229,6 @@ export const strings = {
     headerSubtitle: '— 바이바이, 포켓몬 유나이트!',
     title: '포켓몬 유나이트 작별 트리',
     description: '포켓몬 유나이트에게 마지막 인사를 남겨 보세요. 로그인 없이 쓸 수 있어요.',
-    bannerTitle: '포켓몬 유나이트 작별 트리',
-    bannerDescription: '포켓몬 유나이트에게 마지막 인사를 남겨 보세요',
     letterCount: (count: number) => `작별 편지 ${count}통`,
     empty: '아직 편지가 없어요. 첫 작별 편지를 남겨 보세요!',
     write: '작별 편지 남기기',
