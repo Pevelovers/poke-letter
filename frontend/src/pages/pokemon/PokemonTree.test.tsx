@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
+import { resetMockState } from '@/api/mock/db'
 import { mockLogin } from '@/api/mock/handlers'
 import { renderRoute } from '@/test/render'
 
@@ -20,6 +21,19 @@ describe('포켓몬 트리 찾기', () => {
     ])
     expect(rows[0]).toHaveTextContent('편지 14통')
     expect(rows[0]).toHaveAttribute('href', '/pokemon/25')
+  })
+
+  it('트리가 하나도 없으면 안내 문구도, 인기 트리 제목도 보이지 않는다', async () => {
+    // 테스트 준비 코드가 채운 편지를 지워 앱 목(pnpm dev)과 같은 빈 상태로 만든다
+    resetMockState()
+    renderRoute('/pokemon')
+
+    await screen.findByRole('searchbox')
+    // 목록 응답이 반영될 때까지 기다린다 (불러오는 중 문구가 사라짐)
+    await waitFor(() => expect(screen.queryByText('불러오는 중이에요')).not.toBeInTheDocument())
+    expect(screen.queryByText(/아직 포켓몬 트리가 없어요/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '편지가 많은 트리' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /편지 \d+통/ })).not.toBeInTheDocument()
   })
 
   it('이름·초성·도감 번호로 찾고, 트리가 없는 포켓몬은 "트리 없음"으로 보여 준다', async () => {
@@ -78,7 +92,9 @@ describe('포켓몬 트리 보기', () => {
     await userEvent.click(ornaments[0])
 
     const dialog = await screen.findByRole('dialog')
-    expect(await within(dialog).findByText('메리 크리스마스! 올해도 고마웠어.')).toBeInTheDocument()
+    const letter = await within(dialog).findByText('메리 크리스마스! 올해도 고마웠어.')
+    expect(letter).toBeInTheDocument()
+    expect(letter).toHaveClass('select-text')
     expect(within(dialog).getByRole('heading', { name: /의 편지/ })).toBeInTheDocument()
   })
 

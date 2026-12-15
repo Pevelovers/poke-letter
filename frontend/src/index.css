@@ -53,6 +53,23 @@
   unicode-range: U+0000-2013, U+2015-10FFFF;
 }
 
+/*
+ * 글자 크기: 한 단계(2px) 줄였다 (#219). 16px였던 text-base는 14px, 14px였던 text-sm은 12px다.
+ * 12px(text-xs)는 Mona12의 원래 크기라 가장 또렷하고 더 줄이면 읽기 어려워 그대로 둔다. 줄 간격 비율은 예전과 같다
+ */
+@theme {
+  --text-sm: 0.75rem;
+  --text-sm--line-height: calc(1 / 0.75);
+  --text-base: 0.875rem;
+  --text-base--line-height: calc(1.25 / 0.875);
+  --text-lg: 1rem;
+  --text-lg--line-height: calc(1.5 / 1);
+  --text-xl: 1.125rem;
+  --text-xl--line-height: calc(1.75 / 1.125);
+  --text-2xl: 1.375rem;
+  --text-2xl--line-height: calc(2 / 1.375);
+}
+
 @theme inline {
   --font-heading: var(--font-game);
   --font-sans: 'OneStoreMobilePop', 'Geist Variable', sans-serif;
@@ -206,6 +223,29 @@
   }
   body {
     @apply bg-background text-foreground;
+    /* 크기를 정하지 않은 본문도 text-base(14px)다 */
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    /*
+     * 화면의 글자는 끌어서 선택할 수 없다 (버튼, 대화상자, 닉네임, 고지 등). 길게 눌러도 선택·복사 메뉴가 뜨지 않게 한다.
+     * 예외는 아래 입력창과 편지 내용(`select-text`)뿐이다 (#218)
+     */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* 입력창과 텍스트 에디터: 입력·선택·복사가 된다. Safari는 상위가 none이면 입력창도 막으므로 직접 켠다 */
+  input,
+  textarea,
+  [contenteditable='true'] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  /* 이미지와 링크는 끌어 옮길 수 없다 */
+  img,
+  a {
+    -webkit-user-drag: none;
   }
   html {
     @apply font-game;
@@ -336,5 +376,17 @@
 @keyframes tree-snow {
   to {
     background-position-x: var(--tree-sheet-end);
+  }
+}
+
+/*
+ * iOS Safari는 입력창 글자가 16px보다 작으면 포커스할 때 화면을 확대한다. 터치 기기의 입력창·텍스트 에디터만 16px로 둔다.
+ * 레이어 밖에 두어 text-base 같은 유틸리티보다 앞선다 (#219)
+ */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
   }
 }

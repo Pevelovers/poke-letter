@@ -58,7 +58,9 @@ describe('내 트리의 포켓몬 답장', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '피카츄의 장식 (새 답장)' }))
     const dialog = await screen.findByRole('dialog', { name: '피카츄의 답장' })
-    expect(within(dialog).getByText(/지우, 편지 고마워!/)).toBeInTheDocument()
+    const reply = within(dialog).getByText(/지우, 편지 고마워!/)
+    expect(reply).toBeInTheDocument()
+    expect(reply).toHaveClass('select-text')
     expect(within(dialog).queryByRole('button', { name: /삭제/ })).not.toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')

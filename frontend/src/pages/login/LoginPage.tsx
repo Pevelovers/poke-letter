@@ -39,7 +39,7 @@ export function LoginPage() {
         ))}
       </div>
       <p className="text-center font-sans text-xs text-muted-foreground">
-        <Link to="/privacy" className="underline">
+        <Link to="/privacy" className="underline" target="_blank" rel="noopener noreferrer">
           {strings.login.privacyNotice}
         </Link>
       </p>

@@ -42,7 +42,7 @@ export function UniteLetterDialog({ letterId, loggedIn, onClose }: UniteLetterDi
                 {strings.unite.letterFrom(letter.data.nickname)}
               </DialogTitle>
             </DialogHeader>
-            <DialogDescription className="w-full overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground">
+            <DialogDescription className="w-full overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text">
               {letter.data.content}
             </DialogDescription>
             <p className="self-end text-xs text-muted-foreground">
