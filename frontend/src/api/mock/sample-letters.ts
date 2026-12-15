@@ -101,15 +101,35 @@ function demoTreeMessages() {
   }))
 }
 
-/** 목 상태에 공용·유나이트·데모 트리 편지를 채운다. `resetMockState()` 다음에 부른다 */
-export function seedMockLetters() {
+/** 개발 화면의 "샘플 편지" 버튼이 편지 날짜를 앞당기는 만큼(7일). 아래 `seedMockLetters`를 본다 */
+export const DEV_SAMPLE_DAYS_AGO = 7
+
+const earlier = <T extends { createdAt: string }>(items: T[], shiftMs: number): T[] =>
+  shiftMs === 0
+    ? items
+    : items.map((item) => ({
+        ...item,
+        createdAt: new Date(Date.parse(item.createdAt) - shiftMs).toISOString(),
+      }))
+
+/**
+ * 목 상태에 공용·유나이트·데모 트리 편지를 채운다. `resetMockState()` 다음에 부른다.
+ * `daysAgo`만큼 편지 날짜를 앞당길 수 있다. 개발 화면은 7일 앞당겨, 샘플 날짜가 "방금 끝난 6시간 구간"에
+ * 걸려 랜딩이 그 구간의 편지만 다는 일(예: 10통 중 1개)을 막는다. 앞당기면 구간에 편지가 없어
+ * 랜딩은 누적 1등(피카츄 10통)을 10개 꽉 차게 단다 (#260)
+ */
+export function seedMockLetters(daysAgo = 0) {
   const state = loadMockState()
   const demo = state.trees[DEMO_TREE_ID]
+  const shiftMs = daysAgo * 86_400_000
   saveMockState({
     ...state,
-    publicLetters: testPublicLetters,
-    uniteLetters: testUniteLetters,
-    trees: { ...state.trees, [DEMO_TREE_ID]: { ...demo, messages: demoTreeMessages() } },
+    publicLetters: earlier(testPublicLetters, shiftMs),
+    uniteLetters: earlier(testUniteLetters, shiftMs),
+    trees: {
+      ...state.trees,
+      [DEMO_TREE_ID]: { ...demo, messages: earlier(demoTreeMessages(), shiftMs) },
+    },
     nextMessageId: mockNicknames.length + 1,
   })
 }
