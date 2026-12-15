@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 
 import { configQuery, meQuery, reportUniteLetter, uniteTreeQuery } from '@/api/queries'
@@ -11,7 +10,6 @@ import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { DecorationPager } from '@/components/tree/DecorationPager'
 import { UniteLetterDialog } from '@/components/unite/UniteLetterDialog'
 import { UniteStamp } from '@/components/unite/UniteStamp'
-import { Button } from '@/components/ui/button'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
@@ -43,17 +41,7 @@ export function UniteTreePage() {
   const data = tree.data
 
   return (
-    <PageLayout
-      className="gap-5"
-      headerLeft={
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/">
-            <ChevronLeft aria-hidden />
-            {strings.unite.back}
-          </Link>
-        </Button>
-      }
-    >
+    <PageLayout className="gap-5" subtitle={strings.unite.headerSubtitle}>
       {tree.isPending && <p className="py-20 text-center">{strings.common.loading}</p>}
       {tree.isError && !data && <p className="py-20 text-center">{strings.common.networkError}</p>}
       {data && (

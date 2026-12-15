@@ -10,7 +10,10 @@ import { strings } from '@/config/strings'
 export function UniteSentPage() {
   const { data: tree } = useQuery(uniteTreeQuery(0))
   return (
-    <PageLayout className="items-center justify-center gap-4 text-center">
+    <PageLayout
+      className="items-center justify-center gap-4 text-center"
+      subtitle={strings.unite.headerSubtitle}
+    >
       <h1 className="text-xl">{strings.unite.sentTitle}</h1>
       <p className="text-muted-foreground">
         {tree?.revealed ? strings.unite.sentDescriptionRevealed : strings.unite.sentDescription}
