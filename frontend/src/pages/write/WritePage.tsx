@@ -5,8 +5,9 @@ import { ApiError } from '@/api/client'
 import { ballsQuery, charactersQuery, createMessage, queryKeys, treeQuery } from '@/api/queries'
 import type { CreateMessageResponse } from '@/api/types'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { TextAreaField, TextField } from '@/components/common/TextField'
-import { BackHeader } from '@/components/layout/BackHeader'
 import { PageLayout } from '@/components/layout/PageLayout'
 import {
   PokemonConfirmDialog,
@@ -17,6 +18,7 @@ import { strings } from '@/config/strings'
 import { pickRandom, rollShiny } from '@/lib/random'
 import { useDraft, useDraftStore } from '@/stores/messageDraft'
 
+const FORM_ID = 'write-form'
 const NICKNAME_MAX = 10
 const CONTENT_MAX = 500
 
@@ -120,15 +122,41 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
 
   return (
     <PageLayout
-      headerLeft={<BackHeader title={strings.write.title} onBack={onBack} />}
       className="gap-5"
+      actions={
+        <>
+          {formError && (
+            <p role="alert" className="text-center text-sm text-destructive">
+              {formError}
+            </p>
+          )}
+          {pokemonMissing && (
+            <p className="text-center text-sm text-muted-foreground">{strings.write.needPokemon}</p>
+          )}
+          <PixelActionButton
+            type="submit"
+            form={FORM_ID}
+            disabled={pokemonMissing}
+            pending={mutation.isPending}
+            pendingLabel={strings.write.sending}
+          >
+            {strings.write.send}
+          </PixelActionButton>
+          <PixelButton border={pixelBorder.dialog} fill={pixelFill} onClick={onBack}>
+            {strings.common.back}
+          </PixelButton>
+          <p className="text-center text-xs text-muted-foreground">{strings.write.autosaved}</p>
+        </>
+      }
     >
+      {/* 헤더에는 서비스 이름과 부제를 두므로 화면 제목은 읽기용으로만 둔다 */}
+      <h1 className="sr-only">{strings.write.title}</h1>
       {tree && (
         <p className="text-sm text-muted-foreground">
           {strings.write.to(strings.common.treeTitle(tree.ownerNickname))}
         </p>
       )}
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+      <form id={FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
         <TextField
           label={strings.write.nickname}
           placeholder={strings.write.nicknamePlaceholder}
@@ -159,26 +187,6 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
             if (ball) update(treeId, { ballId: ball.ballId })
           }}
         />
-
-        <div className="flex flex-col gap-2">
-          {formError && (
-            <p role="alert" className="text-center text-sm text-destructive">
-              {formError}
-            </p>
-          )}
-          {pokemonMissing && (
-            <p className="text-center text-sm text-muted-foreground">{strings.write.needPokemon}</p>
-          )}
-          <PixelActionButton
-            type="submit"
-            disabled={pokemonMissing}
-            pending={mutation.isPending}
-            pendingLabel={strings.write.sending}
-          >
-            {strings.write.send}
-          </PixelActionButton>
-          <p className="text-center text-xs text-muted-foreground">{strings.write.autosaved}</p>
-        </div>
       </form>
       <PokemonConfirmDialog
         candidate={candidate}

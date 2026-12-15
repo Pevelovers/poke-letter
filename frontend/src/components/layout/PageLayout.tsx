@@ -21,6 +21,8 @@ interface PageLayoutProps {
   /** 게임 배경 그림을 깔지 않는다 (개인정보 처리방침처럼 글을 읽는 화면). `scene`이 있으면 쓰지 않는다 */
   plainBackground?: boolean
   className?: string
+  /** 배경 그림 아래, 배경 밖에 놓을 버튼들 (작성 화면의 보내기·뒤로). 있으면 배경은 `children` 영역에만 깔린다. `scene`이 없을 때만 쓴다 */
+  actions?: ReactNode
   /** 배경 이미지가 깔린 장면 영역에 넣을 내용 (랜딩의 트리·대화상자). 있으면 본문(children)은 그 아래 배경 밖에 놓인다 */
   scene?: ReactNode
   /** 장면 배경을 트리 크기만큼 확대한다 (트리 화면, #234). `scene`이 있을 때만 쓴다 */
@@ -42,6 +44,7 @@ export function PageLayout({
   hideHeader = false,
   plainBackground = false,
   className,
+  actions,
   scene,
   sceneZoom = false,
   sceneZoomOut = false,
@@ -59,6 +62,21 @@ export function PageLayout({
             </SceneBackground>
             <main className={cn('flex flex-1 flex-col px-4 py-6', className)}>{children}</main>
           </>
+        ) : actions ? (
+          // 배경은 본문(children) 영역에만 깔고, 버튼은 그 아래 배경 밖에 놓는다
+          <main className="flex flex-1 flex-col pb-6" data-time={daytime ? 'day' : 'night'}>
+            <div className="relative px-4 pb-4">
+              {!plainBackground && (
+                <div
+                  aria-hidden
+                  className="pixelated pointer-events-none absolute inset-0 overflow-hidden bg-scene-grass"
+                  style={sceneBackgroundStyle(daytime)}
+                />
+              )}
+              <div className={cn('relative flex flex-col', className)}>{children}</div>
+            </div>
+            <div className="flex flex-col gap-2 px-4 pt-4">{actions}</div>
+          </main>
         ) : (
           <main
             className="relative flex flex-1 flex-col px-4 pb-6"
