@@ -26,3 +26,28 @@ export function RandomButton({ label, ariaLabel, onClick, disabled }: RandomButt
     </Button>
   )
 }
+
+/** 아이콘만 있는 랜덤 버튼. 선택 칸 모서리에 놓는다 (글자 대신 `ariaLabel`로 읽어 준다) */
+export function RandomIconButton({
+  ariaLabel,
+  onClick,
+  disabled,
+}: {
+  ariaLabel: string
+  onClick: () => void
+  disabled?: boolean
+}) {
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="icon"
+      className="size-9 shrink-0 rounded-lg"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel}
+    >
+      <Dices aria-hidden />
+    </Button>
+  )
+}
