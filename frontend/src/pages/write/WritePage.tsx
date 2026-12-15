@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '@/api/client'
 import { ballsQuery, charactersQuery, createMessage, queryKeys, treeQuery } from '@/api/queries'
 import type { CreateMessageResponse } from '@/api/types'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { TextAreaField, TextField } from '@/components/common/TextField'
 import { BackHeader } from '@/components/layout/BackHeader'
 import { PageLayout } from '@/components/layout/PageLayout'
@@ -12,7 +12,6 @@ import {
   PokemonConfirmDialog,
   type PokemonCandidate,
 } from '@/components/message/PokemonConfirmDialog'
-import { RandomButton } from '@/components/message/RandomButton'
 import { SelectionSummary } from '@/components/message/SelectionSummary'
 import { strings } from '@/config/strings'
 import { pickRandom, rollShiny } from '@/lib/random'
@@ -148,27 +147,18 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
           error={fieldErrors.content}
         />
 
-        <SelectionSummary treeId={treeId} draft={draft} />
-        <div className="flex gap-2">
-          <RandomButton
-            label={strings.random.pokemon}
-            ariaLabel={strings.random.pokemonLabel}
-            disabled={!characters}
-            onClick={() => {
-              const character = pickRandom(characters?.characters ?? [])
-              if (character) setCandidate({ character, shiny: rollShiny() })
-            }}
-          />
-          <RandomButton
-            label={strings.random.ball}
-            ariaLabel={strings.random.ballLabel}
-            disabled={!balls}
-            onClick={() => {
-              const ball = pickRandom(balls?.balls ?? [])
-              if (ball) update(treeId, { ballId: ball.ballId })
-            }}
-          />
-        </div>
+        <SelectionSummary
+          treeId={treeId}
+          draft={draft}
+          onRandomPokemon={() => {
+            const character = pickRandom(characters?.characters ?? [])
+            if (character) setCandidate({ character, shiny: rollShiny() })
+          }}
+          onRandomBall={() => {
+            const ball = pickRandom(balls?.balls ?? [])
+            if (ball) update(treeId, { ballId: ball.ballId })
+          }}
+        />
 
         <div className="flex flex-col gap-2">
           {formError && (
@@ -179,14 +169,14 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
           {pokemonMissing && (
             <p className="text-center text-sm text-muted-foreground">{strings.write.needPokemon}</p>
           )}
-          <ActionButton
+          <PixelActionButton
             type="submit"
             disabled={pokemonMissing}
             pending={mutation.isPending}
             pendingLabel={strings.write.sending}
           >
             {strings.write.send}
-          </ActionButton>
+          </PixelActionButton>
           <p className="text-center text-xs text-muted-foreground">{strings.write.autosaved}</p>
         </div>
       </form>
