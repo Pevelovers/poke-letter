@@ -5,7 +5,7 @@ import { PixelImage } from '@/components/common/PixelImage'
 import { assets, spriteSize, treeSprite } from '@/config/assets'
 import { strings } from '@/config/strings'
 import { isDaytimeInSeoul } from '@/lib/time'
-import { TREE_SCENE_HEIGHT } from '@/lib/tree-geometry'
+import { LANDING_TREE_SCALE, TREE_SCENE_HEIGHT } from '@/lib/tree-geometry'
 import { cn } from '@/lib/utils'
 
 import { Ornament } from './Ornament'
@@ -92,7 +92,14 @@ export function TreeScene({
       )}
       style={{ height: sceneHeight ?? SCENE_HEIGHT * treeScale }}
     >
-      {walker && <Walker imageUrl={walker.imageUrl} name={walker.name} />}
+      {walker && (
+        <Walker
+          imageUrl={walker.imageUrl}
+          name={walker.name}
+          // 랜딩 트리(0.5배) 대비 이 트리의 배율만큼 포켓몬도 키워 트리와의 비율을 랜딩과 같게 한다 (#260)
+          scale={treeScale / LANDING_TREE_SCALE}
+        />
+      )}
       <div
         className="relative mb-8 shrink-0 origin-bottom"
         style={{
@@ -154,6 +161,8 @@ const JUMP_DURATION_MS = 900
 /** 걷는 범위(트리 가운데 기준 ±px)와 속도(px/초) */
 const WALK_RANGE = 110
 const WALK_SPEED = 28
+/** 걷는 포켓몬 칸의 절반 너비(px, 배율 1). 장면 가장자리에서 얼마나 떨어져야 하는지 계산에 쓴다 */
+const WALKER_HALF_WIDTH = 40
 
 /** 목적지에 닿으면 이 범위(ms)에서 무작위로 멈춰 쉰다 */
 const PAUSE_MIN_MS = 600
@@ -167,7 +176,7 @@ const randomBetween = (min: number, max: number) => min + Math.random() * (max -
  * 오른쪽으로 갈 때만 좌우를 뒤집는다. 걷는 동안에만 통통 뛰는 걸음(.pokemon-hop)을 붙인다.
  * 누르면 웅크렸다 뛰어오르고 천천히 내려와 살짝 튕긴다. 기기에서 동작 줄이기를 켜면 가운데에 서 있고 뛰지 않는다
  */
-function Walker({ imageUrl, name }: { imageUrl: string; name: string }) {
+function Walker({ imageUrl, name, scale }: { imageUrl: string; name: string; scale: number }) {
   const [jumps, setJumps] = useState(0)
   const [jumping, setJumping] = useState(false)
   const jumpingRef = useRef(false)
@@ -185,8 +194,15 @@ function Walker({ imageUrl, name }: { imageUrl: string; name: string }) {
     if (!walker || !step || reduceMotion || typeof window.requestAnimationFrame !== 'function') {
       return
     }
+    // 크기에 맞춰 걷는 범위와 속도도 키운다. 범위는 장면 밖으로 나가지 않게 장면 폭 안으로 줄인다
+    const sceneWidth = walker.parentElement?.clientWidth ?? 0
+    const range =
+      sceneWidth > 0
+        ? Math.min(WALK_RANGE * scale, Math.max(0, sceneWidth / 2 - WALKER_HALF_WIDTH * scale - 4))
+        : WALK_RANGE * scale
+    const speed = WALK_SPEED * scale
     let x = 0
-    let target = randomBetween(-WALK_RANGE, WALK_RANGE)
+    let target = randomBetween(-range, range)
     let facingRight = target > x
     let restUntil = 0
     let last = performance.now()
@@ -199,12 +215,12 @@ function Walker({ imageUrl, name }: { imageUrl: string; name: string }) {
       const resting = time < restUntil || jumpingRef.current
       if (!resting) {
         const direction = Math.sign(target - x)
-        x += direction * WALK_SPEED * (elapsed / 1000)
+        x += direction * speed * (elapsed / 1000)
         if (direction !== 0) facingRight = direction > 0
         if (direction === 0 || (direction > 0 ? x >= target : x <= target)) {
           x = target
           restUntil = time + randomBetween(PAUSE_MIN_MS, PAUSE_MAX_MS)
-          target = randomBetween(-WALK_RANGE, WALK_RANGE)
+          target = randomBetween(-range, range)
         }
       }
       walker.style.transform = `translateX(${x.toFixed(1)}px) scaleX(${facingRight ? -1 : 1})`
@@ -213,7 +229,7 @@ function Walker({ imageUrl, name }: { imageUrl: string; name: string }) {
     }
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [])
+  }, [scale])
 
   const jump = () => {
     const now = Date.now()
@@ -236,29 +252,35 @@ function Walker({ imageUrl, name }: { imageUrl: string; name: string }) {
       ref={walkerRef}
       className="pokemon-walker pointer-events-none absolute bottom-2 left-1/2 z-20 -ml-10 size-20"
     >
-      <div ref={stepRef} className="relative size-full">
-        <button
-          type="button"
-          onClick={jump}
-          aria-label={strings.landing.jumpWalker(name)}
-          data-jumps={jumps}
-          // 점프 중에는 다시 뛰지 않고 끝나면 클래스를 떼므로, 다음 점프는 클래스를 다시 붙이기만 해도 처음부터 돈다.
-          // 예전처럼 key를 바꿔 다시 만들면 그림(img)까지 새로 그려져 점프 직전에 깜박였다
-          className={cn(
-            'pointer-events-auto absolute inset-2 origin-bottom',
-            jumping && 'pokemon-jump',
-          )}
-        >
-          <PixelImage
-            src={imageUrl}
-            alt={name}
-            width={spriteSize.pokemon.width}
-            height={spriteSize.pokemon.height}
-            scale={1}
-            smooth
-            className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2"
-          />
-        </button>
+      {/* 크기는 바깥 칸(걷는 위치)과 따로 바닥 가운데를 기준으로 키운다 */}
+      <div
+        className="size-full origin-bottom"
+        style={scale === 1 ? undefined : { transform: `scale(${scale})` }}
+      >
+        <div ref={stepRef} className="relative size-full">
+          <button
+            type="button"
+            onClick={jump}
+            aria-label={strings.landing.jumpWalker(name)}
+            data-jumps={jumps}
+            // 점프 중에는 다시 뛰지 않고 끝나면 클래스를 떼므로, 다음 점프는 클래스를 다시 붙이기만 해도 처음부터 돈다.
+            // 예전처럼 key를 바꿔 다시 만들면 그림(img)까지 새로 그려져 점프 직전에 깜박였다
+            className={cn(
+              'pointer-events-auto absolute inset-2 origin-bottom',
+              jumping && 'pokemon-jump',
+            )}
+          >
+            <PixelImage
+              src={imageUrl}
+              alt={name}
+              width={spriteSize.pokemon.width}
+              height={spriteSize.pokemon.height}
+              scale={1}
+              smooth
+              className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2"
+            />
+          </button>
+        </div>
       </div>
     </div>
   )

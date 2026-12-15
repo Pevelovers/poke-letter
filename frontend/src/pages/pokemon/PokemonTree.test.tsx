@@ -64,7 +64,11 @@ describe('포켓몬 트리 보기', () => {
     renderRoute('/pokemon/25')
 
     expect(await screen.findByRole('heading', { name: '피카츄 트리' })).toBeInTheDocument()
-    expect(screen.getByText('편지 14통')).toBeInTheDocument()
+    // 포켓몬 그림·디데이·편지 수는 화면에 두지 않는다 (#260). 그 포켓몬이 트리 바닥을 걸어 다닌다
+    expect(screen.queryByText('편지 14통')).not.toBeInTheDocument()
+    expect(screen.queryByText(/12월 25일에 열려요/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /피카츄.*(점프|뛰)/ })).toBeInTheDocument()
+    expect(screen.getByTestId('scene-background')).toBeInTheDocument()
     const ornaments = within(screen.getByRole('list', { name: '장식' })).getAllByRole('button')
     expect(ornaments).toHaveLength(10)
 
