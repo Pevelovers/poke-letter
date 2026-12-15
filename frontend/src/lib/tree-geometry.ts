@@ -27,6 +27,8 @@ export interface TreeZoom {
   zoom: number
   /** 확대 기준점(랜딩 트리 밑동, 장면 안 px) */
   origin: { x: number; y: number }
+  /** 이 화면 트리 밑동(장면 안 px). 트리 묶음이 놓이는 제 자리다 */
+  target: { x: number; y: number }
   /** 확대한 뒤 기준점을 옮길 거리: 랜딩 트리 밑동 → 이 화면 트리 밑동 (장면 끝이 비지 않는 범위로 제한) */
   translate: { x: number; y: number }
 }
@@ -47,6 +49,7 @@ export function treeZoomFor(sceneWidth: number, sceneHeight: number): TreeZoom {
     treeScale,
     zoom,
     origin,
+    target,
     translate: {
       x: coverClamp(target.x - origin.x, origin.x, sceneWidth, zoom),
       y: coverClamp(target.y - origin.y, origin.y, sceneHeight, zoom),
