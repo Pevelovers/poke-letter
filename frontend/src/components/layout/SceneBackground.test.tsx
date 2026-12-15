@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 
 import { SceneBackground } from '@/components/layout/SceneBackground'
+import { clearSceneZoomed, wasSceneZoomed } from '@/lib/scene-zoom-memory'
 import { useSceneTreeScale } from '@/components/layout/scene-tree-fit'
 
 function Probe() {
@@ -8,7 +9,10 @@ function Probe() {
 }
 
 describe('SceneBackground treeZoom (#234)', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    clearSceneZoomed()
+  })
 
   it('줌인이 아니면 배경을 확대하지 않고 트리 배율도 알리지 않는다', () => {
     render(
@@ -54,6 +58,43 @@ describe('SceneBackground treeZoom (#234)', () => {
 
     const bg = screen.getByTestId('scene-background')
     expect(bg).toHaveAttribute('data-zoom', '1.83')
+    expect(bg.style.transition).toBe('')
+  })
+
+  it('줌인한 화면은 확대했다고 기록한다. 줌인이 아니면 기록하지 않는다 (#238)', () => {
+    const { unmount } = render(<SceneBackground>{null}</SceneBackground>)
+    expect(wasSceneZoomed()).toBe(false)
+    unmount()
+
+    render(<SceneBackground treeZoom>{null}</SceneBackground>)
+    expect(wasSceneZoomed()).toBe(true)
+  })
+
+  it('줌아웃: 확대된 모습에서 시작해 1배로 줄어들고, 기록을 지운다. 트리 배율은 알리지 않는다 (#238)', async () => {
+    render(
+      <SceneBackground zoomOut>
+        <Probe />
+      </SceneBackground>,
+    )
+    const bg = screen.getByTestId('scene-background')
+
+    // 처음에는 트리 화면에서 본 확대 모습 그대로다
+    expect(bg.style.transform).toContain('scale(1.825')
+    expect(bg).toHaveAttribute('data-zoom', '1.83')
+    expect(bg.style.transition).toContain('transform')
+    // 곧 1배로 돌아온다
+    await waitFor(() => expect(bg).not.toHaveAttribute('data-zoom'))
+    expect(bg.style.transform).toMatch(/scale\(1\)$/)
+    expect(screen.getByTestId('scale')).toHaveTextContent('undefined')
+    expect(wasSceneZoomed()).toBe(false)
+  })
+
+  it('줌아웃도 동작 줄이기가 켜져 있으면 움직임 없이 바로 1배다 (#238)', () => {
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true } as MediaQueryList))
+    render(<SceneBackground zoomOut>{null}</SceneBackground>)
+
+    const bg = screen.getByTestId('scene-background')
+    expect(bg).not.toHaveAttribute('data-zoom')
     expect(bg.style.transition).toBe('')
   })
 })

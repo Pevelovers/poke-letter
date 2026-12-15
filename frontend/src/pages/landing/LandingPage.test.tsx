@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
+import { clearSceneZoomed, markSceneZoomed, wasSceneZoomed } from '@/lib/scene-zoom-memory'
 import { renderRoute } from '@/test/render'
 
 describe('LandingPage', () => {
@@ -163,5 +164,27 @@ describe('LandingPage', () => {
     act(() => vi.advanceTimersByTime(1500))
     expect(screen.queryAllByTestId('snowflake')).toHaveLength(0)
     vi.useRealTimers()
+  })
+})
+
+describe('LandingPage 줌아웃 (#238)', () => {
+  afterEach(() => clearSceneZoomed())
+
+  it('트리 화면에서 돌아오면 확대된 배경에서 시작해 1배로 줄어든다', async () => {
+    markSceneZoomed()
+    renderRoute('/')
+
+    const bg = await screen.findByTestId('scene-background')
+    await waitFor(() => expect(bg.style.transform).toMatch(/scale\(1\)$/))
+    // 한 번 보여 주면 기록이 지워져 다음 방문은 그대로다
+    expect(wasSceneZoomed()).toBe(false)
+  })
+
+  it('처음 들어온 랜딩은 줌아웃 없이 그대로 보인다', async () => {
+    renderRoute('/')
+
+    const bg = await screen.findByTestId('scene-background')
+    expect(bg.style.transform).toBe('')
+    expect(bg).not.toHaveAttribute('data-zoom')
   })
 })
