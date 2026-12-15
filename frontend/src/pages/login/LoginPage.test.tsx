@@ -42,4 +42,15 @@ describe('LoginPage', () => {
     expect(await screen.findByText('네이버로 로그인했어요')).toBeInTheDocument()
     expect(localStorage.getItem('pokeletter:lastLoginProvider')).toBe('naver')
   })
+
+  it('로그인 화면의 처리방침 링크는 로그인 화면을 유지하도록 새 창에서 연다 (#217)', async () => {
+    renderRoute('/login')
+
+    const link = await screen.findByRole('link', {
+      name: '로그인 전에 개인정보 처리방침을 확인해 주세요.',
+    })
+    expect(link).toHaveAttribute('href', '/privacy')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
 })
