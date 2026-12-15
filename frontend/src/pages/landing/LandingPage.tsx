@@ -9,6 +9,7 @@ import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { DelibirdSnow } from '@/components/landing/DelibirdSnow'
 import { PageLayout } from '@/components/layout/PageLayout'
+import { SceneTreeIntro } from '@/components/layout/SceneTreeIntro'
 import { TreeScene } from '@/components/tree/TreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
@@ -220,12 +221,14 @@ function PopularTree({ now }: { now: Date }) {
     // 트리가 하나도 없으면 빈 트리만 보여 준다. 안내 문구는 두지 않는다 (2026-12-15, #204)
     return (
       <section className="flex flex-col gap-3">
-        <TreeScene
-          decorations={[]}
-          now={now}
-          treeScale={LANDING_TREE_SCALE}
-          treeAnchor={LANDING_TREE_ANCHOR}
-        />
+        <SceneTreeIntro>
+          <TreeScene
+            decorations={[]}
+            now={now}
+            treeScale={LANDING_TREE_SCALE}
+            treeAnchor={LANDING_TREE_ANCHOR}
+          />
+        </SceneTreeIntro>
       </section>
     )
   }
@@ -234,15 +237,17 @@ function PopularTree({ now }: { now: Date }) {
   return (
     // 어떤 포켓몬의 트리인지는 바닥을 걷는 포켓몬과 아래 버튼으로 알린다 (2026-12-15, 제목·편지 수 문구 삭제)
     <section className="flex flex-col gap-3" aria-label={strings.landing.popularTree(pokemon.name)}>
-      <TreeScene
-        decorations={latestPage(tree?.decorations ?? [], popular.letterCount).map(
-          toPublicDecoration,
-        )}
-        now={now}
-        walker={{ imageUrl: pokemon.imageUrl, name: pokemon.name }}
-        treeScale={LANDING_TREE_SCALE}
-        treeAnchor={LANDING_TREE_ANCHOR}
-      />
+      <SceneTreeIntro>
+        <TreeScene
+          decorations={latestPage(tree?.decorations ?? [], popular.letterCount).map(
+            toPublicDecoration,
+          )}
+          now={now}
+          walker={{ imageUrl: pokemon.imageUrl, name: pokemon.name }}
+          treeScale={LANDING_TREE_SCALE}
+          treeAnchor={LANDING_TREE_ANCHOR}
+        />
+      </SceneTreeIntro>
     </section>
   )
 }
