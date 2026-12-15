@@ -27,6 +27,7 @@ import type {
   UniteTreeResponse,
   WriteUniteLetterRequest,
 } from '../types'
+import { ApiError } from '@/api/client'
 import { appNow } from '@/lib/dev-clock'
 import { letterWindow } from '@/lib/time'
 
@@ -83,7 +84,11 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     'GET',
     /^\/me$/,
     (state): MeResponse => {
-      // 목은 항상 로그인된 것으로 응답한다. 로그인 버튼을 누르지 않았으면 카카오로 본다
+      // 로그아웃한 뒤에는 실제 서버처럼 401을 준다 (랜딩 "편지 받기"가 로그인 화면으로 가는지 확인할 수 있게)
+      if (state.loggedOut) {
+        throw new ApiError(401, { code: 'UNAUTHORIZED', message: '로그인이 필요해요' })
+      }
+      // 처음 접속했을 때는 로그인된 것으로 응답한다. 로그인 버튼을 누르지 않았으면 카카오로 본다
       const provider = state.provider ?? 'kakao'
       const tree = findOwnedTree({ ...state, provider })
       // 목은 7일 유예를 흉내 내지 않는다: 탈퇴 뒤 다시 들어오면 곧바로 "취소됨"으로 본다
@@ -107,7 +112,12 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     'DELETE',
     /^\/me$/,
     (state) => {
-      saveMockState({ ...state, provider: null, withdrawnProvider: state.provider ?? 'kakao' })
+      saveMockState({
+        ...state,
+        provider: null,
+        loggedOut: true,
+        withdrawnProvider: state.provider ?? 'kakao',
+      })
       return undefined
     },
   ],
@@ -115,7 +125,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     'POST',
     /^\/auth\/logout$/,
     (state) => {
-      saveMockState({ ...state, provider: null })
+      saveMockState({ ...state, provider: null, loggedOut: true })
       return undefined
     },
   ],
@@ -530,7 +540,7 @@ function pokemonView(dexNo: number): PokemonView {
 
 /** 목 모드에서 로그인 버튼을 누르면 OAuth 대신 이 함수가 로그인 상태를 만든다 */
 export function mockLogin(provider: LoginProvider) {
-  saveMockState({ ...loadMockState(), provider })
+  saveMockState({ ...loadMockState(), provider, loggedOut: false })
 }
 
 export async function handleMockRequest<T>(method: string, url: string, body: unknown): Promise<T> {
