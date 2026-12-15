@@ -18,11 +18,11 @@ import {
 
 const FIRST_LETTER_AT = Date.parse('2026-12-15T09:00:00+09:00')
 
-/** 피카츄(25) 트리의 편지 수 (한 쪽 10개 + 둘째 쪽 4개) */
-const PIKACHU_LETTER_COUNT = 14
+/** 피카츄(25) 트리의 편지 수. 딱 10통이라 한 쪽에 모두 보이고, 랜딩도 10개를 꽉 채워 단다 (#260) */
+const PIKACHU_LETTER_COUNT = 10
 /**
- * 피카츄 트리 편지의 닉네임과 볼. 첫 쪽(가장 최근 10통)이 이 순서대로 보이고, 둘째 쪽은 처음부터 다시 돈다 (#260).
- * 볼 이름은 `mockBalls`의 이름이다
+ * 피카츄 트리 편지의 닉네임과 볼. 가장 최근 편지부터 이 순서대로 보인다 (#260).
+ * 볼 이름은 `mockBalls`의 이름이다 (프리미어볼)
  */
 const PIKACHU_NICKNAMES = [
   '지우',
@@ -31,9 +31,9 @@ const PIKACHU_NICKNAMES = [
   '빛나',
   '용식',
   '단델',
-  '금랑',
   '난천',
   '진철',
+  '금랑',
   '보미',
 ]
 const PIKACHU_BALL_NAMES = [
@@ -64,12 +64,13 @@ function publicLetter(dexNo: number, index: number): MockPublicLetter {
       : mockNicknames[(index + dexNo) % mockNicknames.length],
     content: '메리 크리스마스! 올해도 고마웠어.',
     ball: (pikachu && pikachuBall) || mockBalls[(index + dexNo) % mockBalls.length],
-    mine: dexNo === 25 && index === 10,
+    // 피카츄 트리의 내 편지: 최근 순서 4번째(빛나)
+    mine: dexNo === 25 && index === PIKACHU_LETTER_COUNT - 1 - 3,
     createdAt: new Date(FIRST_LETTER_AT + index * 3_600_000).toISOString(),
   }
 }
 
-/** 포켓몬 공용 트리 편지: 피카츄(25) 14통(두 쪽), 파이리(4) 6통(한 쪽), 이브이(133) 1통 */
+/** 포켓몬 공용 트리 편지: 피카츄(25) 10통(한 쪽), 파이리(4) 6통(한 쪽), 이브이(133) 1통 */
 export const testPublicLetters: MockPublicLetter[] = [
   ...[...Array(PIKACHU_LETTER_COUNT).keys()].map((index) => publicLetter(25, index)),
   ...[...Array(6).keys()].map((index) => publicLetter(4, index)),
