@@ -214,6 +214,8 @@ export const strings = {
     loginToWrite: '로그인하고 편지를 보내 보세요.',
   },
   unite: {
+    /** 헤더 부제 (유나이트 화면만 기본 부제 대신 쓴다) */
+    headerSubtitle: '— 바이바이, 포켓몬 유나이트!',
     title: '포켓몬 유나이트 작별 트리',
     description: '포켓몬 유나이트에게 마지막 인사를 남겨 보세요. 로그인 없이 쓸 수 있어요.',
     bannerTitle: '포켓몬 유나이트 작별 트리',
