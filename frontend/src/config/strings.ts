@@ -384,6 +384,13 @@ export const strings = {
     notFoundDescription: '링크가 잘못되었거나 트리가 삭제되었어요.',
     createMine: '내 트리 만들기',
   },
+  /** 작성 화면의 랜덤 버튼 */
+  random: {
+    pokemon: '포켓몬 랜덤',
+    pokemonLabel: '전체 포켓몬 중 랜덤으로 고르기',
+    ball: '볼 랜덤',
+    ballLabel: '볼을 랜덤으로 고르기',
+  },
   write: {
     title: '메시지 남기기',
     to: (treeName: string) => `${treeName}에 남기는 메시지`,
@@ -430,8 +437,6 @@ export const strings = {
     starters: '세대별 스타팅 포켓몬',
     empty: '찾는 포켓몬이 없어요. 다른 이름이나 초성으로 찾아보세요.',
     selected: '선택됨',
-    random: '랜덤',
-    randomLabel: '전체 포켓몬 중 랜덤으로 고르기',
     confirmTitle: '이 아이를 맡길까?',
     yes: '예',
     no: '아니오',
