@@ -9,6 +9,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -47,6 +48,30 @@ class SharePageController {
 
 	private static final String SERVICE_NAME = "PokéLetter";
 
+	/** 서비스 부제. FE {@code strings.subtitle}과 같은 문구다 (앞의 "— "는 뺀다). */
+	private static final String SUBTITLE = "키우미집에서 맞이하는 크리스마스";
+
+	/** 트리 주인을 모를 때(없는 트리) 쓰는 제목. FE 기본 미리보기({@code index.html})와 같다. */
+	static final String DEFAULT_TITLE = SERVICE_NAME + " — " + SUBTITLE;
+
+	/**
+	 * 미리보기 이미지 경로. 게임 그래픽이 들어 있어 저장소에 넣지 않고 서버 폴더({@code /srv-art})에서
+	 * {@code /art-temp/*}로 내려준다 (Caddyfile). 800×400 JPEG다.
+	 */
+	static final String IMAGE_PATH = "/art-temp/og-image.jpg";
+
+	private static final String IMAGE_WIDTH = "800";
+
+	private static final String IMAGE_HEIGHT = "400";
+
+	/**
+	 * FE {@code index.html}에 이미 있는 미리보기용 메타 태그({@code og:*}, {@code twitter:*}, {@code description}).
+	 * 끼워 넣기 전에 지워 태그가 한 벌만 남게 한다. FE는 {@code <meta 속성="값" content="값" />} 순서로 쓴다.
+	 */
+	private static final Pattern EXISTING_PREVIEW_META = Pattern
+		.compile("[ \\t]*<meta\\s+(?:property=\"og:[^\"]*\"|name=\"(?:twitter:[^\"]*|description)\")"
+				+ "\\s+content=\"[^\"]*\"\\s*/?>[ \\t]*\\R?");
+
 	private final TreeService treeService;
 
 	private final AppProperties appProperties;
@@ -67,20 +92,28 @@ class SharePageController {
 	String sharePage(@PathVariable String treeId) {
 		String title = treeService.ownerNickname(treeId)
 			.map(nickname -> nickname + " 의 트리에 메시지를 남겨 주세요")
-			.orElse(SERVICE_NAME);
-		String description = SERVICE_NAME + " · "
+			.orElse(DEFAULT_TITLE);
+		String description = DEFAULT_TITLE + " · "
 				+ appProperties.revealAt().atZoneSameInstant(KST).format(REVEAL_DATE) + "에 열려요";
 		String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
-		return render(feIndexHtml.get(), title, description, baseUrl + "/og/default.png");
+		return render(feIndexHtml.get(), title, description, baseUrl + IMAGE_PATH);
 	}
 
-	/** {@code <title>}을 바꾸고 {@code </head>} 앞에 Open Graph 메타 태그를 넣는다. 값은 모두 HTML 이스케이프한다. */
+	/**
+	 * {@code <title>}을 바꾸고 {@code </head>} 앞에 미리보기 메타 태그를 넣는다. FE {@code index.html}에 이미 있는
+	 * 미리보기 태그는 먼저 지워 한 벌만 남긴다 (먼저 나온 기본 제목이 트리별 제목을 이기지 않게). 값은 모두 HTML 이스케이프한다.
+	 */
 	static String render(String indexHtml, String title, String description, String imageUrl) {
 		String escapedTitle = escape(title);
-		String tags = meta("og:type", "website") + meta("og:title", escapedTitle)
-				+ meta("og:description", escape(description))
-				+ meta("og:image", escape(imageUrl));
-		return indexHtml.replaceFirst("<title>[^<]*</title>", "<title>" + escapeReplacement(escapedTitle) + "</title>")
+		String escapedDescription = escape(description);
+		String tags = meta("og:type", "website") + meta("og:site_name", escape(SERVICE_NAME))
+				+ meta("og:title", escapedTitle) + meta("og:description", escapedDescription)
+				+ meta("og:image", escape(imageUrl)) + meta("og:image:width", IMAGE_WIDTH)
+				+ meta("og:image:height", IMAGE_HEIGHT) + meta("og:locale", "ko_KR")
+				+ metaName("twitter:card", "summary_large_image") + metaName("description", escapedDescription);
+		return EXISTING_PREVIEW_META.matcher(indexHtml)
+			.replaceAll("")
+			.replaceFirst("<title>[^<]*</title>", "<title>" + escapeReplacement(escapedTitle) + "</title>")
 			.replaceFirst("</head>", escapeReplacement(tags) + "</head>");
 	}
 
@@ -91,6 +124,10 @@ class SharePageController {
 
 	private static String meta(String property, String escapedContent) {
 		return "  <meta property=\"" + property + "\" content=\"" + escapedContent + "\" />\n  ";
+	}
+
+	private static String metaName(String name, String escapedContent) {
+		return "  <meta name=\"" + name + "\" content=\"" + escapedContent + "\" />\n  ";
 	}
 
 	/** {@link String#replaceFirst}의 치환 문자열에서 {@code $}와 {@code \}를 글자 그대로 쓴다. */
