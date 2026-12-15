@@ -74,10 +74,14 @@ describe('유나이트 작별 트리 보기', () => {
     expect(await within(dialog).findByRole('status')).toHaveTextContent('신고했어요')
   })
 
-  it('랜딩에 유나이트 작별 트리 배너가 있다', async () => {
+  it('랜딩에는 유나이트 배너가 없고, 편지 보내기 → 유나이트로 들어온다', async () => {
     renderRoute('/')
 
-    expect(await screen.findByRole('link', { name: /유나이트 작별 트리/ })).toHaveAttribute(
+    await screen.findByRole('link', { name: '편지 보내기' })
+    expect(screen.queryByRole('link', { name: /유나이트 작별 트리/ })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('link', { name: '편지 보내기' }))
+    expect(await screen.findByRole('link', { name: '포켓몬 유나이트' })).toHaveAttribute(
       'href',
       '/unite-tree',
     )

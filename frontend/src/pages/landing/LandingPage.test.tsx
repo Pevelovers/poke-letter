@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
+import { ApiError } from '@/api/client'
 import { renderRoute } from '@/test/render'
 
 describe('LandingPage', () => {
@@ -22,15 +23,53 @@ describe('LandingPage', () => {
     expect(screen.getByText(/pokeletter\.contact@gmail\.com/)).toBeInTheDocument()
   })
 
-  it('시작 버튼을 누르면 로그인 화면으로 간다', async () => {
-    const { router } = renderRoute('/')
+  it('처음 화면에는 편지 보내기·편지 받기 두 버튼이 있다', async () => {
+    renderRoute('/')
 
-    await userEvent.click(await screen.findByRole('link', { name: '내 트리 만들기' }))
-
-    expect(router.state.location.pathname).toBe('/login')
+    expect(await screen.findByRole('link', { name: '편지 보내기' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '편지 받기' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '뒤로' })).not.toBeInTheDocument()
+    // 두 버튼은 가로로 나란히 놓인다
+    const buttons = screen.getByRole('link', { name: '편지 보내기' }).parentElement!
+    expect(buttons).toHaveClass('grid-cols-2')
+    expect(buttons).toContainElement(screen.getByRole('link', { name: '편지 받기' }))
+    // 유나이트 배너는 없고 유나이트는 편지 보내기 2단계에서 고른다
+    expect(screen.queryByRole('link', { name: /유나이트 작별 트리/ })).not.toBeInTheDocument()
   })
 
-  it('지금 인기 있는 포켓몬 트리를 장식과 함께 보여 주고, 그 포켓몬이 트리 바닥을 걷는다', async () => {
+  it('로그인하지 않고 편지 받기를 누르면 로그인 화면에 도착한다', async () => {
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
+      path === '/me'
+        ? Promise.reject(new ApiError(401, { code: 'UNAUTHORIZED', message: '로그인 필요' }))
+        : original(path, options),
+    )
+    const { router } = renderRoute('/')
+
+    await userEvent.click(await screen.findByRole('link', { name: '편지 받기' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+  })
+
+  it('로그아웃한 뒤 편지 받기를 누르면 로그인 화면으로 간다 (닉네임 설정 화면이 아니라)', async () => {
+    const { router } = renderRoute('/me')
+    await userEvent.click(await screen.findByRole('button', { name: '로그아웃' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+
+    await userEvent.click(await screen.findByRole('link', { name: '편지 받기' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+  })
+
+  it('로그인했으면 편지 받기로 내 트리에 간다', async () => {
+    const { router } = renderRoute('/')
+
+    await userEvent.click(await screen.findByRole('link', { name: '편지 받기' }))
+
+    expect(router.state.location.pathname).toBe('/me')
+  })
+
+  it('지금 인기 있는 포켓몬 트리를 장식과 함께 보여 주고, 그 포켓몬이 트리 바닥을 걷는다 (이동 버튼 없음)', async () => {
     renderRoute('/')
 
     // 목 데이터는 피카츄 편지가 가장 많다
@@ -40,9 +79,8 @@ describe('LandingPage', () => {
     expect(screen.queryByText(/편지 \d+통/)).not.toBeInTheDocument()
     expect(walker.closest('.pokemon-walker')).not.toBeNull()
     expect((await screen.findAllByRole('img', { name: '몬스터볼' })).length).toBeGreaterThan(0)
-
-    await userEvent.click(screen.getByRole('link', { name: '피카츄 트리 보러 가기' }))
-    expect(await screen.findByRole('heading', { name: '피카츄 트리' })).toBeInTheDocument()
+    // 인기 트리로 가는 버튼은 없다 (그림 속 걷는 포켓몬으로만 보인다)
+    expect(screen.queryByRole('link', { name: /트리 보러 가기/ })).not.toBeInTheDocument()
   })
 
   it('포켓몬 트리가 하나도 없으면 빈 트리만 보여 주고 안내 문구는 없다', async () => {
