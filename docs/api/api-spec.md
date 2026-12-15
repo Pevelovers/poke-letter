@@ -1,6 +1,6 @@
 # API 명세
 
-> 버전 1.11 · 2026-12-14 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.12 · 2026-12-15 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
@@ -89,7 +89,7 @@ FE가 시작할 때 한 번 부른다.
 | loginProviders | 켜진 제공자만 (POL-ACC-02) |
 | characterPack | `pokemon` 또는 `ornament`. `ornament`면 FE는 포켓몬 선택기 대신 오너먼트 선택기를 보여 준다 (POL-IP-02) |
 | notice | 공지 배너 문구 또는 `null` (F-OPS-03) |
-| uniteCloseAt | 유나이트 작별 트리 접수 마감 시각. 서버 설정 `UNITE_CLOSE_AT` (2026-12-04 #97, TD-23) |
+| uniteCloseAt | 유나이트 작별 트리 접수 마감 시각. 서버 설정 `UNITE_CLOSE_AT` (2026-12-04 #97, TD-23). FE는 이 시각이 지나면 랜딩의 "포켓몬 유나이트" 버튼을 안내 단계(`?step=unite`)로 보낸다 (POL-LND-06, 2026-12-15) |
 
 ## 2. 인증
 
@@ -140,6 +140,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 - `nickname`: 트리 주인 닉네임. 트리를 만들 때 정하므로 트리가 없으면 `null` (#58)
 - 트리가 없으면 `"tree": null`
 - 로그인하지 않았으면 `401`. 다른 기기에서 탈퇴를 신청해 유예 중인 계정의 남은 세션도 `401`
+- 랜딩의 "편지 받기"가 이 화면(`/me`)으로 가며, `401`이면 FE가 로그인 화면으로 보낸다 (POL-LND-04, 2026-12-15)
 
 ### `POST /auth/logout` — 로그아웃 (로그인, CSRF)
 
@@ -310,7 +311,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 `204 No Content` · 영구 삭제 (POL-MSG-06) · 공개 전에도 가능 · 친구 편지만 대상이다. 포켓몬 답장은 삭제할 수 없다 (POL-PUB-07)
 
-### `GET /trees/{treeId}/messages/export` — 내보내기 (트리 주인) · P2
+### `GET /trees/{treeId}/messages/export` — 내보내기 (트리 주인) · P2 (3/9까지 구현, 2026-12-15)
 
 공개 후에만 가능. `text/plain; charset=utf-8`, `Content-Disposition: attachment` (A-12)
 
@@ -384,6 +385,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 > 2026-12-04 계약 확정 (#96). 근거: [결정 기록 TD-*](../planning/mvp-reset/decisions-2026-12-03.md), 표는 [ERD](../product/erd.md)의 `public_letters`, `reply_openings`, `reply_texts`, `public_letter_reports`
 >
 > 2026-12-14 개정 (#174): 편지 한도와 랜딩 인기 순위를 0·6·12·18시 KST 6시간 구간으로 통일. `me`의 `dailyLimit`·`sentToday`·`sentToThisPokemonToday` → `limit`·`sentInWindow`·`sentToThisPokemonInWindow`, `windowEndsAt` 추가. 에러 코드 `DAILY_LETTER_LIMIT`·`POKEMON_DAILY_LIMIT` → `LETTER_LIMIT`·`POKEMON_LETTER_LIMIT` (BREAKING, 출시 전)
+> 2026-12-15 개정 (#205, **API 변경 없음**): 랜딩 개편(#203, #204)에 맞춰 FE 표시 설명만 고쳤다. `GET /landing`은 트리가 없으면 `popular: null`이고 FE는 빈 트리만 보여 준다(안내 문구 삭제), 랜딩 인기 트리는 구현됨(#117, #199), `uniteCloseAt`은 랜딩의 유나이트 버튼 마감 안내에도 쓴다, 랜딩의 "편지 받기"가 쓰는 `GET /me` 401 처리를 적었다
 
 ### 공통 규칙
 
@@ -528,15 +530,15 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - 비로그인 `401 UNAUTHORIZED` → FE는 로그인으로 안내한다 (POL-RPT-01). 숨긴 편지나 없는 편지면 `404 LETTER_NOT_FOUND`
 - 유나이트 편지 신고는 같은 형태로 `POST /unite-letters/{letterId}/reports`다 (#97)
 
-### `GET /landing` — 랜딩 인기 트리 (누구나) · 출시 후 가능
+### `GET /landing` — 랜딩 인기 트리 (누구나)
 
 ```json
 { "popular": { "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "letterCount": 12, "basis": "RECENT", "from": "2026-12-19T06:00:00+09:00", "to": "2026-12-19T12:00:00+09:00" } }
 ```
 - `basis`: `RECENT`(방금 끝난 6시간 구간에서 가장 많이 받음, `letterCount`는 그 구간 편지 수) 또는 `ALL_TIME`(6시간 동안 편지가 없어 누적 1등, `from`·`to`는 `null`) (POL-LND-01, 02)
-- 트리가 하나도 없으면 `{ "popular": null }` → FE가 "아직 포켓몬 트리가 없어요. 첫 편지를 보내 보세요"를 보여 준다
+- 트리가 하나도 없으면 `{ "popular": null }` → FE가 **빈 트리만** 보여 주고 안내 문구는 두지 않는다 (2026-12-15 #204, 이전: "아직 포켓몬 트리가 없어요…" 문구, MR-14 폐지)
 - 6시간마다(0·6·12·18시 KST, 편지 한도와 같은 구간) 한 번 세어 다음 구간까지 고정한다. 집계 뒤 숨김은 다음 집계에 반영한다. 공동 1등이면 요청마다 무작위로 하나
-- **출시 후에 붙여도 된다** (2026-12-04 결정, #96). 그때까지 FE는 랜딩에서 인기 트리 대신 트리 찾기 입구를 크게 보여 준다
+- **구현했다** (#117, #199). FE는 이 응답의 포켓몬을 트리 바닥을 걷는 그림으로, 그 포켓몬 트리의 가장 최근 편지 묶음(`letterCount % 10`통, 10의 배수면 10통)을 볼 장식으로 보여 준다. **트리로 이동하는 버튼은 없다** (2026-12-15 #203, 이전: "○○ 트리 보러 가기")
 
 ## 7. 유나이트 작별 트리
 

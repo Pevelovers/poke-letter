@@ -8,6 +8,8 @@
 - [x] **도메인** — `pokeletter.duckdns.org` (DuckDNS 무료 서브도메인, 2026-11-17 확정). DuckDNS에서 이름을 실제로 등록했는지 확인한다. 이미 쓰고 있는 이름이면 `poke-letter`, `pokeletter-xmas` 순으로 대신 쓴다
 - [x] **권리자 연락 창구 이메일** (IP-5) — `pokeletter.contact@gmail.com` (서비스 전용 Gmail, 2026-11-18 확정). 자주 쓰는 메일로 자동 전달·라벨·휴대폰 알림을 설정한다
 
+> **2026-12-15:** 아래 "배포 인프라"와 "트래픽 대비" 체크 항목은 지인 인프라를 전제로 한 옛 질문이다. 서비스는 직접 배포한 Oracle VM에서 운영하므로 해당하지 않는다 ([POL-OPS-06](../product/policies.md), [배포 문서](../../deploy/README.md)).
+
 ## 배포 인프라 (지인 인프라, 2026-11-19 1차 답변)
 
 답변 받음: 롤링 업데이트(직접 접속 없음), 클라우드 네이티브(CI/CD, DR·HA, 헬스 체크 교체), 수직·수평 확장, arm64, Docker 격리, MySQL 요청, kpokemon 도메인. 정리: [인프라](infra.md#배포-인프라-2026-11-19-지인-답변)
