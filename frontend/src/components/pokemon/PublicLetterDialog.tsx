@@ -52,7 +52,7 @@ export function PublicLetterDialog({
                 {strings.pokemonTree.letterFrom(letter.data.nickname)}
               </DialogTitle>
             </DialogHeader>
-            <DialogDescription className="overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground">
+            <DialogDescription className="overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text">
               {letter.data.content}
             </DialogDescription>
             <p className="text-right text-xs text-muted-foreground">
