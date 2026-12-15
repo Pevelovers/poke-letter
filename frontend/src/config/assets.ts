@@ -11,15 +11,15 @@ export const assets = {
    */
   /** 랜딩 장면 위쪽의 딜리버드 (도감 225). 다른 포켓몬처럼 PokéAPI 스프라이트를 쓴다 */
   delibird: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/225.png',
-  pageBackgroundDay: '/art-temp/page-bg-day.png',
-  pageBackgroundNight: '/art-temp/page-bg-night.png',
+  pageBackgroundDay: '/art-temp/page-bg-day.webp',
+  pageBackgroundNight: '/art-temp/page-bg-night.webp',
   /**
    * 트리 그림 (나무 한 그루, 배경 투명). 게임 그래픽 기반이라 저장소에 넣지 않는다.
    * 파일이 없으면 트리 장면은 예전 눈 덮인 트리(treeSprite)로 그린다
    */
-  tree: '/art-temp/tree-day.png',
+  tree: '/art-temp/tree-day.webp',
   /** 밤 트리 (서울 일몰 뒤). 낮 트리와 같은 모양에 어두운 색 */
-  treeNight: '/art-temp/tree-night.png',
+  treeNight: '/art-temp/tree-night.webp',
   /** 포켓몬·볼 이미지를 불러오지 못했을 때 보여 주는 기본 오너먼트 (F-CHR-04) */
   defaultOrnament: '/art-temp/ornament-default.png',
 } as const
