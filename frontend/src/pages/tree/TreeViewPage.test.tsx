@@ -9,17 +9,19 @@ import { renderRoute } from '@/test/render'
 describe('TreeViewPage', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('트리 제목, 장식, 남은 날, 메시지 남기기 버튼을 보여 준다', async () => {
+  it('장식과 메시지 남기기 버튼을 보여 주고, 제목·장식 수·디데이는 화면에 두지 않는다 (#234)', async () => {
     renderRoute('/t/demoTree01')
 
-    expect(await screen.findByRole('heading', { name: '지우 의 트리' })).toBeInTheDocument()
-    expect(screen.getByText('장식 13개')).toBeInTheDocument()
+    // 화면 읽기용 제목만 남긴다 (sr-only)
+    const title = await screen.findByRole('heading', { name: '지우 의 트리' })
+    expect(title).toHaveClass('sr-only')
+    expect(screen.queryByText(/장식 \d+개/)).not.toBeInTheDocument()
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(10)
     expect(screen.getByRole('link', { name: '메시지 남기기' })).toHaveAttribute(
       'href',
       '/t/demoTree01/write',
     )
-    expect(await screen.findByText(/12월 25일에 열려요 · D-/)).toBeInTheDocument()
+    expect(screen.queryByText(/12월 25일에 열려요/)).not.toBeInTheDocument()
   })
 
   it('공개 전에는 볼만 달고, 이로치가 든 볼은 반짝인다', async () => {

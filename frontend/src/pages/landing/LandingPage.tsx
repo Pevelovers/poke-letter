@@ -13,6 +13,7 @@ import { TreeScene } from '@/components/tree/TreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { toPublicDecoration } from '@/lib/public-letter-decoration'
+import { LANDING_TREE_ANCHOR, LANDING_TREE_SCALE } from '@/lib/tree-geometry'
 
 import type { LandingStep } from './landing-step'
 
@@ -185,11 +186,6 @@ function BackButton({ parent }: { parent?: LandingStep }) {
   )
 }
 
-/** 랜딩 트리 크기 (50%) */
-const TREE_SCALE = 0.5
-/** 랜딩 트리 가로 위치: 화면 왼쪽에서 30% 지점 */
-const TREE_ANCHOR = 0.3
-
 /**
  * 인기 트리에는 가장 최근 편지 묶음만 단다. 편지를 오래된 순으로 10개씩 나눴을 때의 마지막 쪽이다(10개가 안 될 수 있다).
  * 트리 보기 응답은 최근 편지부터 오므로 앞에서 그만큼 자른다. 예: 14통이면 최근 4통
@@ -217,7 +213,12 @@ function PopularTree({ now }: { now: Date }) {
     // 트리가 하나도 없으면 빈 트리만 보여 준다. 안내 문구는 두지 않는다 (2026-12-15, #204)
     return (
       <section className="flex flex-col gap-3">
-        <TreeScene decorations={[]} now={now} treeScale={TREE_SCALE} treeAnchor={TREE_ANCHOR} />
+        <TreeScene
+          decorations={[]}
+          now={now}
+          treeScale={LANDING_TREE_SCALE}
+          treeAnchor={LANDING_TREE_ANCHOR}
+        />
       </section>
     )
   }
@@ -232,8 +233,8 @@ function PopularTree({ now }: { now: Date }) {
         )}
         now={now}
         walker={{ imageUrl: pokemon.imageUrl, name: pokemon.name }}
-        treeScale={TREE_SCALE}
-        treeAnchor={TREE_ANCHOR}
+        treeScale={LANDING_TREE_SCALE}
+        treeAnchor={LANDING_TREE_ANCHOR}
       />
     </section>
   )

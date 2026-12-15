@@ -5,6 +5,7 @@ import { PixelImage } from '@/components/common/PixelImage'
 import { assets, spriteSize, treeSprite } from '@/config/assets'
 import { strings } from '@/config/strings'
 import { isDaytimeInSeoul } from '@/lib/time'
+import { TREE_SCENE_HEIGHT } from '@/lib/tree-geometry'
 import { cn } from '@/lib/utils'
 
 import { Ornament } from './Ornament'
@@ -19,7 +20,7 @@ const TREE_WIDTH = Math.round(treeSprite.frameWidth * treeSprite.scale * treeSpr
 const TREE_HEIGHT = treeSprite.frameHeight * treeSprite.scale
 
 /** 트리 장면 높이(px). 배율을 쓰면 같이 줄인다 */
-const SCENE_HEIGHT = 440
+const SCENE_HEIGHT = TREE_SCENE_HEIGHT
 
 /**
  * 트리 위 장식 자리 10곳 (POL-TRE-04 한 페이지 10개).
