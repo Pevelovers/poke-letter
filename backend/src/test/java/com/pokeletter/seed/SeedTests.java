@@ -96,6 +96,33 @@ class SeedTests {
 	}
 
 	@Test
+	void 암컷_그림_대상은_front_female을_쓰고_나머지는_front_default를_쓴다() {
+		new CharacterSeeder(api, characterRepository).seed();
+
+		// 피카츄(25)는 암컷 그림 대상이다. 같은 종의 다른 폼과 다른 포켓몬은 기본 그림이다
+		assertThat(characterRepository.findById(2500)).get()
+			.extracting(PackCharacter::getImageUrl)
+			.isEqualTo("https://example.com/female/pikachu.png");
+		assertThat(characterRepository.findById(2600)).get()
+			.extracting(PackCharacter::getImageUrl)
+			.isEqualTo("https://example.com/raichu.png");
+		assertThat(characterRepository.findById(2601)).get()
+			.extracting(PackCharacter::getImageUrl)
+			.isEqualTo("https://example.com/raichu-alola.png");
+	}
+
+	@Test
+	void 암컷_그림이_없으면_기본_그림으로_대신한다() {
+		api.withoutFemaleSprite("pikachu");
+
+		new CharacterSeeder(api, characterRepository).seed();
+
+		assertThat(characterRepository.findById(2500)).get()
+			.extracting(PackCharacter::getImageUrl)
+			.isEqualTo("https://example.com/pikachu.png");
+	}
+
+	@Test
 	void 리전폼의_화면_이름은_원래_이름_그대로다() {
 		new CharacterSeeder(api, characterRepository).seed();
 
@@ -204,7 +231,8 @@ class SeedTests {
 					types.add(new PokemonType(slot + 1, new NamedResource(fake.types()[slot], null)));
 				}
 				responses.put(pokemonUrl, new Pokemon(dexNo, fake.name(), types,
-						new Sprites("https://example.com/" + fake.name() + ".png"),
+						new Sprites("https://example.com/" + fake.name() + ".png",
+								"https://example.com/female/" + fake.name() + ".png"),
 						List.of(new NamedResource(fake.name(), formUrl))));
 				if (fake.versionGroup() != null) {
 					responses.put(formUrl,
@@ -215,6 +243,14 @@ class SeedTests {
 					List.of(new LocalizedName(nameKo, new NamedResource("ko", null)),
 							new LocalizedName(name, new NamedResource("en", null))),
 					new NamedResource(generation, null), varietyList));
+		}
+
+		/** 이 포켓몬의 응답에서 암컷 그림만 뺀다. */
+		void withoutFemaleSprite(String pokemonName) {
+			String url = url("pokemon", pokemonName);
+			Pokemon pokemon = (Pokemon) responses.get(url);
+			responses.put(url, new Pokemon(pokemon.id(), pokemon.name(), pokemon.types(),
+					new Sprites(pokemon.sprites().frontDefault(), null), pokemon.forms()));
 		}
 
 		void balls(Item... items) {

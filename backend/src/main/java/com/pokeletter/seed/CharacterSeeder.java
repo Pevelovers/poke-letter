@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -32,6 +33,12 @@ import lombok.extern.slf4j.Slf4j;
 class CharacterSeeder {
 
 	static final String PACK = "pokemon";
+
+	/**
+	 * 암컷 그림을 쓸 포켓몬의 도감 번호. 이 포켓몬의 기본 폼은 {@code front_default} 대신 {@code front_female}을 쓴다.
+	 * 이로치 그림은 {@link com.pokeletter.character.ShinySprite}가 암컷 그림 주소에서 만든다.
+	 */
+	static final Set<Integer> FEMALE_SPRITE_DEX_NOS = Set.of(25);
 
 	private final PokeApi pokeApi;
 
@@ -71,7 +78,7 @@ class CharacterSeeder {
 
 	private Optional<PackCharacter> toCharacter(Species species, String nameKo, Variety variety, String form) {
 		Pokemon pokemon = pokeApi.get(variety.pokemon().url(), Pokemon.class);
-		String image = pokemon.sprites() == null ? null : pokemon.sprites().frontDefault();
+		String image = imageUrl(species, form, pokemon);
 		if (image == null) {
 			log.warn("기본 이미지가 없어 넣지 않습니다: {}", pokemon.name());
 			return Optional.empty();
@@ -86,6 +93,20 @@ class CharacterSeeder {
 		int id = RegionalForm.characterId(species.id(), form);
 		return Optional.of(new PackCharacter(id, PACK, species.id(), form, nameKo, image, generation, types.get(0),
 				types.size() > 1 ? types.get(1) : null, id));
+	}
+
+	/** 암컷 그림 대상이면 {@code front_female}을, 없거나 대상이 아니면 {@code front_default}를 쓴다. */
+	private static String imageUrl(Species species, String form, Pokemon pokemon) {
+		if (pokemon.sprites() == null) {
+			return null;
+		}
+		if (RegionalForm.BASE.equals(form) && FEMALE_SPRITE_DEX_NOS.contains(species.id())) {
+			if (pokemon.sprites().frontFemale() != null) {
+				return pokemon.sprites().frontFemale();
+			}
+			log.warn("암컷 이미지가 없어 기본 이미지를 씁니다: {}", pokemon.name());
+		}
+		return pokemon.sprites().frontDefault();
 	}
 
 	private short formGeneration(Pokemon pokemon) {
