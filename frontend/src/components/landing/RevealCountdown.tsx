@@ -12,12 +12,18 @@ export function RevealCountdown({ revealAt }: { revealAt: string }) {
   if (!left) return null
 
   return (
-    <p
-      role="timer"
-      aria-label={strings.landing.countdownLabel}
-      className="mb-4 text-center font-game text-3xl tracking-wider tabular-nums select-none"
-    >
-      {formatCountdown(left)}
-    </p>
+    <div className="mb-4 flex flex-col items-center gap-1 text-center select-none">
+      {/* 화면 읽기용 이름은 아래 timer가 가진다. 보이는 문구는 읽지 않게 숨긴다 */}
+      <span aria-hidden className="text-sm text-muted-foreground">
+        {strings.landing.countdownCaption}
+      </span>
+      <p
+        role="timer"
+        aria-label={strings.landing.countdownLabel}
+        className="font-game text-3xl tracking-wider tabular-nums"
+      >
+        {formatCountdown(left)}
+      </p>
+    </div>
   )
 }

@@ -199,7 +199,10 @@ describe('LandingPage 카운트다운 (#262)', () => {
     // 테스트 시계: 12/17 12:00 → 12/25 00:00까지 7일 12시간
     const timer = await screen.findByRole('timer', { name: '편지가 열리기까지 남은 시간' })
     expect(timer).toHaveTextContent('07:12:00:00')
-    expect(timer).toHaveClass('text-center')
+    // 숫자 앞(위)에 "편지 오픈까지" 문구가 있고, 가운데 정렬이다
+    const caption = screen.getByText('편지 오픈까지')
+    expect(caption.compareDocumentPosition(timer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(timer.parentElement).toHaveClass('items-center', 'text-center')
     // 버튼들보다 위에 있다
     const send = await screen.findByRole('link', { name: '편지 보내기' })
     expect(timer.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -211,5 +214,6 @@ describe('LandingPage 카운트다운 (#262)', () => {
 
     await screen.findByRole('link', { name: '편지 보내기' })
     expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    expect(screen.queryByText('편지 오픈까지')).not.toBeInTheDocument()
   })
 })

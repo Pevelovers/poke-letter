@@ -41,6 +41,8 @@ export const strings = {
     jumpWalker: (name: string) => `${name} 점프시키기`,
     /** 편지가 열리기까지 남은 시간(일:시:분:초) 안내. 화면 읽기용 이름이다 */
     countdownLabel: '편지가 열리기까지 남은 시간',
+    /** 카운트다운 숫자 위에 보이는 문구 */
+    countdownCaption: '편지 오픈까지',
     delibird: '딜리버드',
     delibirdLabel: '딜리버드를 눌러 눈 내리게 하기',
     /** 딜리버드를 누르고 2초 뒤부터 대화상자에 5초 동안 보인다 */
