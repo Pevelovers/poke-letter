@@ -13,6 +13,7 @@ import { TreeScene } from '@/components/tree/TreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { toPublicDecoration } from '@/lib/public-letter-decoration'
+import { wasSceneZoomed } from '@/lib/scene-zoom-memory'
 import { LANDING_TREE_ANCHOR, LANDING_TREE_SCALE } from '@/lib/tree-geometry'
 
 import type { LandingStep } from './landing-step'
@@ -37,6 +38,8 @@ export function LandingPage({ step }: { step?: LandingStep }) {
   // 접수 중에는 유나이트 안내 단계가 없다
   const current = step === 'unite' && !uniteClosed ? 'send' : step
   // 딜리버드를 누르고 2초 뒤부터 5초 동안 대화상자 문구를 바꾼다
+  // 트리 화면에서 돌아왔으면 확대된 배경에서 줌아웃한다 (#238). 처음 들어온 랜딩은 그대로다
+  const [zoomOut] = useState(wasSceneZoomed)
   const [snowing, setSnowing] = useState(false)
   const [friend, setFriend] = useState<FriendGuide>('off')
   // 다른 단계로 가면 친구 안내는 끝낸다 (돌아왔을 때 다시 나타나지 않게)
@@ -62,6 +65,7 @@ export function LandingPage({ step }: { step?: LandingStep }) {
   return (
     <PageLayout
       className="gap-3"
+      sceneZoomOut={zoomOut}
       // 배경 이미지가 깔린 장면: 트리와 그 아래 대화상자. 장면 아래 버튼들은 배경 밖에 세로로 놓인다
       scene={
         <div className="flex flex-col gap-3">

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref 
 
 import { pageBackground } from '@/config/assets'
 import { useNow } from '@/hooks/useNow'
+import { clearSceneZoomed, markSceneZoomed } from '@/lib/scene-zoom-memory'
 import { treeZoomFor } from '@/lib/tree-geometry'
 import { USED_HEIGHT_RATIO, USED_WIDTH_RATIO, sceneBackgroundStyle } from '@/lib/scene-background'
 import { isDaytimeInSeoul } from '@/lib/time'
@@ -40,48 +41,65 @@ const prefersReducedMotion = () =>
  * 안에 트리·대화상자 같은 장면 요소를 아래쪽부터 쌓는다. 이 영역 아래의 버튼들은 배경 밖에서 가려지지 않게 놓인다.
  * `treeZoom`이면 (트리 화면, #234) 들어올 때 배경 그림을 랜딩 트리 크기에서 이 화면 트리 크기만큼 확대한다.
  * 장면 상자의 너비·높이는 그대로이고 그림만 `transform`으로 키우며, 동작 줄이기가 켜져 있으면 바로 확대된 모습이다.
- * 이때 트리가 장면 높이에 들어오는 배율을 `useSceneTreeScale()`로 알려 준다
+ * 이때 트리가 장면 높이에 들어오는 배율을 `useSceneTreeScale()`로 알려 준다.
+ * `zoomOut`이면 (랜딩, #238) 반대로 트리 화면의 확대된 모습에서 시작해 1배로 줄어든다
  */
 export function SceneBackground({
   children,
   className,
   treeZoom = false,
+  zoomOut = false,
   ref,
 }: {
   children: ReactNode
   className?: string
   treeZoom?: boolean
+  zoomOut?: boolean
   ref?: Ref<HTMLElement>
 }) {
   const daytime = isDaytimeInSeoul(useNow())
   const sectionRef = useRef<HTMLElement | null>(null)
   const [width, setWidth] = useState(0)
-  const [entered, setEntered] = useState(() => !treeZoom || prefersReducedMotion())
+  // 움직이는 화면이면 false에서 시작해 첫 그림 뒤에 true가 된다. 줌인은 true일 때 확대, 줌아웃은 true일 때 1배다
+  const animated = treeZoom || zoomOut
+  const [entered, setEntered] = useState(() => !animated || prefersReducedMotion())
   const reducedMotion = prefersReducedMotion()
 
   useLayoutEffect(() => {
     const section = sectionRef.current
-    if (!treeZoom || !section) return
+    if (!animated || !section) return
     const measure = () => setWidth(section.getBoundingClientRect().width)
     measure()
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(measure)
     observer.observe(section)
     return () => observer.disconnect()
+  }, [animated])
+
+  // 트리 화면이 확대된 배경을 보여 줬다고 기록한다. 랜딩이 이어서 줌아웃한다
+  useEffect(() => {
+    if (treeZoom) markSceneZoomed()
   }, [treeZoom])
+
+  // 줌아웃을 시작했으니 기록을 지운다 (다음 랜딩 방문은 그대로 보인다)
+  useEffect(() => {
+    if (zoomOut) clearSceneZoomed()
+  }, [zoomOut])
 
   // 첫 그림을 그린 다음 확대를 시작해야 움직임이 보인다
   useEffect(() => {
-    if (!treeZoom || entered) return
+    if (!animated || entered) return
     const frame = requestAnimationFrame(() => requestAnimationFrame(() => setEntered(true)))
     return () => cancelAnimationFrame(frame)
-  }, [treeZoom, entered])
+  }, [animated, entered])
 
   const sceneWidth = width > 0 ? width : FALLBACK_WIDTH
-  const fit = treeZoom ? treeZoomFor(sceneWidth, sceneHeightFor(sceneWidth)) : null
+  const fit = animated ? treeZoomFor(sceneWidth, sceneHeightFor(sceneWidth)) : null
+  // 지금 확대된 모습인지: 줌인은 들어온 뒤, 줌아웃은 들어오기 전
+  const zoomed = treeZoom ? entered : !entered
 
   return (
-    <SceneTreeScaleContext value={fit?.treeScale}>
+    <SceneTreeScaleContext value={treeZoom ? fit?.treeScale : undefined}>
       <section
         ref={(node) => {
           sectionRef.current = node
@@ -99,13 +117,13 @@ export function SceneBackground({
         <div
           aria-hidden
           data-testid="scene-background"
-          data-zoom={fit && entered ? fit.zoom.toFixed(2) : undefined}
+          data-zoom={fit && zoomed ? fit.zoom.toFixed(2) : undefined}
           className="pointer-events-none absolute inset-0 -z-10"
           style={{
             ...sceneBackgroundStyle(daytime),
             ...(fit && {
               transformOrigin: `${fit.origin.x}px ${fit.origin.y}px`,
-              transform: entered
+              transform: zoomed
                 ? `translate(${fit.translate.x}px, ${fit.translate.y}px) scale(${fit.zoom})`
                 : 'translate(0px, 0px) scale(1)',
               transition: reducedMotion
