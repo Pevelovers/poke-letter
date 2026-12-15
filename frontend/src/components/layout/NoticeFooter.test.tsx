@@ -24,4 +24,13 @@ describe('NoticeFooter', () => {
 
     expect(screen.getByRole('contentinfo')).toHaveClass('select-text')
   })
+
+  it('개인정보 처리방침 링크는 하던 화면을 유지하도록 새 창에서 연다 (#217)', () => {
+    render(<NoticeFooter />)
+
+    const link = screen.getByRole('link', { name: '개인정보 처리방침' })
+    expect(link).toHaveAttribute('href', '/privacy')
+    expect(link).toHaveAttribute('target', '_blank')
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
 })

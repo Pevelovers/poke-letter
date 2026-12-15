@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { renderRoute } from '@/test/render'
@@ -40,8 +40,10 @@ describe('포켓몬 선택기', () => {
     expect(within(dialog).getByText('피카츄')).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: '예' }))
 
-    expect(router.state.location.pathname).toBe(TREE)
-    expect(await screen.findByText('피카츄')).toBeInTheDocument()
+    // 확인 창이 닫히고 작성 화면으로 이동하는 중에는 "피카츄"가 닫히는 창에도 남아 있다.
+    // 한 번 찾은 요소를 확인하면 그 요소가 지워질 때 실패하므로, 이동이 끝나기를 기다리며 매번 다시 찾는다 (#226)
+    await waitFor(() => expect(router.state.location.pathname).toBe(TREE))
+    await waitFor(() => expect(screen.getByText('피카츄')).toBeInTheDocument())
     expect(useDraftStore.getState().drafts.demoTree01).toMatchObject({
       characterId: 2500,
       shiny: false,
