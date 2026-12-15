@@ -1,3 +1,5 @@
+import { useEffect, useEffectEvent } from 'react'
+
 import { DialogFrame } from '@/components/common/DialogFrame'
 import { useTypewriter } from '@/hooks/useTypewriter'
 
@@ -7,13 +9,35 @@ import { useTypewriter } from '@/hooks/useTypewriter'
  *   화면 읽기 프로그램에는 전체 문구가 한 번에 읽힌다
  * - 나오는 중에 누르면 전체를 바로 보여 준다. 안에 버튼이 있다면 글이 다 나오기를 기다리지 않고 누를 수 있다
  * - 문구(`text`)가 바뀌면 처음부터 다시 쓴다
+ * - 문구가 다 나오면 `onTyped`를 한 번 부른다 (그 뒤 몇 초 동안 보여 주고 문구를 바꾸고 싶을 때)
  */
-export function TypingDialog({ text, className }: { text: string; className?: string }) {
-  return <TypingDialogBody key={text} text={text} className={className} />
+export function TypingDialog({
+  text,
+  className,
+  onTyped,
+}: {
+  text: string
+  className?: string
+  onTyped?: () => void
+}) {
+  return <TypingDialogBody key={text} text={text} className={className} onTyped={onTyped} />
 }
 
-function TypingDialogBody({ text, className }: { text: string; className?: string }) {
-  const { visible, hidden, skip } = useTypewriter(text)
+function TypingDialogBody({
+  text,
+  className,
+  onTyped,
+}: {
+  text: string
+  className?: string
+  onTyped?: () => void
+}) {
+  const { visible, hidden, done, skip } = useTypewriter(text)
+  // 부모가 새 함수를 넘겨도 다시 부르지 않도록, 문구가 다 나온 순간에만 최신 함수를 한 번 부른다
+  const typed = useEffectEvent(() => onTyped?.())
+  useEffect(() => {
+    if (done) typed()
+  }, [done])
   return (
     <DialogFrame className={className} onClick={skip}>
       <h1 className="text-[length:inherit] leading-[inherit] whitespace-pre-line">
