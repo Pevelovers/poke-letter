@@ -25,6 +25,8 @@ export interface MockTree {
 
 export interface MockState {
   provider: LoginProvider | null
+  /** 로그아웃(또는 탈퇴)한 상태. 처음 접속한 개발자는 로그인한 것으로 보지만, 로그아웃한 뒤에는 `GET /me`가 401을 준다 */
+  loggedOut?: boolean
   /** 탈퇴를 신청한 제공자. 다음 `GET /me`에서 탈퇴 취소를 한 번 알린다 */
   withdrawnProvider?: LoginProvider | null
   /** 목에서 쓴 공용 편지를 포함한 전체. 없으면 고정 데이터(`mockPublicLetters`)로 시작한다 */
