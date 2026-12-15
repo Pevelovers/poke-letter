@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { configQuery, meQuery, reportUniteLetter, uniteTreeQuery } from '@/api/queries'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
@@ -79,9 +79,9 @@ export function UniteTreePage() {
           <DecorationPager page={data.page} onPageChange={setPage} />
 
           {data.acceptingLetters ? (
-            <ActionButton asChild>
+            <PixelActionButton asChild>
               <Link to="/unite-tree/write">{strings.unite.write}</Link>
-            </ActionButton>
+            </PixelActionButton>
           ) : (
             <p role="status" className="rounded-xl bg-muted py-4 text-center text-sm">
               {strings.unite.closed(formatCloseDate(data.closeAt))}

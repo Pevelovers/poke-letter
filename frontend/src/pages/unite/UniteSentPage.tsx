@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
 import { uniteTreeQuery } from '@/api/queries'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { strings } from '@/config/strings'
 
@@ -19,12 +21,12 @@ export function UniteSentPage() {
         {tree?.revealed ? strings.unite.sentDescriptionRevealed : strings.unite.sentDescription}
       </p>
       <div className="mt-6 flex w-full flex-col gap-2">
-        <ActionButton asChild>
+        <PixelActionButton asChild>
           <Link to="/unite-tree">{strings.unite.viewTree}</Link>
-        </ActionButton>
-        <ActionButton asChild variant="outline">
+        </PixelActionButton>
+        <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
           <Link to="/">{strings.unite.back}</Link>
-        </ActionButton>
+        </PixelButton>
       </div>
     </PageLayout>
   )

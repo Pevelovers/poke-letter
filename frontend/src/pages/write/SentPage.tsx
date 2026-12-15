@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
 import { ballsQuery, meQuery } from '@/api/queries'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { spriteSize } from '@/config/assets'
@@ -40,18 +42,18 @@ export function SentPage({ treeId, pokemon, shiny = false, ballId }: SentPagePro
       <p className="text-muted-foreground">{strings.sent.description}</p>
 
       <div className="mt-6 flex w-full flex-col gap-2">
-        <ActionButton asChild>
+        <PixelActionButton asChild>
           <Link to="/t/$treeId" params={{ treeId }}>
             {strings.sent.backToTree}
           </Link>
-        </ActionButton>
-        <ActionButton asChild variant="outline">
+        </PixelActionButton>
+        <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
           {me?.tree ? (
             <Link to="/me">{strings.sent.viewMine}</Link>
           ) : (
             <Link to={me ? '/me' : '/login'}>{strings.sent.createMine}</Link>
           )}
-        </ActionButton>
+        </PixelButton>
       </div>
     </PageLayout>
   )
