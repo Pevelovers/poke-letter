@@ -42,6 +42,12 @@ describe('랜딩 단계', () => {
       (element.getAttribute('aria-label') ?? element.textContent)?.trim(),
     )
     expect(names).toEqual(['포켓몬', '친구', '포켓몬 유나이트', '뒤로'])
+    // 받는 사람 세 버튼은 한 줄에 나란히 놓이고 "뒤로"는 그 아래 한 줄이다 (#232)
+    const row = screen.getByRole('button', { name: '친구' }).parentElement!
+    expect(row).toHaveClass('grid')
+    expect(row).toContainElement(screen.getByRole('link', { name: '포켓몬' }))
+    expect(row).toContainElement(screen.getByRole('link', { name: '포켓몬 유나이트' }))
+    expect(row).not.toContainElement(screen.getByRole('button', { name: '뒤로' }))
     // 처음 화면의 버튼은 사라진다
     expect(screen.queryByRole('link', { name: '편지 받기' })).not.toBeInTheDocument()
   })

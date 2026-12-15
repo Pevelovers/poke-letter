@@ -106,14 +106,17 @@ function LandingButtons({
     case 'send':
       return (
         <>
-          <PixelButton asChild border={pixelBorder.red}>
-            <Link to="/pokemon">{strings.landing.recipientPokemon}</Link>
-          </PixelButton>
-          {/* 친구 트리는 링크로만 들어가므로 이동하지 않고, 대화상자가 안내해 준다 */}
-          <PixelButton border={pixelBorder.green} onClick={onFriend}>
-            {strings.landing.recipientFriend}
-          </PixelButton>
-          <UniteButton closed={uniteClosed} />
+          {/* 받는 사람 세 가지는 한 줄에 나란히 둔다. 유나이트는 글자가 길어 칸을 더 넓게 준다 */}
+          <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2">
+            <PixelButton asChild border={pixelBorder.red}>
+              <Link to="/pokemon">{strings.landing.recipientPokemon}</Link>
+            </PixelButton>
+            {/* 친구 트리는 링크로만 들어가므로 이동하지 않고, 대화상자가 안내해 준다 */}
+            <PixelButton border={pixelBorder.green} onClick={onFriend}>
+              {strings.landing.recipientFriend}
+            </PixelButton>
+            <UniteButton closed={uniteClosed} />
+          </div>
           <BackButton parent={undefined} />
         </>
       )
