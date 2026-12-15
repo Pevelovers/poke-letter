@@ -1,17 +1,16 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
-@import '@fontsource-variable/geist';
 
 @custom-variant dark (&:is(.dark *));
 
 /*
  * 글꼴은 두 가지로 나눈다. 분류를 바꿀 때는 아래 --font-game, --font-sans와
  * @layer base의 규칙만 고친다.
- * - 게임 문구 (font-game, 기본값): 고지·약관을 뺀 모든 글. Pokemon DPPt에 없는 글자만
- *   원스토어 모바일POP체로 대신 보인다
- * - 고지·약관 (font-sans): 하단 비공식 고지, 개인정보 처리방침·약관 동의 문구.
- *   읽기 쉬워야 하므로 해당 요소에 font-sans를 붙인다
+ * - 게임 문구 (font-game, 기본값): 고지·약관을 뺀 모든 글. 한글은 Pixel Hangul(Mona12를 줄인 파일)이,
+ *   한글이 아닌 글자(영문·숫자·기호·외국어)는 Pokemon DPPt가 그린다. DPPt에 없는 글자는 Pixel Hangul이 대신 그린다
+ * - 시스템 글꼴 (font-sans): 로그인 카드의 작은 안내처럼 읽기 쉬워야 하는 글. 해당 요소에 font-sans를 붙이고
+ *   기기 기본 글꼴로 그린다. 하단 비공식 고지는 게임 글꼴이다
  */
 
 /*
@@ -19,7 +18,7 @@
  * https://fontstruct.com/fontstructions/show/1951915/pokemon-dppt-4
  * CC BY-SA 3.0이라 출처를 표기하고 저장소에 둔다(#50). 배포 묶음의 readme.txt가 재배포 시
  * 모든 파일을 함께 두라고 요구하므로 license.txt, readme.txt를 같은 폴더에 둔다.
- * 출처 표기는 하단 고지(NoticeFooter)에 있다.
+ * 출처 표기는 개인정보 처리방침(/privacy) 맨 아래에 있다.
  */
 /*
  * 구글 로그인 버튼 글꼴 (Google 브랜드 가이드: Google Sans Medium). 외부(Google Fonts)로 IP를 보내지 않도록
@@ -36,21 +35,21 @@
   font-family: 'Pokemon DPPt';
   src: url('/fonts/pokemon-dppt/pokemon-dppt.woff2') format('woff2');
   font-display: swap;
+  /* 한글(자모 U+1100-11FF·U+3130-318F·U+A960-A97F, 완성형 U+AC00-D7FF)은 뺀다. DPPt는 한글 완성형이 21%뿐이라 한글은 Pixel Hangul이 맡는다 */
+  unicode-range: U+0000-10FF, U+1200-312F, U+3190-A95F, U+A980-ABFF, U+D800-10FFFF;
+  /* 같은 글꼴 크기에서 Pixel Hangul 한글보다 영문이 작아 보여 키운다 */
+  size-adjust: 120%;
 }
 
 /*
- * 일반 문구 글꼴: 원스토어 모바일POP체 (눈누 배포, jsDelivr CDN)
- * 라이선스: 서버 탑재 허용, 글꼴 파일의 수정·재배포 금지. 공개 저장소에 파일을 두면 재배포가 되므로
- * 눈누 CDN(jsDelivr)에서 받는다. 처리방침 4번에 jsDelivr를 적어 둔다
+ * 한글 글꼴: Pixel Hangul. Mona12(Monad ABXY, SIL OFL 1.1)에서 한글 완성형 11,172자와 기본 기호만 남기고 이름을 바꾼 파일이다
+ * (원본 9.4MB → 약 135KB). OFL 예약명("Mona")을 쓰지 않으려고 이름을 바꿨다. 라이선스·만든 방법은 같은 폴더의 LICENSE-*.txt, readme.txt.
+ * 출처 표기는 개인정보 처리방침(/privacy) 맨 아래에 있다 (#207)
  */
 @font-face {
-  font-family: 'OneStoreMobilePop';
-  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/ONE-Mobile-POP.woff')
-    format('woff');
-  font-weight: normal;
+  font-family: 'Pixel Hangul';
+  src: url('/fonts/pixel-hangul/pixel-hangul.woff2') format('woff2');
   font-display: swap;
-  /* 이 글꼴의 줄표(—, U+2014)는 빈 글자라 보이지 않는다. 줄표만 빼서 기기 기본 글꼴로 그리게 한다 */
-  unicode-range: U+0000-2013, U+2015-10FFFF;
 }
 
 /*
@@ -72,8 +71,9 @@
 
 @theme inline {
   --font-heading: var(--font-game);
-  --font-sans: 'OneStoreMobilePop', 'Geist Variable', sans-serif;
-  --font-game: 'Pokemon DPPt', 'OneStoreMobilePop', sans-serif;
+  /* 고지·약관: 기기 기본(시스템) 글꼴 */
+  --font-sans: var(--font-system);
+  --font-game: 'Pokemon DPPt', 'Pixel Hangul', sans-serif;
   /* 개인정보 처리방침처럼 긴 법적 문서. 기기 기본 글꼴로 가장 읽기 쉽게 */
   /* 로그인 버튼: "Google" 글자만 Google Sans(부분 글꼴), 나머지는 기기 기본 글꼴 */
   --font-login:

@@ -30,7 +30,7 @@ export const assets = {
  */
 export const pageBackground = { width: 290, height: 414 } as const
 
-/** 출처 표기가 필요한 에셋. 하단 고지에 보여 준다 (#50) */
+/** 출처 표기가 필요한 에셋. 글꼴은 개인정보 처리방침(/privacy) 맨 아래에 보여 준다 (#50, #207) */
 export const credits = {
   dpptFont: {
     name: 'Pokemon DPPt',
@@ -38,6 +38,14 @@ export const credits = {
     url: 'https://fontstruct.com/fontstructions/show/1951915',
     license: 'CC BY-SA 3.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+  },
+  /** 한글 글꼴. Mona12에서 일부 글자만 남기고 이름을 바꾼 파일이다 (public/fonts/pixel-hangul/, #207) */
+  hangulFont: {
+    name: 'Mona',
+    author: 'Monad ABXY',
+    url: 'https://monadabxy.com',
+    license: 'SIL OFL 1.1',
+    licenseUrl: 'https://openfontlicense.org',
   },
 } as const
 

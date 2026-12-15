@@ -18,6 +18,8 @@ interface PageLayoutProps {
   /** 헤더 부제. 없으면 기본 부제다 (유나이트처럼 화면마다 바꿀 수 있다) */
   subtitle?: string
   hideHeader?: boolean
+  /** 게임 배경 그림을 깔지 않는다 (개인정보 처리방침처럼 글을 읽는 화면). `scene`이 있으면 쓰지 않는다 */
+  plainBackground?: boolean
   className?: string
   /** 배경 이미지가 깔린 장면 영역에 넣을 내용 (랜딩의 트리·대화상자). 있으면 본문(children)은 그 아래 배경 밖에 놓인다 */
   scene?: ReactNode
@@ -34,6 +36,7 @@ export function PageLayout({
   headerLeft,
   subtitle,
   hideHeader = false,
+  plainBackground = false,
   className,
   scene,
 }: PageLayoutProps) {
@@ -54,13 +57,16 @@ export function PageLayout({
             data-time={daytime ? 'day' : 'night'}
           >
             {/*
-              장면이 따로 없는 화면: 배경 그림을 화면 높이 60%의 띠로 본문 뒤에 깐다. 본문이 더 길면 띠 아래는 기본 바탕이다
+              장면이 따로 없는 화면: 배경 그림을 화면 높이 60%의 띠로 본문 뒤에 깐다. 본문이 더 길면 띠 아래는 기본 바탕이다.
+              plainBackground면 띠를 깔지 않는다
             */}
-            <div
-              aria-hidden
-              className="pixelated pointer-events-none absolute inset-x-0 top-0 h-[60svh] overflow-hidden bg-scene-grass"
-              style={sceneBackgroundStyle(daytime)}
-            />
+            {!plainBackground && (
+              <div
+                aria-hidden
+                className="pixelated pointer-events-none absolute inset-x-0 top-0 h-[60svh] overflow-hidden bg-scene-grass"
+                style={sceneBackgroundStyle(daytime)}
+              />
+            )}
             <div className={cn('relative flex flex-1 flex-col', className)}>{children}</div>
           </main>
         )}

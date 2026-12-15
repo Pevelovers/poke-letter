@@ -24,7 +24,7 @@ function stripes(): string {
  * 게임 대화상자 모양의 틀 (랜딩 헤드라인). 그림 파일 없이 CSS로 그린다.
  * - 진한 회색 외곽선(1도트), 모서리는 도트로 둥글게 깎는다
  * - 흰 글상자 양쪽에 회청색 띠 세 줄(오른쪽이 넓다). 띠는 직선으로 나눈다
- * - 글자 20px, 줄 간격 1.35, 높이는 글자 두 줄 분량. 한 줄짜리 글도 첫 줄에서 시작한다(세로 가운데 아님)
+ * - 글자 16px, 줄 간격 1.35, 높이는 글자 두 줄 분량. 한 줄짜리 글도 첫 줄에서 시작한다(세로 가운데 아님)
  */
 export function DialogFrame({
   children,
@@ -43,7 +43,7 @@ export function DialogFrame({
       style={{ padding: DOT, clipPath: pixelCorners(OUTER_CORNER) }}
     >
       <div
-        className="flex min-h-[calc(2lh+1rem)] items-start bg-[#f8f8f8] py-2 pr-12 pl-7 text-xl leading-[1.35] text-[#484848]"
+        className="flex min-h-[calc(2lh+1rem)] items-start bg-[#f8f8f8] py-2 pr-12 pl-7 text-base leading-[1.35] text-[#484848]"
         style={{ clipPath: pixelCorners(INNER_CORNER), boxShadow: stripes() }}
       >
         {children}

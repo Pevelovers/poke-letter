@@ -4,8 +4,8 @@ import { strings } from '@/config/strings'
 import { cn } from '@/lib/utils'
 
 /**
- * 서비스 이름. 어디에 나오든 게임 문구 글꼴(Pokemon DPPt)로 그린다.
- * 일반 문구 글꼴(원스토어 모바일POP체)에는 'é'가 없어서 이름이 깨져 보이기 때문이다.
+ * 서비스 이름. 어디에 나오든 게임 문구 글꼴로 그린다. 'é'는 Pokemon DPPt가 그리므로,
+ * 고지처럼 시스템 글꼴(font-sans)을 쓰는 곳에서도 서비스 이름은 같은 모양으로 보인다.
  */
 export function BrandName({ className }: { className?: string }) {
   return <span className={cn('font-game', className)}>{strings.appName}</span>
