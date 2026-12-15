@@ -41,7 +41,9 @@ describe('유나이트 작별 트리 보기', () => {
     renderRoute('/unite-tree')
     await userEvent.click((await screen.findAllByRole('button', { name: /의 우표/ }))[0])
     const dialog = await screen.findByRole('dialog')
-    expect(await within(dialog).findByText(/3년 동안 고마웠어/)).toBeInTheDocument()
+    const letter = await within(dialog).findByText(/3년 동안 고마웠어/)
+    expect(letter).toBeInTheDocument()
+    expect(letter).toHaveClass('select-text')
     expect(within(dialog).getByRole('button', { name: '신고하기' })).toBeInTheDocument()
   })
 

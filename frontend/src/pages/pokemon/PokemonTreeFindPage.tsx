@@ -71,11 +71,16 @@ export function PokemonTreeFindPage() {
       {failed && <p className="py-10 text-center">{strings.common.networkError}</p>}
       {!loading && !failed && (
         <>
-          {!searching && <h2 className="text-lg">{strings.pokemonTree.popular}</h2>}
+          {!searching && results.length > 0 && (
+            <h2 className="text-lg">{strings.pokemonTree.popular}</h2>
+          )}
           {results.length === 0 ? (
-            <p className="py-10 text-center whitespace-pre-line text-muted-foreground">
-              {searching ? strings.pokemonTree.noResults : strings.pokemonTree.noTreesYet}
-            </p>
+            // 검색 결과가 없을 때만 안내한다. 트리가 하나도 없을 때(검색 전)는 아무 문구도 두지 않는다 (#204)
+            searching && (
+              <p className="py-10 text-center whitespace-pre-line text-muted-foreground">
+                {strings.pokemonTree.noResults}
+              </p>
+            )
           ) : (
             <ul className="flex flex-col gap-2">
               {results.slice(0, MAX_RESULTS).map((character) => (

@@ -226,6 +226,26 @@
     /* 크기를 정하지 않은 본문도 text-base(14px)다 */
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
+    /*
+     * 화면의 글자는 끌어서 선택할 수 없다 (버튼, 대화상자, 닉네임, 고지 등). 길게 눌러도 선택·복사 메뉴가 뜨지 않게 한다.
+     * 예외는 아래 입력창과 편지 내용(`select-text`)뿐이다 (#218)
+     */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* 입력창과 텍스트 에디터: 입력·선택·복사가 된다. Safari는 상위가 none이면 입력창도 막으므로 직접 켠다 */
+  input,
+  textarea,
+  [contenteditable='true'] {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  /* 이미지와 링크는 끌어 옮길 수 없다 */
+  img,
+  a {
+    -webkit-user-drag: none;
   }
   html {
     @apply font-game;

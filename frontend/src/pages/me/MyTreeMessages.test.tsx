@@ -42,7 +42,10 @@ describe('공개 후 내 트리의 친구 메시지', () => {
     await userEvent.click(await screen.findByRole('button', { name: '이슬의 장식' }))
 
     const dialog = await screen.findByRole('dialog', { name: '이슬의 메시지' })
-    expect(await within(dialog).findByText('메리 크리스마스, 올해도 고마웠어!')).toBeInTheDocument()
+    const letter = await within(dialog).findByText('메리 크리스마스, 올해도 고마웠어!')
+    expect(letter).toBeInTheDocument()
+    // 편지 내용은 선택·복사할 수 있다 (화면의 다른 글자는 선택되지 않는다, #218)
+    expect(letter).toHaveClass('select-text')
     expect(within(dialog).getByRole('img', { name: '이상해씨' })).toBeInTheDocument()
   })
 
