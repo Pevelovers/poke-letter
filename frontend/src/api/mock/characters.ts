@@ -75,6 +75,21 @@ const rows: Row[] = [
   [912, 'base', 0, '꾸왁스', 9, ['water'], 912],
 ]
 
+/**
+ * 암컷 그림을 쓰는 포켓몬의 도감 번호. 운영 시드(`CharacterSeeder.FEMALE_SPRITE_DEX_NOS`, #216)와 같다.
+ * 이 포켓몬의 기본 폼은 `.../pokemon/female/N.png`, 이로치는 `.../pokemon/shiny/female/N.png`다
+ */
+const FEMALE_SPRITE_DEX_NOS = new Set([25])
+
+/** 일반·이로치 그림 주소. 운영 `ShinySprite` 규칙과 같다 */
+function spriteUrls(dexNo: number, form: string, spriteId: number) {
+  const dir = form === 'base' && FEMALE_SPRITE_DEX_NOS.has(dexNo) ? 'female/' : ''
+  return {
+    imageUrl: `${SPRITE}/${dir}${spriteId}.png`,
+    shinyImageUrl: `${SPRITE}/shiny/${dir}${spriteId}.png`,
+  }
+}
+
 export const mockCharacters: Character[] = rows
   .map(([dexNo, form, formNo, name, generation, types, spriteId]) => ({
     characterId: dexNo * 100 + formNo,
@@ -83,7 +98,6 @@ export const mockCharacters: Character[] = rows
     name,
     generation,
     types,
-    imageUrl: `${SPRITE}/${spriteId}.png`,
-    shinyImageUrl: `${SPRITE}/shiny/${spriteId}.png`,
+    ...spriteUrls(dexNo, form, spriteId),
   }))
   .sort((a, b) => a.characterId - b.characterId)

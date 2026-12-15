@@ -36,7 +36,8 @@ final class PokeApiModels {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	record Sprites(@JsonProperty("front_default") String frontDefault) {
+	record Sprites(@JsonProperty("front_default") String frontDefault,
+			@JsonProperty("front_female") String frontFemale) {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
