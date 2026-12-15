@@ -151,43 +151,45 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
     >
       {/* 헤더에는 서비스 이름과 부제를 두므로 화면 제목은 읽기용으로만 둔다 */}
       <h1 className="sr-only">{strings.write.title}</h1>
-      {tree && (
-        <p className="text-sm text-muted-foreground">
-          {strings.write.to(strings.common.treeTitle(tree.ownerNickname))}
-        </p>
-      )}
-      <form id={FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-        <TextField
-          label={strings.write.nickname}
-          placeholder={strings.write.nicknamePlaceholder}
-          value={draft.nickname}
-          onValueChange={(nickname) => update(treeId, { nickname })}
-          maxLength={NICKNAME_MAX}
-          error={fieldErrors.nickname}
-          autoComplete="off"
-        />
-        <TextAreaField
-          label={strings.write.content}
-          placeholder={strings.write.contentPlaceholder}
-          value={draft.content}
-          onValueChange={(content) => update(treeId, { content })}
-          maxLength={CONTENT_MAX}
-          error={fieldErrors.content}
-        />
+      <div className="flex flex-col gap-4 rounded-2xl bg-background p-4 shadow-sm">
+        {tree && (
+          <p className="text-sm text-muted-foreground">
+            {strings.write.to(strings.common.treeTitle(tree.ownerNickname))}
+          </p>
+        )}
+        <form id={FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+          <TextField
+            label={strings.write.nickname}
+            placeholder={strings.write.nicknamePlaceholder}
+            value={draft.nickname}
+            onValueChange={(nickname) => update(treeId, { nickname })}
+            maxLength={NICKNAME_MAX}
+            error={fieldErrors.nickname}
+            autoComplete="off"
+          />
+          <TextAreaField
+            label={strings.write.content}
+            placeholder={strings.write.contentPlaceholder}
+            value={draft.content}
+            onValueChange={(content) => update(treeId, { content })}
+            maxLength={CONTENT_MAX}
+            error={fieldErrors.content}
+          />
 
-        <SelectionSummary
-          treeId={treeId}
-          draft={draft}
-          onRandomPokemon={() => {
-            const character = pickRandom(characters?.characters ?? [])
-            if (character) setCandidate({ character, shiny: rollShiny() })
-          }}
-          onRandomBall={() => {
-            const ball = pickRandom(balls?.balls ?? [])
-            if (ball) update(treeId, { ballId: ball.ballId })
-          }}
-        />
-      </form>
+          <SelectionSummary
+            treeId={treeId}
+            draft={draft}
+            onRandomPokemon={() => {
+              const character = pickRandom(characters?.characters ?? [])
+              if (character) setCandidate({ character, shiny: rollShiny() })
+            }}
+            onRandomBall={() => {
+              const ball = pickRandom(balls?.balls ?? [])
+              if (ball) update(treeId, { ballId: ball.ballId })
+            }}
+          />
+        </form>
+      </div>
       <PokemonConfirmDialog
         candidate={candidate}
         onCancel={() => setCandidate(null)}
