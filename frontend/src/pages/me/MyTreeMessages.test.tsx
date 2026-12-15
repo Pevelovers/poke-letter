@@ -30,6 +30,12 @@ async function openFriendMessagePage() {
   await userEvent.click(await screen.findByRole('button', { name: '다음 장식' }))
 }
 
+/** 트리에 달린 장식 수 (장식 수 문구는 없앴다, #234). 확인 창이 열려 있으면 뒤 화면이 가려져 hidden을 켠다 */
+const decorationCount = () =>
+  within(screen.getByRole('list', { name: '장식', hidden: true })).queryAllByRole('listitem', {
+    hidden: true,
+  }).length
+
 describe('공개 후 내 트리의 친구 메시지', () => {
   afterEach(() => vi.restoreAllMocks())
 
@@ -90,7 +96,7 @@ describe('받은 메시지 삭제', () => {
   it('공개 전에도 확인 창을 거쳐 삭제하면 장식과 메시지 수가 줄어든다', async () => {
     await ownerWithMessage(false)
     renderRoute('/me')
-    expect(await screen.findByText('장식 1개')).toBeInTheDocument()
+    await waitFor(() => expect(decorationCount()).toBe(1))
 
     await userEvent.click(await screen.findByRole('button', { name: '이슬의 장식' }))
     const confirm = await openDeleteConfirm()
@@ -98,7 +104,7 @@ describe('받은 메시지 삭제', () => {
     await userEvent.click(within(confirm).getByRole('button', { name: '삭제하기' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(await screen.findByText('장식 0개')).toBeInTheDocument()
+    await waitFor(() => expect(decorationCount()).toBe(0))
     expect(screen.queryByRole('button', { name: '이슬의 장식' })).not.toBeInTheDocument()
   })
 
@@ -147,7 +153,7 @@ describe('받은 메시지 삭제', () => {
     await userEvent.click(within(confirm).getByRole('button', { name: '삭제하기' }))
 
     expect(await within(confirm).findByRole('alert')).toHaveTextContent('삭제하지 못했어요')
-    expect(screen.getByText('장식 1개')).toBeInTheDocument()
+    expect(decorationCount()).toBe(1)
   })
 
   it('포켓몬 답장에는 삭제 버튼이 없다', async () => {

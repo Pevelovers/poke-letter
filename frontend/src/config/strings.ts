@@ -339,11 +339,6 @@ export const strings = {
     viewMine: '내 트리 보기',
   },
   me: {
-    loggedInWith: {
-      google: '구글로 로그인했어요',
-      kakao: '카카오로 로그인했어요',
-      naver: '네이버로 로그인했어요',
-    },
     logout: '로그아웃',
     withdraw: {
       open: '탈퇴하기',
@@ -372,7 +367,6 @@ export const strings = {
     copied: '링크를 복사했어요',
     copyFailed: '복사하지 못했어요. 아래 링크를 직접 복사해 주세요.',
     shareLink: '공유 링크',
-    messageCount: (count: number) => `장식 ${count}개`,
     emptyTree: '아직 장식이 없어요. 링크를 공유해 보세요!',
     lockedMessage: '12월 25일에 열려요',
   },

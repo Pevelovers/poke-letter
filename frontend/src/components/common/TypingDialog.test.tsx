@@ -82,4 +82,12 @@ describe('TypingDialog', () => {
     expect(box).toHaveClass('text-base')
     expect(box).not.toHaveClass('text-xl')
   })
+
+  it('두 줄이 붙어 보이지 않게 줄 간격을 넉넉히(1.7) 둔다 (#232)', () => {
+    render(<TypingDialog text={'마음을 전하세요\n친구에게'} />)
+
+    const box = screen.getByRole('heading', { level: 1 }).parentElement!
+    expect(box).toHaveClass('leading-[1.7]')
+    expect(box).not.toHaveClass('leading-[1.35]')
+  })
 })
