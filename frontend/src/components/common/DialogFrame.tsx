@@ -56,10 +56,20 @@ function stripes(): string {
  * - 흰 글상자 양쪽에 회청색 띠 세 줄(오른쪽이 넓다). 띠는 직선으로 나눈다
  * - 글자 20px, 줄 간격 1.35, 높이는 글자 두 줄 분량. 한 줄짜리 글도 첫 줄에서 시작한다(세로 가운데 아님)
  */
-export function DialogFrame({ children, className }: { children: ReactNode; className?: string }) {
+export function DialogFrame({
+  children,
+  className,
+  onClick,
+}: {
+  children: ReactNode
+  className?: string
+  /** 대화상자를 눌렀을 때 (글자 나오기 건너뛰기 등) */
+  onClick?: () => void
+}) {
   return (
     <div
       className={cn('bg-[#606868]', className)}
+      onClick={onClick}
       style={{ padding: DOT, clipPath: pixelCorners(OUTER_CORNER) }}
     >
       <div

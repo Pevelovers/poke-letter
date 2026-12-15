@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { configQuery, landingQuery, pokemonTreeQuery } from '@/api/queries'
 import { ActionButton } from '@/components/common/ActionButton'
-import { DialogFrame } from '@/components/common/DialogFrame'
+import { TypingDialog } from '@/components/common/TypingDialog'
 import { DelibirdSnow } from '@/components/landing/DelibirdSnow'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { TreeScene } from '@/components/tree/TreeScene'
@@ -29,13 +29,12 @@ export function LandingPage() {
         <div className="flex flex-col gap-3">
           <DelibirdSnow onMessageChange={setSnowing} />
           <PopularTree now={now} />
-          {/* 헤드라인은 트리 아래 게임 대화상자 안에 왼쪽 정렬로 둔다 (두 줄) */}
+          {/* 헤드라인은 트리 아래 게임 대화상자 안에 왼쪽 정렬로 둔다 (두 줄). 글자가 한 글자씩 나온다 */}
           {/* 눈송이(z-30)보다 앞에 둔다 */}
-          <DialogFrame className="relative z-40">
-            <h1 className="text-[length:inherit] leading-[inherit] whitespace-pre-line">
-              {snowing ? strings.landing.snowStarted : strings.landing.headline}
-            </h1>
-          </DialogFrame>
+          <TypingDialog
+            className="relative z-40"
+            text={snowing ? strings.landing.snowStarted : strings.landing.headline}
+          />
         </div>
       }
     >
