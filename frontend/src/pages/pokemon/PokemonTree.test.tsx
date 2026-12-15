@@ -92,7 +92,9 @@ describe('포켓몬 트리 보기', () => {
     await userEvent.click(ornaments[0])
 
     const dialog = await screen.findByRole('dialog')
-    expect(await within(dialog).findByText('메리 크리스마스! 올해도 고마웠어.')).toBeInTheDocument()
+    const letter = await within(dialog).findByText('메리 크리스마스! 올해도 고마웠어.')
+    expect(letter).toBeInTheDocument()
+    expect(letter).toHaveClass('select-text')
     expect(within(dialog).getByRole('heading', { name: /의 편지/ })).toBeInTheDocument()
   })
 

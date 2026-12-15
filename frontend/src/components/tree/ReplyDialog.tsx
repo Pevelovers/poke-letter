@@ -59,7 +59,7 @@ export function ReplyDialog({ treeId, dexNo, onClose }: ReplyDialogProps) {
                 {strings.reply.title(reply.pokemon.name)}
               </DialogTitle>
             </DialogHeader>
-            <DialogDescription className="overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground">
+            <DialogDescription className="overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text">
               {reply.text}
             </DialogDescription>
           </>
