@@ -39,6 +39,14 @@ export const credits = {
     license: 'CC BY-SA 3.0',
     licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
   },
+  /** 한글 글꼴. Mona12에서 일부 글자만 남기고 이름을 바꾼 파일이다 (public/fonts/pixel-hangul/, #207) */
+  hangulFont: {
+    name: 'Mona',
+    author: 'Monad ABXY',
+    url: 'https://monadabxy.com',
+    license: 'SIL OFL 1.1',
+    licenseUrl: 'https://openfontlicense.org',
+  },
 } as const
 
 /**

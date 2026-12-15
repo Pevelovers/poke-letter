@@ -33,4 +33,17 @@ describe('NoticeFooter', () => {
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
   })
+
+  it('한글 글꼴(Mona를 줄인 파일)의 출처와 라이선스도 링크로 표기한다 (SIL OFL 1.1)', () => {
+    render(<NoticeFooter />)
+    expect(screen.getByRole('link', { name: 'Mona' })).toHaveAttribute(
+      'href',
+      credits.hangulFont.url,
+    )
+    expect(screen.getByRole('link', { name: 'SIL OFL 1.1' })).toHaveAttribute(
+      'href',
+      credits.hangulFont.licenseUrl,
+    )
+    expect(screen.getByText(/Monad ABXY/)).toBeInTheDocument()
+  })
 })
