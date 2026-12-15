@@ -79,7 +79,7 @@ describe('LandingPage', () => {
     expect(screen.queryByText('지금 인기 있는 포켓몬 트리')).not.toBeInTheDocument()
     expect(screen.queryByText(/편지 \d+통/)).not.toBeInTheDocument()
     expect(walker.closest('.pokemon-walker')).not.toBeNull()
-    expect((await screen.findAllByRole('img', { name: '몬스터볼' })).length).toBeGreaterThan(0)
+    expect((await screen.findAllByRole('img', { name: '다이브볼' })).length).toBeGreaterThan(0)
     // 인기 트리로 가는 버튼은 없다 (그림 속 걷는 포켓몬으로만 보인다)
     expect(screen.queryByRole('link', { name: /트리 보러 가기/ })).not.toBeInTheDocument()
   })

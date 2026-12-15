@@ -18,13 +18,52 @@ import {
 
 const FIRST_LETTER_AT = Date.parse('2026-12-15T09:00:00+09:00')
 
+/** 피카츄(25) 트리의 편지 수 (한 쪽 10개 + 둘째 쪽 4개) */
+const PIKACHU_LETTER_COUNT = 14
+/**
+ * 피카츄 트리 편지의 닉네임과 볼. 첫 쪽(가장 최근 10통)이 이 순서대로 보이고, 둘째 쪽은 처음부터 다시 돈다 (#260).
+ * 볼 이름은 `mockBalls`의 이름이다
+ */
+const PIKACHU_NICKNAMES = [
+  '지우',
+  '웅이',
+  '이슬',
+  '빛나',
+  '용식',
+  '단델',
+  '금랑',
+  '난천',
+  '진철',
+  '보미',
+]
+const PIKACHU_BALL_NAMES = [
+  '다이브볼',
+  '울트라볼',
+  '러브러브볼',
+  '스트레인지볼',
+  '프리미어볼',
+  '오리진볼',
+  '몬스터볼',
+  '프렌드볼',
+  '마스터볼',
+  '프레셔스볼',
+]
+
 function publicLetter(dexNo: number, index: number): MockPublicLetter {
+  // 피카츄는 최근 편지부터 목록 순서대로 닉네임·볼을 정한다
+  const pikachuRank = PIKACHU_LETTER_COUNT - 1 - index
+  const pikachu = dexNo === 25
+  const pikachuBall = mockBalls.find(
+    (ball) => ball.name === PIKACHU_BALL_NAMES[pikachuRank % PIKACHU_BALL_NAMES.length],
+  )
   return {
     letterId: 0,
     dexNo,
-    nickname: mockNicknames[(index + dexNo) % mockNicknames.length],
+    nickname: pikachu
+      ? PIKACHU_NICKNAMES[pikachuRank % PIKACHU_NICKNAMES.length]
+      : mockNicknames[(index + dexNo) % mockNicknames.length],
     content: '메리 크리스마스! 올해도 고마웠어.',
-    ball: mockBalls[(index + dexNo) % mockBalls.length],
+    ball: (pikachu && pikachuBall) || mockBalls[(index + dexNo) % mockBalls.length],
     mine: dexNo === 25 && index === 10,
     createdAt: new Date(FIRST_LETTER_AT + index * 3_600_000).toISOString(),
   }
@@ -32,7 +71,7 @@ function publicLetter(dexNo: number, index: number): MockPublicLetter {
 
 /** 포켓몬 공용 트리 편지: 피카츄(25) 14통(두 쪽), 파이리(4) 6통(한 쪽), 이브이(133) 1통 */
 export const testPublicLetters: MockPublicLetter[] = [
-  ...[...Array(14).keys()].map((index) => publicLetter(25, index)),
+  ...[...Array(PIKACHU_LETTER_COUNT).keys()].map((index) => publicLetter(25, index)),
   ...[...Array(6).keys()].map((index) => publicLetter(4, index)),
   publicLetter(133, 0),
 ].map((letter, index) => ({ ...letter, letterId: 9001 + index }))

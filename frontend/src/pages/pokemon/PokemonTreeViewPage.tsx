@@ -65,10 +65,8 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
       {tree.isError && !data && <p className="py-20 text-center">{strings.common.networkError}</p>}
       {data && (
         <>
-          <h1 className="text-center text-2xl">
-            {strings.pokemonTree.treeTitle(data.pokemon.name)}
-          </h1>
-
+          {/* 화면 읽기용 제목. 친구 트리처럼 눈에 보이는 제목은 두지 않는다 (#260) */}
+          <h1 className="sr-only">{strings.pokemonTree.treeTitle(data.pokemon.name)}</h1>
           {data.letterCount === 0 ? (
             <p className="text-center whitespace-pre-line text-muted-foreground">
               {strings.pokemonTree.emptyTree(data.pokemon.name)}
