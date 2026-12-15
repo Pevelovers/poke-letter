@@ -35,11 +35,12 @@ describe('SceneTreeIntro (#248)', () => {
 
     // 시작: 배경 확대(≈1.825)의 역수(≈0.548)로 작고, 랜딩 트리 밑동 자리에서 시작한다
     expect(intro.style.transform).toMatch(/^translate\(.+\) scale\(0\.547/)
-    // 배경과 같은 시간·곡선으로 움직인다
+    // 움직임은 시작할 때만 켜진다 (시작 값이 바뀔 때 전환이 끼지 않게)
+    expect(intro.style.transition).toBe('')
+    // 끝: 제 크기·제 자리. 배경과 같은 시간·곡선으로 움직인다
+    await waitFor(() => expect(intro.style.transform).toMatch(IDENTITY))
     expect(intro.style.transition).toBe(bg.style.transition)
     expect(intro.style.transition).toContain('1600ms')
-    // 끝: 제 크기·제 자리
-    await waitFor(() => expect(intro.style.transform).toMatch(IDENTITY))
   })
 
   it('줌아웃: 트리는 이 화면 트리 크기(배경 확대)에서 시작해 랜딩 트리 크기로 줄어든다', async () => {
