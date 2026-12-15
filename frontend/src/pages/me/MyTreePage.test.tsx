@@ -18,7 +18,11 @@ describe('MyTreePage', () => {
 
     expect(await screen.findByRole('heading', { name: '지우 의 트리' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '공유하기' })).toBeInTheDocument()
-    expect(screen.getByText('장식 0개')).toBeInTheDocument()
+    // 장식 수 문구는 없앴다. 트리 장식은 목록으로 확인한다 (#234)
+    expect(screen.queryByText(/장식 \d+개/)).not.toBeInTheDocument()
+    expect(
+      within(screen.getByRole('list', { name: '장식' })).queryAllByRole('listitem'),
+    ).toHaveLength(0)
   })
 
   it('첫 로그인에서 개인정보 처리방침을 확인하지 않으면 트리를 만들지 않는다', async () => {

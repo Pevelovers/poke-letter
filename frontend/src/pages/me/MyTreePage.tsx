@@ -7,7 +7,6 @@ import { configQuery, meQuery, treeQuery } from '@/api/queries'
 import type { Decoration, MeResponse, ReplyDecoration } from '@/api/types'
 import { LogoutButton } from '@/components/auth/LogoutButton'
 import { WithdrawButton } from '@/components/auth/WithdrawButton'
-import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { setLastLoginProvider } from '@/lib/last-login-provider'
 import { takeReturnTo } from '@/lib/return-to'
@@ -16,7 +15,7 @@ import { LockedMessageDialog } from '@/components/tree/LockedMessageDialog'
 import { MessageDialog } from '@/components/tree/MessageDialog'
 import { ReplyDialog } from '@/components/tree/ReplyDialog'
 import { ShareButton } from '@/components/tree/ShareButton'
-import { TreeScene } from '@/components/tree/TreeScene'
+import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
@@ -46,25 +45,33 @@ export function MyTreePage() {
     return <Navigate to="/login" />
   }
 
+  // 트리가 있으면 랜딩과 같은 장면(배경 + 트리) 화면이다. 없으면 닉네임 입력 화면이다
+  if (me.data?.tree) {
+    return <MyTree tree={me.data.tree} withdrawalCancelled={me.data.withdrawalCancelled} />
+  }
+
   return (
     <PageLayout headerRight={<LogoutButton />} className="gap-5">
       {me.isPending && <p className="py-20 text-center">{strings.common.loading}</p>}
       {me.isError && <p className="py-20 text-center">{strings.common.networkError}</p>}
       {me.data && (
         <>
-          {me.data.withdrawalCancelled && (
-            <p role="status" className="rounded-xl bg-muted px-4 py-3 text-center text-sm">
-              {strings.me.withdraw.cancelledNotice}
-            </p>
-          )}
-          <p className="text-sm text-muted-foreground">
-            {strings.me.loggedInWith[me.data.provider]}
-          </p>
-          {me.data.tree ? <MyTree tree={me.data.tree} /> : <CreateTreeForm />}
+          <WithdrawalCancelledNotice show={me.data.withdrawalCancelled} />
+          <CreateTreeForm />
           <WithdrawButton />
         </>
       )}
     </PageLayout>
+  )
+}
+
+/** 탈퇴 신청이 취소됐다는 안내 (로그인 뒤 처음 한 번) */
+function WithdrawalCancelledNotice({ show }: { show: boolean }) {
+  if (!show) return null
+  return (
+    <p role="status" className="rounded-xl bg-muted px-4 py-3 text-center text-sm">
+      {strings.me.withdraw.cancelledNotice}
+    </p>
   )
 }
 
@@ -89,7 +96,13 @@ function toReplyDecoration(reply: ReplyDecoration): Decoration {
  * 배치 규칙 (#114): 답장을 앞쪽 페이지에 10개씩 먼저 달고, 그 뒤 페이지부터 친구 메시지를 10개씩 단다.
  * 답장은 12/25에 한꺼번에 오는 새 소식이라 첫 화면에 보이게 한다. 공개 전에는 답장이 없어 지금과 같다
  */
-function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
+function MyTree({
+  tree,
+  withdrawalCancelled,
+}: {
+  tree: NonNullable<MeResponse['tree']>
+  withdrawalCancelled: boolean
+}) {
   const [page, setPage] = useState(0)
   const [openDexNo, setOpenDexNo] = useState<number | null>(null)
   const [openMessage, setOpenMessage] = useState<{ messageId: number; nickname: string } | null>(
@@ -117,15 +130,14 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
     : (data?.decorations ?? [])
 
   return (
-    <>
-      <section className="flex flex-col items-center gap-2 text-center">
-        <h1 className="text-2xl">{strings.common.treeTitle(tree.ownerNickname)}</h1>
-        {config && <RevealBadge revealAt={config.revealAt} revealed={revealed} now={now} />}
-        <p className="text-sm text-muted-foreground">{strings.me.messageCount(messageCount)}</p>
-      </section>
-
-      <div className="relative">
-        <TreeScene
+    <PageLayout
+      headerRight={<LogoutButton />}
+      className="gap-5"
+      // 랜딩과 같은 높이의 장면에 트리를 넣고, 들어올 때 배경을 트리 크기만큼 확대한다 (#234).
+      // 제공자 표시·제목·디데이·장식 수는 두지 않는다. 화면 읽기용 제목만 남긴다
+      sceneZoom
+      scene={
+        <FittedTreeScene
           decorations={decorations}
           now={now}
           // 답장(음수 번호)은 공개 후에만 있고 열기만 한다 (US-15). 친구 메시지는 공개 전에도 눌러
@@ -136,7 +148,10 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
               : setOpenMessage({ messageId: decoration.messageId, nickname: decoration.nickname })
           }
         />
-      </div>
+      }
+    >
+      <h1 className="sr-only">{strings.common.treeTitle(tree.ownerNickname)}</h1>
+      <WithdrawalCancelledNotice show={withdrawalCancelled} />
 
       {replies.length > 0 && (
         <p className="text-center text-sm text-muted-foreground">
@@ -180,6 +195,8 @@ function MyTree({ tree }: { tree: NonNullable<MeResponse['tree']> }) {
       {openDexNo !== null && (
         <ReplyDialog treeId={tree.treeId} dexNo={openDexNo} onClose={() => setOpenDexNo(null)} />
       )}
-    </>
+
+      <WithdrawButton />
+    </PageLayout>
   )
 }

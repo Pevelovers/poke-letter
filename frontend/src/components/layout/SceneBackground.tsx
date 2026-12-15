@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 
 import { pageBackground } from '@/config/assets'
 import { useNow } from '@/hooks/useNow'
+import { treeZoomFor } from '@/lib/tree-geometry'
 import { USED_HEIGHT_RATIO, USED_WIDTH_RATIO, sceneBackgroundStyle } from '@/lib/scene-background'
 import { isDaytimeInSeoul } from '@/lib/time'
 import { cn } from '@/lib/utils'
+
+import { SceneTreeScaleContext } from './scene-tree-fit'
 
 /**
  * 장면의 가로:세로 비율. 화면 높이가 아니라 이미지에서 쓰는 영역(가로 80% × 세로 60%)으로 정해서,
@@ -19,32 +22,100 @@ const SCENE_ASPECT_RATIO =
  */
 const SCENE_MIN_HEIGHT = 352
 
+/** 장면 너비에서 장면 높이를 구한다 (이미지 영역 비율, 최소 높이). 장면 안 내용이 넘치지 않는다고 볼 때의 높이다 */
+function sceneHeightFor(width: number): number {
+  return Math.max(SCENE_MIN_HEIGHT, width / SCENE_ASPECT_RATIO)
+}
+
+/** 너비를 아직 잴 수 없을 때(처음 그릴 때, 테스트) 쓰는 폭 */
+const FALLBACK_WIDTH = 390
+/** 줌인이 끝나기까지 걸리는 시간(ms) */
+const ZOOM_DURATION_MS = 800
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
 /**
  * 배경 이미지가 깔린 장면 영역. 크기는 이미지에서 쓰는 영역(가로 80%, 세로 60%) 비율로 고정하고 넘치는 그림은 자른다.
- * 안에 트리·대화상자 같은 장면 요소를 아래쪽부터 쌓는다. 이 영역 아래의 버튼들은 배경 밖에서 가려지지 않게 놓인다
+ * 안에 트리·대화상자 같은 장면 요소를 아래쪽부터 쌓는다. 이 영역 아래의 버튼들은 배경 밖에서 가려지지 않게 놓인다.
+ * `treeZoom`이면 (트리 화면, #234) 들어올 때 배경 그림을 랜딩 트리 크기에서 이 화면 트리 크기만큼 확대한다.
+ * 장면 상자의 너비·높이는 그대로이고 그림만 `transform`으로 키우며, 동작 줄이기가 켜져 있으면 바로 확대된 모습이다.
+ * 이때 트리가 장면 높이에 들어오는 배율을 `useSceneTreeScale()`로 알려 준다
  */
 export function SceneBackground({
   children,
   className,
+  treeZoom = false,
+  ref,
 }: {
   children: ReactNode
   className?: string
+  treeZoom?: boolean
+  ref?: Ref<HTMLElement>
 }) {
   const daytime = isDaytimeInSeoul(useNow())
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const [width, setWidth] = useState(0)
+  const [entered, setEntered] = useState(() => !treeZoom || prefersReducedMotion())
+  const reducedMotion = prefersReducedMotion()
+
+  useLayoutEffect(() => {
+    const section = sectionRef.current
+    if (!treeZoom || !section) return
+    const measure = () => setWidth(section.getBoundingClientRect().width)
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(section)
+    return () => observer.disconnect()
+  }, [treeZoom])
+
+  // 첫 그림을 그린 다음 확대를 시작해야 움직임이 보인다
+  useEffect(() => {
+    if (!treeZoom || entered) return
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => setEntered(true)))
+    return () => cancelAnimationFrame(frame)
+  }, [treeZoom, entered])
+
+  const sceneWidth = width > 0 ? width : FALLBACK_WIDTH
+  const fit = treeZoom ? treeZoomFor(sceneWidth, sceneHeightFor(sceneWidth)) : null
+
   return (
-    <section
-      data-time={daytime ? 'day' : 'night'}
-      className={cn(
-        'pixelated relative flex shrink-0 flex-col justify-end overflow-hidden bg-scene-grass px-4 pb-4',
-        className,
-      )}
-      style={{
-        ...sceneBackgroundStyle(daytime),
-        aspectRatio: String(SCENE_ASPECT_RATIO),
-        minHeight: SCENE_MIN_HEIGHT,
-      }}
-    >
-      {children}
-    </section>
+    <SceneTreeScaleContext value={fit?.treeScale}>
+      <section
+        ref={(node) => {
+          sectionRef.current = node
+          if (typeof ref === 'function') ref(node)
+          else if (ref) ref.current = node
+        }}
+        data-time={daytime ? 'day' : 'night'}
+        className={cn(
+          'pixelated relative isolate flex shrink-0 flex-col justify-end overflow-hidden bg-scene-grass px-4 pb-4',
+          className,
+        )}
+        style={{ aspectRatio: String(SCENE_ASPECT_RATIO), minHeight: SCENE_MIN_HEIGHT }}
+      >
+        {/* 배경 그림 층. 확대는 이 층만 한다 (장면 상자는 그대로) */}
+        <div
+          aria-hidden
+          data-testid="scene-background"
+          data-zoom={fit && entered ? fit.zoom.toFixed(2) : undefined}
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{
+            ...sceneBackgroundStyle(daytime),
+            ...(fit && {
+              transformOrigin: `${fit.origin.x}px ${fit.origin.y}px`,
+              transform: entered
+                ? `translate(${fit.translate.x}px, ${fit.translate.y}px) scale(${fit.zoom})`
+                : 'translate(0px, 0px) scale(1)',
+              transition: reducedMotion
+                ? undefined
+                : `transform ${ZOOM_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
+            }),
+          }}
+        />
+        {children}
+      </section>
+    </SceneTreeScaleContext>
   )
 }

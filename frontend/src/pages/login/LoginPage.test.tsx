@@ -39,7 +39,9 @@ describe('LoginPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: '네이버로 시작하기' }))
 
     expect(router.state.location.pathname).toBe('/me')
-    expect(await screen.findByText('네이버로 로그인했어요')).toBeInTheDocument()
+    // 로그인하면 내 트리(처음이면 닉네임 입력) 화면이다. "○○로 로그인했어요" 표시는 없앴다 (#234)
+    expect(await screen.findByLabelText('닉네임을 정해 주세요')).toBeInTheDocument()
+    expect(screen.queryByText(/로 로그인했어요/)).not.toBeInTheDocument()
     expect(localStorage.getItem('pokeletter:lastLoginProvider')).toBe('naver')
   })
 
