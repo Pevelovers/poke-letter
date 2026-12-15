@@ -41,7 +41,7 @@ describe('없는 주소', () => {
 
   it('정상 화면에는 noindex가 없다', async () => {
     renderRoute('/')
-    await screen.findByRole('link', { name: '내 트리 만들기' })
+    await screen.findByRole('link', { name: '편지 보내기' })
     expect(robots()).toBeNull()
   })
 })
