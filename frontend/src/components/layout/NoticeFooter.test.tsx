@@ -18,4 +18,10 @@ describe('NoticeFooter', () => {
     )
     expect(screen.getByText(/aztecwarrior28/)).toBeInTheDocument()
   })
+
+  it('고지 글자는 선택·끌기가 된다 (연락처 메일을 복사할 수 있다, #218)', () => {
+    render(<NoticeFooter />)
+
+    expect(screen.getByRole('contentinfo')).toHaveClass('select-text')
+  })
 })
