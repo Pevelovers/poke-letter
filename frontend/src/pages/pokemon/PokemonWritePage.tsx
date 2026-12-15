@@ -1,17 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
 import { ballsQuery, meQuery, pokemonTreeQuery, queryKeys, writePublicLetter } from '@/api/queries'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
 import { TextAreaField } from '@/components/common/TextField'
-import { BackHeader } from '@/components/layout/BackHeader'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { spriteSize } from '@/config/assets'
-import { RandomButton } from '@/components/message/RandomButton'
+import { RandomIconButton } from '@/components/message/RandomButton'
+import { SelectionCard } from '@/components/message/SelectionCard'
 import { strings } from '@/config/strings'
 import { pickRandom } from '@/lib/random'
 import { writeBlockedReason } from '@/lib/public-letter-quota'
@@ -20,6 +21,7 @@ import { setReturnTo } from '@/lib/return-to'
 import { publicDraftKey, useDraft, useDraftStore } from '@/stores/messageDraft'
 
 const CONTENT_MAX = 500
+const FORM_ID = 'pokemon-write-form'
 
 /**
  * `/pokemon/:dexNo/write` 포켓몬에게 편지 쓰기 (US-14, F-PUB-03·04).
@@ -120,6 +122,8 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
   const blockedReason = tree.data ? writeBlockedReason(tree.data) : null
   const name = tree.data?.pokemon.name ?? ''
 
+  const goBack = () => void navigate({ to: '/pokemon/$dexNo', params: { dexNo: String(dexNo) } })
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     if (sending.current || blockedReason) return
@@ -142,20 +146,57 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
 
   return (
     <PageLayout
-      headerLeft={
-        <BackHeader
-          title={strings.pokemonWrite.title(name)}
-          onBack={() => void navigate({ to: '/pokemon/$dexNo', params: { dexNo: String(dexNo) } })}
-        />
-      }
       className="gap-5"
+      actions={
+        <>
+          {tree.data?.me && (
+            <>
+              <QuotaNotice
+                blockedReason={blockedReason}
+                left={tree.data.me.limit - tree.data.me.sentInWindow}
+                limit={tree.data.me.limit}
+                replyReserved={tree.data.me.replyReserved ? name : null}
+              />
+              {formError && (
+                <p role="alert" className="text-center text-sm text-destructive">
+                  {formError}
+                </p>
+              )}
+              <PixelActionButton
+                type="submit"
+                form={FORM_ID}
+                disabled={blockedReason !== null}
+                pending={mutation.isPending}
+                pendingLabel={strings.pokemonWrite.sending}
+              >
+                {strings.pokemonWrite.send}
+              </PixelActionButton>
+            </>
+          )}
+          <PixelButton border={pixelBorder.dialog} fill={pixelFill} onClick={goBack}>
+            {strings.common.back}
+          </PixelButton>
+          {tree.data?.me && (
+            <p className="text-center text-xs text-muted-foreground">
+              {strings.pokemonWrite.autosaved}
+            </p>
+          )}
+        </>
+      }
     >
+      {/* 헤더에는 서비스 이름과 부제를 두므로 화면 제목은 읽기용으로만 둔다 */}
+      {name && <h1 className="sr-only">{strings.pokemonWrite.title(name)}</h1>}
       {tree.isPending && <p className="py-20 text-center">{strings.common.loading}</p>}
       {tree.isError && !tree.data && (
         <p className="py-20 text-center">{strings.common.networkError}</p>
       )}
       {tree.data?.me && (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+        <form
+          id={FORM_ID}
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4 rounded-2xl bg-background p-4 shadow-sm"
+          noValidate
+        >
           {me.data?.nickname && (
             <p className="text-sm text-muted-foreground">
               {strings.pokemonWrite.from(me.data.nickname)}
@@ -170,14 +211,14 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
             error={contentError}
           />
 
-          <Link
-            to="/pokemon/$dexNo/write/ball"
-            params={{ dexNo: String(dexNo) }}
-            className="flex items-center gap-3 rounded-xl bg-card px-4 py-3"
-          >
-            <span className="text-sm text-muted-foreground">{strings.pokemonWrite.ball}</span>
-            <span className="ml-auto flex items-center gap-2">
-              {ball && (
+          <SelectionCard
+            link={(props) => (
+              <Link to="/pokemon/$dexNo/write/ball" params={{ dexNo: String(dexNo) }} {...props} />
+            )}
+            label={strings.pokemonWrite.ball}
+            value={ball?.name ?? ''}
+            image={
+              ball && (
                 <PixelImage
                   src={ball.imageUrl}
                   alt=""
@@ -185,46 +226,19 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
                   height={spriteSize.ball.height}
                   scale={2}
                 />
-              )}
-              {ball?.name}
-            </span>
-            <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
-          </Link>
-
-          <RandomButton
-            label={strings.random.ball}
-            ariaLabel={strings.random.ballLabel}
-            disabled={!balls}
-            onClick={() => {
-              const picked = pickRandom(balls?.balls ?? [])
-              if (picked) update(key, { ballId: picked.ballId })
-            }}
+              )
+            }
+            random={
+              <RandomIconButton
+                ariaLabel={strings.random.ballLabel}
+                disabled={!balls}
+                onClick={() => {
+                  const picked = pickRandom(balls?.balls ?? [])
+                  if (picked) update(key, { ballId: picked.ballId })
+                }}
+              />
+            }
           />
-
-          <div className="flex flex-col gap-2">
-            <QuotaNotice
-              blockedReason={blockedReason}
-              left={tree.data.me.limit - tree.data.me.sentInWindow}
-              limit={tree.data.me.limit}
-              replyReserved={tree.data.me.replyReserved ? name : null}
-            />
-            {formError && (
-              <p role="alert" className="text-center text-sm text-destructive">
-                {formError}
-              </p>
-            )}
-            <PixelActionButton
-              type="submit"
-              disabled={blockedReason !== null}
-              pending={mutation.isPending}
-              pendingLabel={strings.pokemonWrite.sending}
-            >
-              {strings.pokemonWrite.send}
-            </PixelActionButton>
-            <p className="text-center text-xs text-muted-foreground">
-              {strings.pokemonWrite.autosaved}
-            </p>
-          </div>
         </form>
       )}
     </PageLayout>

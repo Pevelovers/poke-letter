@@ -1,16 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ChevronRight } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
 import { queryKeys, uniteCharactersQuery, uniteTreeQuery, writeUniteLetter } from '@/api/queries'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
 import { TextAreaField, TextField } from '@/components/common/TextField'
-import { BackHeader } from '@/components/layout/BackHeader'
 import { PageLayout } from '@/components/layout/PageLayout'
-import { RandomButton } from '@/components/message/RandomButton'
+import { RandomIconButton } from '@/components/message/RandomButton'
+import { SelectionCard } from '@/components/message/SelectionCard'
 import { strings } from '@/config/strings'
 import { pickRandom } from '@/lib/random'
 import { useNow } from '@/hooks/useNow'
@@ -20,6 +21,7 @@ import { useUniteDraftStore } from '@/stores/uniteDraft'
 
 const NICKNAME_MAX = 10
 const CONTENT_MAX = 500
+const FORM_ID = 'unite-write-form'
 
 /**
  * `/unite-tree/write` 유나이트 작별 편지 쓰기 (US-17, F-UNI-04). 로그인 없이 닉네임 + 내용 + 주력 포켓몬(볼 없음).
@@ -122,20 +124,58 @@ export function UniteWritePage() {
 
   return (
     <PageLayout
-      headerLeft={
-        <BackHeader
-          title={strings.unite.writeTitle}
-          onBack={() => void navigate({ to: '/unite-tree' })}
-        />
-      }
       className="gap-5"
+      actions={
+        <>
+          {!closed && (
+            <>
+              {cooldownLeft > 0 && (
+                <p role="status" className="text-center text-sm font-medium text-destructive">
+                  {strings.unite.cooldown(formatCooldown(cooldownLeft))}
+                </p>
+              )}
+              {formError && (
+                <p role="alert" className="text-center text-sm text-destructive">
+                  {formError}
+                </p>
+              )}
+              <PixelActionButton
+                type="submit"
+                form={FORM_ID}
+                disabled={cooldownLeft > 0}
+                pending={mutation.isPending}
+                pendingLabel={strings.unite.sending}
+              >
+                {strings.unite.send}
+              </PixelActionButton>
+            </>
+          )}
+          <PixelButton
+            border={pixelBorder.dialog}
+            fill={pixelFill}
+            onClick={() => void navigate({ to: '/unite-tree' })}
+          >
+            {strings.common.back}
+          </PixelButton>
+          {!closed && (
+            <p className="text-center text-xs text-muted-foreground">{strings.unite.autosaved}</p>
+          )}
+        </>
+      }
     >
+      {/* 헤더에는 서비스 이름과 부제를 두므로 화면 제목은 읽기용으로만 둔다 */}
+      <h1 className="sr-only">{strings.unite.writeTitle}</h1>
       {closed ? (
         <p role="status" className="py-10 text-center text-muted-foreground">
           {strings.unite.closedShort}
         </p>
       ) : (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+        <form
+          id={FORM_ID}
+          onSubmit={handleSubmit}
+          className="flex flex-col gap-4 rounded-2xl bg-background p-4 shadow-sm"
+          noValidate
+        >
           <TextField
             label={strings.unite.nickname}
             placeholder={strings.unite.nicknamePlaceholder}
@@ -157,13 +197,12 @@ export function UniteWritePage() {
             error={fieldErrors.content}
           />
 
-          <Link
-            to="/unite-tree/write/pokemon"
-            className="flex items-center gap-3 rounded-xl bg-card px-4 py-3"
-          >
-            <span className="text-sm text-muted-foreground">{strings.unite.pokemon}</span>
-            <span className="ml-auto flex items-center gap-2">
-              {character && (
+          <SelectionCard
+            link={(props) => <Link to="/unite-tree/write/pokemon" {...props} />}
+            label={strings.unite.pokemon}
+            value={character?.name ?? strings.unite.choosePokemon}
+            image={
+              character && (
                 <PixelImage
                   src={character.stampImageUrl}
                   alt=""
@@ -171,45 +210,21 @@ export function UniteWritePage() {
                   height={40}
                   scale={1}
                   smooth
-                  className="size-10 object-cover"
+                  className="size-12 object-cover"
                 />
-              )}
-              {character?.name ?? strings.unite.choosePokemon}
-            </span>
-            <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
-          </Link>
-
-          <RandomButton
-            label={strings.random.pokemon}
-            ariaLabel={strings.random.pokemonLabel}
-            disabled={!characters}
-            onClick={() => {
-              const picked = pickRandom(characters?.characters ?? [])
-              if (picked) update({ uniteCharacterId: picked.uniteCharacterId })
-            }}
+              )
+            }
+            random={
+              <RandomIconButton
+                ariaLabel={strings.random.pokemonLabel}
+                disabled={!characters}
+                onClick={() => {
+                  const picked = pickRandom(characters?.characters ?? [])
+                  if (picked) update({ uniteCharacterId: picked.uniteCharacterId })
+                }}
+              />
+            }
           />
-
-          <div className="flex flex-col gap-2">
-            {cooldownLeft > 0 && (
-              <p role="status" className="text-center text-sm font-medium text-destructive">
-                {strings.unite.cooldown(formatCooldown(cooldownLeft))}
-              </p>
-            )}
-            {formError && (
-              <p role="alert" className="text-center text-sm text-destructive">
-                {formError}
-              </p>
-            )}
-            <PixelActionButton
-              type="submit"
-              disabled={cooldownLeft > 0}
-              pending={mutation.isPending}
-              pendingLabel={strings.unite.sending}
-            >
-              {strings.unite.send}
-            </PixelActionButton>
-            <p className="text-center text-xs text-muted-foreground">{strings.unite.autosaved}</p>
-          </div>
         </form>
       )}
     </PageLayout>
