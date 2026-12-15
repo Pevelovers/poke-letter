@@ -2,14 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
-import { createMessage, queryKeys, treeQuery } from '@/api/queries'
+import { ballsQuery, charactersQuery, createMessage, queryKeys, treeQuery } from '@/api/queries'
 import type { CreateMessageResponse } from '@/api/types'
 import { ActionButton } from '@/components/common/ActionButton'
 import { TextAreaField, TextField } from '@/components/common/TextField'
 import { BackHeader } from '@/components/layout/BackHeader'
 import { PageLayout } from '@/components/layout/PageLayout'
+import {
+  PokemonConfirmDialog,
+  type PokemonCandidate,
+} from '@/components/message/PokemonConfirmDialog'
+import { RandomButton } from '@/components/message/RandomButton'
 import { SelectionSummary } from '@/components/message/SelectionSummary'
 import { strings } from '@/config/strings'
+import { pickRandom, rollShiny } from '@/lib/random'
 import { useDraft, useDraftStore } from '@/stores/messageDraft'
 
 const NICKNAME_MAX = 10
@@ -31,6 +37,10 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   const update = useDraftStore((state) => state.update)
   const clear = useDraftStore((state) => state.clear)
   const { data: tree } = useQuery(treeQuery(treeId, 0))
+  const { data: characters } = useQuery(charactersQuery)
+  const { data: balls } = useQuery(ballsQuery)
+  // 랜덤으로 뽑은 포켓몬. 확인 창에서 "예"를 눌러야 고른 것이 된다 (POL-CHR-11)
+  const [candidate, setCandidate] = useState<PokemonCandidate | null>(null)
 
   const [fieldErrors, setFieldErrors] = useState<{ nickname?: string; content?: string }>({})
   const [formError, setFormError] = useState<string>()
@@ -139,6 +149,26 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
         />
 
         <SelectionSummary treeId={treeId} draft={draft} />
+        <div className="flex gap-2">
+          <RandomButton
+            label={strings.random.pokemon}
+            ariaLabel={strings.random.pokemonLabel}
+            disabled={!characters}
+            onClick={() => {
+              const character = pickRandom(characters?.characters ?? [])
+              if (character) setCandidate({ character, shiny: rollShiny() })
+            }}
+          />
+          <RandomButton
+            label={strings.random.ball}
+            ariaLabel={strings.random.ballLabel}
+            disabled={!balls}
+            onClick={() => {
+              const ball = pickRandom(balls?.balls ?? [])
+              if (ball) update(treeId, { ballId: ball.ballId })
+            }}
+          />
+        </div>
 
         <div className="flex flex-col gap-2">
           {formError && (
@@ -160,6 +190,14 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
           <p className="text-center text-xs text-muted-foreground">{strings.write.autosaved}</p>
         </div>
       </form>
+      <PokemonConfirmDialog
+        candidate={candidate}
+        onCancel={() => setCandidate(null)}
+        onConfirm={({ character, shiny }) => {
+          setCandidate(null)
+          update(treeId, { characterId: character.characterId, shiny })
+        }}
+      />
     </PageLayout>
   )
 }

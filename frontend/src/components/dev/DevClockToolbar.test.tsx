@@ -18,14 +18,18 @@ describe('임시 시계 (목 모드 테스트 도구)', () => {
 
   it('"12/25로"를 누르면 공개 후 화면으로 바뀌고, "오늘로"로 되돌아온다', async () => {
     renderRoute('/t/demoTree01')
-    expect(await screen.findByText(/12월 25일에 열려요 · D-/)).toBeInTheDocument()
+    // 공개 전에는 볼을 눌러도 열리지 않아 버튼이 아니다. 공개 후에는 볼이 눌리는 버튼이 된다 (디데이 표시는 없앴다, #234)
+    await screen.findByLabelText('이슬의 장식')
+    expect(screen.queryByRole('button', { name: '이슬의 장식' })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '12/25로' }))
-    expect(await screen.findByText('메시지가 열렸어요!')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '이슬의 장식' })).toBeInTheDocument()
     expect(screen.getByText(/임시 시각 12\. 25\. 00:00/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '오늘로' }))
-    expect(await screen.findByText(/12월 25일에 열려요 · D-/)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: '이슬의 장식' })).not.toBeInTheDocument(),
+    )
   })
 
   it('"+6시간"을 누르면 6시간 구간이 넘어가 같은 포켓몬에게 다시 보낼 수 있다', async () => {

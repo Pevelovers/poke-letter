@@ -10,7 +10,9 @@ import { PixelImage } from '@/components/common/PixelImage'
 import { TextAreaField, TextField } from '@/components/common/TextField'
 import { BackHeader } from '@/components/layout/BackHeader'
 import { PageLayout } from '@/components/layout/PageLayout'
+import { RandomButton } from '@/components/message/RandomButton'
 import { strings } from '@/config/strings'
+import { pickRandom } from '@/lib/random'
 import { useNow } from '@/hooks/useNow'
 import { appNow } from '@/lib/dev-clock'
 import { formatCooldown, markUniteSent, uniteCooldownLeftMs } from '@/lib/unite-cooldown'
@@ -176,6 +178,16 @@ export function UniteWritePage() {
             </span>
             <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
           </Link>
+
+          <RandomButton
+            label={strings.random.pokemon}
+            ariaLabel={strings.random.pokemonLabel}
+            disabled={!characters}
+            onClick={() => {
+              const picked = pickRandom(characters?.characters ?? [])
+              if (picked) update({ uniteCharacterId: picked.uniteCharacterId })
+            }}
+          />
 
           <div className="flex flex-col gap-2">
             {cooldownLeft > 0 && (

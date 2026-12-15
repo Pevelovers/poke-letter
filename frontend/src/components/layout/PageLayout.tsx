@@ -23,6 +23,8 @@ interface PageLayoutProps {
   className?: string
   /** 배경 이미지가 깔린 장면 영역에 넣을 내용 (랜딩의 트리·대화상자). 있으면 본문(children)은 그 아래 배경 밖에 놓인다 */
   scene?: ReactNode
+  /** 장면 배경을 트리 크기만큼 확대한다 (트리 화면, #234). `scene`이 있을 때만 쓴다 */
+  sceneZoom?: boolean
 }
 
 /**
@@ -39,6 +41,7 @@ export function PageLayout({
   plainBackground = false,
   className,
   scene,
+  sceneZoom = false,
 }: PageLayoutProps) {
   const daytime = isDaytimeInSeoul(useNow())
   return (
@@ -48,7 +51,7 @@ export function PageLayout({
         {scene ? (
           // 장면(배경 이미지 + 트리·대화상자)을 위에 두고, 본문(버튼 등)은 그 아래 배경 밖에 세로로 쌓는다
           <>
-            <SceneBackground>{scene}</SceneBackground>
+            <SceneBackground treeZoom={sceneZoom}>{scene}</SceneBackground>
             <main className={cn('flex flex-1 flex-col px-4 py-6', className)}>{children}</main>
           </>
         ) : (

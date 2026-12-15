@@ -7,12 +7,11 @@ import { configQuery, treeQuery } from '@/api/queries'
 import type { Decoration } from '@/api/types'
 import { ActionButton } from '@/components/common/ActionButton'
 import { NoIndex } from '@/components/common/NoIndex'
-import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { Button } from '@/components/ui/button'
 import { DecorationPager } from '@/components/tree/DecorationPager'
 import { PokemonPeekDialog } from '@/components/tree/PokemonPeekDialog'
-import { TreeScene } from '@/components/tree/TreeScene'
+import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
@@ -41,6 +40,19 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
           </Button>
         )
       }
+      // 트리가 있으면 랜딩과 같은 높이의 장면에 트리를 넣고, 들어올 때 배경을 트리 크기만큼 확대한다 (#234).
+      // 제목·디데이·장식 수는 두지 않고 화면 읽기용 제목만 남긴다
+      {...(tree.data && {
+        sceneZoom: true,
+        scene: (
+          <FittedTreeScene
+            decorations={tree.data.decorations}
+            now={now}
+            // 공개 후 볼을 누르면 담긴 포켓몬을 보여 준다. 내용은 주인만 읽는다 (#72)
+            onDecorationClick={tree.data.revealed ? setPeek : undefined}
+          />
+        ),
+      })}
     >
       {tree.isPending && <p className="py-20 text-center">{strings.common.loading}</p>}
       {tree.isError && !tree.data && (
@@ -48,22 +60,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
       )}
       {tree.data && (
         <>
-          <section className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl">{strings.common.treeTitle(tree.data.ownerNickname)}</h1>
-            {config && (
-              <RevealBadge revealAt={config.revealAt} revealed={tree.data.revealed} now={now} />
-            )}
-            <p className="text-sm text-muted-foreground">
-              {strings.me.messageCount(tree.data.messageCount)}
-            </p>
-          </section>
-
-          <TreeScene
-            decorations={tree.data.decorations}
-            now={now}
-            // 공개 후 볼을 누르면 담긴 포켓몬을 보여 준다. 내용은 주인만 읽는다 (#72)
-            onDecorationClick={tree.data.revealed ? setPeek : undefined}
-          />
+          <h1 className="sr-only">{strings.common.treeTitle(tree.data.ownerNickname)}</h1>
           {peek && <PokemonPeekDialog decoration={peek} onClose={() => setPeek(null)} />}
           <DecorationPager page={tree.data.page} onPageChange={setPage} />
 
