@@ -90,7 +90,7 @@ export interface MockPublicLetter {
 
 /**
  * 목 모드의 포켓몬 공용 트리 편지. 지금은 비어 있다 (#209) — 새 목 데이터는 여기에 만든다.
- * 테스트가 기대하는 데이터는 `src/test/mock-letters.ts`가 따로 채운다
+ * 테스트가 기대하는 데이터는 `src/api/mock/sample-letters.ts`가 따로 채운다
  */
 export const mockPublicLetters: MockPublicLetter[] = []
 

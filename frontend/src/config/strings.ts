@@ -277,6 +277,7 @@ export const strings = {
     skipToReveal: '12/25로',
     advance: '+6시간',
     reset: '오늘로',
+    sampleLetters: '샘플 편지',
   },
   messageDelete: {
     open: '삭제하기',
