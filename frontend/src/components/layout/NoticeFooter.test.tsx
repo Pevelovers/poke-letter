@@ -1,22 +1,20 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { credits } from '@/config/assets'
-
 import { NoticeFooter } from './NoticeFooter'
 
 describe('NoticeFooter', () => {
-  it('DPPt 글꼴의 출처와 라이선스를 링크로 표기한다 (CC BY-SA 3.0)', () => {
+  it('글꼴은 게임 글꼴(DPPt + Pixel Hangul)이고 글꼴 출처는 표기하지 않는다 (처리방침 맨 아래로 옮김)', () => {
     render(<NoticeFooter />)
-    expect(screen.getByRole('link', { name: 'Pokemon DPPt' })).toHaveAttribute(
+
+    const footer = screen.getByRole('contentinfo')
+    expect(footer).not.toHaveClass('font-sans')
+    expect(screen.queryByRole('link', { name: 'Pokemon DPPt' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mona' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '개인정보 처리방침' })).toHaveAttribute(
       'href',
-      credits.dpptFont.url,
+      '/privacy',
     )
-    expect(screen.getByRole('link', { name: 'CC BY-SA 3.0' })).toHaveAttribute(
-      'href',
-      credits.dpptFont.licenseUrl,
-    )
-    expect(screen.getByText(/aztecwarrior28/)).toBeInTheDocument()
   })
 
   it('고지 글자는 선택·끌기가 된다 (연락처 메일을 복사할 수 있다, #218)', () => {
@@ -29,21 +27,7 @@ describe('NoticeFooter', () => {
     render(<NoticeFooter />)
 
     const link = screen.getByRole('link', { name: '개인정보 처리방침' })
-    expect(link).toHaveAttribute('href', '/privacy')
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
-  })
-
-  it('한글 글꼴(Mona를 줄인 파일)의 출처와 라이선스도 링크로 표기한다 (SIL OFL 1.1)', () => {
-    render(<NoticeFooter />)
-    expect(screen.getByRole('link', { name: 'Mona' })).toHaveAttribute(
-      'href',
-      credits.hangulFont.url,
-    )
-    expect(screen.getByRole('link', { name: 'SIL OFL 1.1' })).toHaveAttribute(
-      'href',
-      credits.hangulFont.licenseUrl,
-    )
-    expect(screen.getByText(/Monad ABXY/)).toBeInTheDocument()
   })
 })

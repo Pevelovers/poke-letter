@@ -30,7 +30,7 @@ export const assets = {
  */
 export const pageBackground = { width: 290, height: 414 } as const
 
-/** 출처 표기가 필요한 에셋. 하단 고지에 보여 준다 (#50) */
+/** 출처 표기가 필요한 에셋. 글꼴은 개인정보 처리방침(/privacy) 맨 아래에 보여 준다 (#50, #207) */
 export const credits = {
   dpptFont: {
     name: 'Pokemon DPPt',

@@ -9,8 +9,8 @@
  * @layer base의 규칙만 고친다.
  * - 게임 문구 (font-game, 기본값): 고지·약관을 뺀 모든 글. 한글은 Pixel Hangul(Mona12를 줄인 파일)이,
  *   한글이 아닌 글자(영문·숫자·기호·외국어)는 Pokemon DPPt가 그린다. DPPt에 없는 글자는 Pixel Hangul이 대신 그린다
- * - 고지·약관 (font-sans): 하단 비공식 고지, 개인정보 처리방침·약관 동의 문구. 읽기 쉬워야 하므로
- *   해당 요소에 font-sans를 붙이고 기기 기본(시스템) 글꼴로 그린다
+ * - 시스템 글꼴 (font-sans): 로그인 카드의 작은 안내처럼 읽기 쉬워야 하는 글. 해당 요소에 font-sans를 붙이고
+ *   기기 기본 글꼴로 그린다. 하단 비공식 고지는 게임 글꼴이다
  */
 
 /*
@@ -18,7 +18,7 @@
  * https://fontstruct.com/fontstructions/show/1951915/pokemon-dppt-4
  * CC BY-SA 3.0이라 출처를 표기하고 저장소에 둔다(#50). 배포 묶음의 readme.txt가 재배포 시
  * 모든 파일을 함께 두라고 요구하므로 license.txt, readme.txt를 같은 폴더에 둔다.
- * 출처 표기는 하단 고지(NoticeFooter)에 있다.
+ * 출처 표기는 개인정보 처리방침(/privacy) 맨 아래에 있다.
  */
 /*
  * 구글 로그인 버튼 글꼴 (Google 브랜드 가이드: Google Sans Medium). 외부(Google Fonts)로 IP를 보내지 않도록
@@ -44,7 +44,7 @@
 /*
  * 한글 글꼴: Pixel Hangul. Mona12(Monad ABXY, SIL OFL 1.1)에서 한글 완성형 11,172자와 기본 기호만 남기고 이름을 바꾼 파일이다
  * (원본 9.4MB → 약 135KB). OFL 예약명("Mona")을 쓰지 않으려고 이름을 바꿨다. 라이선스·만든 방법은 같은 폴더의 LICENSE-*.txt, readme.txt.
- * 출처 표기는 하단 고지(NoticeFooter)에 있다 (#207)
+ * 출처 표기는 개인정보 처리방침(/privacy) 맨 아래에 있다 (#207)
  */
 @font-face {
   font-family: 'Pixel Hangul';

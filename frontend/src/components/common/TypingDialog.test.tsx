@@ -74,4 +74,12 @@ describe('TypingDialog', () => {
 
     expect(typed()).toBe('마음을 전하세요')
   })
+
+  it('글자는 16px(text-base)다 — Mona12 한글이 DPPt보다 넓어 20px면 헤드라인이 3줄이 된다 (#207)', () => {
+    render(<TypingDialog text="마음을 전하세요" />)
+
+    const box = screen.getByRole('heading', { level: 1 }).parentElement!
+    expect(box).toHaveClass('text-base')
+    expect(box).not.toHaveClass('text-xl')
+  })
 })

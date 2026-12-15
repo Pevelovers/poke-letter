@@ -62,4 +62,4 @@ make_pixel_hangul.py:
 
 [쓰는 곳]
 - 한글을 그리는 글꼴입니다. 영문·숫자·기호는 Pokemon DPPt(../pokemon-dppt)가 그립니다 (frontend/src/index.css).
-- 하단 고지(NoticeFooter)에 글꼴 출처를 표기합니다.
+- 개인정보 처리방침(/privacy) 맨 아래에 글꼴 출처를 표기합니다.
