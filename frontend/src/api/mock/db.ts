@@ -1,14 +1,7 @@
 import { appNow } from '@/lib/dev-clock'
 
 import type { BallView, LoginProvider } from '../types'
-import { mockCharacters } from './characters'
-import {
-  DEMO_TREE_ID,
-  mockBalls,
-  mockNicknames,
-  type MockPublicLetter,
-  type MockUniteLetter,
-} from './fixtures'
+import { DEMO_TREE_ID, type MockPublicLetter, type MockUniteLetter } from './fixtures'
 
 /** 목 서버의 저장 상태. 새로고침해도 이어지도록 로컬스토리지에 둔다 */
 export interface MockMessage {
@@ -48,21 +41,11 @@ export interface MockState {
 const STORAGE_KEY = 'pokeletter:mock-db-v3'
 
 function demoTree(): MockTree {
-  const start = Date.parse('2026-12-01T09:00:00+09:00')
   return {
     treeId: DEMO_TREE_ID,
     ownerNickname: '지우',
     ownerProvider: null,
-    messages: mockNicknames.map((nickname, index) => ({
-      messageId: index + 1,
-      nickname,
-      content: '메리 크리스마스!',
-      characterId: mockCharacters[(index * 7) % mockCharacters.length].characterId,
-      // 반짝임을 확인할 수 있게 두 개는 이로치로 둔다
-      shiny: index === 2 || index === 7,
-      ball: mockBalls[index % mockBalls.length],
-      createdAt: new Date(start + index * 3_600_000).toISOString(),
-    })),
+    messages: [],
   }
 }
 
@@ -70,7 +53,7 @@ function initialState(): MockState {
   return {
     provider: null,
     trees: { [DEMO_TREE_ID]: demoTree() },
-    nextMessageId: mockNicknames.length + 1,
+    nextMessageId: 1,
   }
 }
 

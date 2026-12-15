@@ -89,26 +89,10 @@ export interface MockPublicLetter {
 }
 
 /**
- * 목 모드의 포켓몬 공용 트리 편지 (명세 6장). 피카츄(25)는 두 쪽, 파이리(4)는 한 쪽,
- * 이브이(133)는 한 통. 그 밖의 포켓몬은 트리가 없다
+ * 목 모드의 포켓몬 공용 트리 편지. 지금은 비어 있다 (#209) — 새 목 데이터는 여기에 만든다.
+ * 테스트가 기대하는 데이터는 `src/test/mock-letters.ts`가 따로 채운다
  */
-export const mockPublicLetters: MockPublicLetter[] = [
-  ...[...Array(14).keys()].map((index) => publicLetter(25, index)),
-  ...[...Array(6).keys()].map((index) => publicLetter(4, index)),
-  publicLetter(133, 0),
-].map((letter, index) => ({ ...letter, letterId: 9001 + index }))
-
-function publicLetter(dexNo: number, index: number): MockPublicLetter {
-  return {
-    letterId: 0,
-    dexNo,
-    nickname: mockNicknames[(index + dexNo) % mockNicknames.length],
-    content: '메리 크리스마스! 올해도 고마웠어.',
-    ball: mockBalls[(index + dexNo) % mockBalls.length],
-    mine: dexNo === 25 && index === 10,
-    createdAt: new Date(Date.parse('2026-12-15T09:00:00+09:00') + index * 3_600_000).toISOString(),
-  }
-}
+export const mockPublicLetters: MockPublicLetter[] = []
 
 /**
  * 목 모드의 유나이트 포켓몬. 서버 이미지(`/unite/...`)는 저장소에 없으므로 일반 스프라이트로 대신한다.
@@ -135,11 +119,5 @@ export interface MockUniteLetter {
   createdAt: string
 }
 
-/** 두 쪽 반(45통)이라 쪽 넘김을 확인할 수 있다 */
-export const mockUniteLetters: MockUniteLetter[] = [...Array(45).keys()].map((index) => ({
-  letterId: 501 + index,
-  nickname: mockNicknames[index % mockNicknames.length],
-  content: '3년 동안 고마웠어. 다들 건강하게 지내!',
-  uniteCharacterId: mockUniteCharacters[index % mockUniteCharacters.length].uniteCharacterId,
-  createdAt: new Date(Date.parse('2026-12-15T09:00:00+09:00') + index * 1_800_000).toISOString(),
-}))
+/** 목 모드의 유나이트 작별 편지. 지금은 비어 있다 (#209) — 새 목 데이터는 여기에 만든다 */
+export const mockUniteLetters: MockUniteLetter[] = []
