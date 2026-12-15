@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
+import { resetMockState } from '@/api/mock/db'
 import { mockLogin } from '@/api/mock/handlers'
 import { useDevClock } from '@/lib/dev-clock'
 import { renderRoute } from '@/test/render'
@@ -53,5 +54,17 @@ describe('임시 시계 (목 모드 테스트 도구)', () => {
     const toolbar = await screen.findByRole('toolbar')
     expect(useDevClock.getState().offsetMs).toBe(0)
     expect(within(toolbar).queryByText(/임시 시각/)).not.toBeInTheDocument()
+  })
+
+  it('"샘플 편지"를 누르면 편지가 없던 목에 샘플 편지가 채워진다 (#240)', async () => {
+    // 앱의 목처럼 편지가 없는 상태에서 시작한다
+    resetMockState()
+    renderRoute('/t/demoTree01')
+    await screen.findByRole('link', { name: '메시지 남기기' })
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+
+    await userEvent.click(screen.getByRole('button', { name: '샘플 편지' }))
+
+    await waitFor(() => expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(10))
   })
 })

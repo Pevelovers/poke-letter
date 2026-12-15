@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { seedMockLetters } from '@/api/mock/sample-letters'
 import { configQuery } from '@/api/queries'
 import { strings } from '@/config/strings'
 import { appNow, useDevClock } from '@/lib/dev-clock'
@@ -20,7 +21,8 @@ function formatNow(date: Date): string {
 
 /**
  * 테스트용 임시 시계 (목 모드 전용, 운영에서는 그리지 않는다). 12/25로 건너뛰거나 6시간씩 앞으로 보낸다.
- * 값은 메모리에만 있어 새로고침하면 오늘로 돌아온다. 서버가 공개 여부와 편지 한도를 정하는 실서버에서는
+ * "샘플 편지"는 가짜 편지가 없는 목에 샘플 편지를 채운다 (#240).
+ * 시각 값은 메모리에만 있어 새로고침하면 오늘로 돌아온다. 서버가 공개 여부와 편지 한도를 정하는 실서버에서는
  * 시각을 바꿀 수 없다 — 그쪽은 BE 테스트의 가짜 시계나 DB 시각 조정으로 확인한다
  */
 export function DevClockToolbar() {
@@ -57,6 +59,17 @@ export function DevClockToolbar() {
         onClick={() => change(offsetMs + SIX_HOURS_MS)}
       >
         {text.advance}
+      </button>
+      <button
+        type="button"
+        className="rounded-full bg-background/20 px-2 py-0.5"
+        onClick={() => {
+          seedMockLetters()
+          // 채운 편지가 바로 보이도록 받아 둔 데이터를 모두 새로 받는다
+          void queryClient.invalidateQueries()
+        }}
+      >
+        {text.sampleLetters}
       </button>
       {offsetMs !== 0 && (
         <button
