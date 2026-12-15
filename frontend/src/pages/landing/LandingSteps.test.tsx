@@ -44,7 +44,12 @@ describe('랜딩 단계', () => {
     expect(names).toEqual(['포켓몬', '친구', '포켓몬 유나이트', '뒤로'])
     // 받는 사람 세 버튼은 한 줄에 나란히 놓이고 "뒤로"는 그 아래 한 줄이다 (#232)
     const row = screen.getByRole('button', { name: '친구' }).parentElement!
-    expect(row).toHaveClass('grid')
+    // 세 칸은 너비가 같다. 글자가 긴 유나이트만 글자를 12px로 줄인다
+    expect(row).toHaveClass('grid', 'grid-cols-3')
+    expect(screen.getByRole('link', { name: '포켓몬 유나이트' })).toHaveClass('text-xs')
+    expect(screen.getByRole('link', { name: '포켓몬' })).not.toHaveClass('text-xs')
+    // 폭이 아주 좁으면 유나이트 칸만 넓힌다 (포켓몬·친구는 서로 같은 비율)
+    expect(row).toHaveClass('max-[359px]:grid-cols-[1fr_1fr_1.3fr]')
     expect(row).toContainElement(screen.getByRole('link', { name: '포켓몬' }))
     expect(row).toContainElement(screen.getByRole('link', { name: '포켓몬 유나이트' }))
     expect(row).not.toContainElement(screen.getByRole('button', { name: '뒤로' }))
