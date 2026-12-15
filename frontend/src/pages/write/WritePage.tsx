@@ -1,8 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
-import { ballsQuery, charactersQuery, createMessage, queryKeys, treeQuery } from '@/api/queries'
+import {
+  ballsQuery,
+  charactersQuery,
+  createMessage,
+  meQuery,
+  queryKeys,
+  treeQuery,
+} from '@/api/queries'
 import type { CreateMessageResponse } from '@/api/types'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { PixelButton } from '@/components/common/PixelButton'
@@ -40,6 +47,7 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   const { data: tree } = useQuery(treeQuery(treeId, 0))
   const { data: characters } = useQuery(charactersQuery)
   const { data: balls } = useQuery(ballsQuery)
+  const { data: me } = useQuery(meQuery)
   // 랜덤으로 뽑은 포켓몬. 확인 창에서 "예"를 눌러야 고른 것이 된다 (POL-CHR-11)
   const [candidate, setCandidate] = useState<PokemonCandidate | null>(null)
 
@@ -47,6 +55,19 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   const [formError, setFormError] = useState<string>()
   // 욕설로 한 번 거절된 닉네임·내용. 새로고침하면 사라지는 메모리 값이다 (POL-FLT-07)
   const [rejected, setRejected] = useState<{ nickname: string; content: string } | null>(null)
+
+  // 로그인한 사람은 닉네임 칸을 계정 닉네임으로 미리 채운다 (수정 가능, #257). 보이는 값이 보내는 값이다.
+  // 쓰던 닉네임이 있으면 덮어쓰지 않고, 한 번 처리한 뒤에는 사용자가 지워도 다시 채우지 않는다
+  const accountNickname = me?.nickname
+  const nicknamePrefilled = draft.nicknamePrefilled
+  const draftNickname = draft.nickname
+  useEffect(() => {
+    if (!accountNickname || nicknamePrefilled) return
+    update(treeId, {
+      nicknamePrefilled: true,
+      ...(draftNickname === '' && { nickname: accountNickname }),
+    })
+  }, [accountNickname, nicknamePrefilled, draftNickname, treeId, update])
 
   // 두 번 눌러도 한 번만 보낸다. 상태 갱신을 기다리지 않는 동기 플래그다
   const sending = useRef(false)
