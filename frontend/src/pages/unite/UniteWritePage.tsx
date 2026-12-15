@@ -5,7 +5,7 @@ import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
 import { queryKeys, uniteCharactersQuery, uniteTreeQuery, writeUniteLetter } from '@/api/queries'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { PixelImage } from '@/components/common/PixelImage'
 import { TextAreaField, TextField } from '@/components/common/TextField'
 import { BackHeader } from '@/components/layout/BackHeader'
@@ -200,14 +200,14 @@ export function UniteWritePage() {
                 {formError}
               </p>
             )}
-            <ActionButton
+            <PixelActionButton
               type="submit"
               disabled={cooldownLeft > 0}
               pending={mutation.isPending}
               pendingLabel={strings.unite.sending}
             >
               {strings.unite.send}
-            </ActionButton>
+            </PixelActionButton>
             <p className="text-center text-xs text-muted-foreground">{strings.unite.autosaved}</p>
           </div>
         </form>

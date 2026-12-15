@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { ApiError } from '@/api/client'
 import { ballsQuery, charactersQuery, createMessage, queryKeys, treeQuery } from '@/api/queries'
 import type { CreateMessageResponse } from '@/api/types'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { TextAreaField, TextField } from '@/components/common/TextField'
 import { BackHeader } from '@/components/layout/BackHeader'
 import { PageLayout } from '@/components/layout/PageLayout'
@@ -179,14 +179,14 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
           {pokemonMissing && (
             <p className="text-center text-sm text-muted-foreground">{strings.write.needPokemon}</p>
           )}
-          <ActionButton
+          <PixelActionButton
             type="submit"
             disabled={pokemonMissing}
             pending={mutation.isPending}
             pendingLabel={strings.write.sending}
           >
             {strings.write.send}
-          </ActionButton>
+          </PixelActionButton>
           <p className="text-center text-xs text-muted-foreground">{strings.write.autosaved}</p>
         </div>
       </form>

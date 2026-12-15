@@ -5,7 +5,7 @@ import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
 import { ballsQuery, meQuery, pokemonTreeQuery, queryKeys, writePublicLetter } from '@/api/queries'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { PixelImage } from '@/components/common/PixelImage'
 import { TextAreaField } from '@/components/common/TextField'
 import { BackHeader } from '@/components/layout/BackHeader'
@@ -213,14 +213,14 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
                 {formError}
               </p>
             )}
-            <ActionButton
+            <PixelActionButton
               type="submit"
               disabled={blockedReason !== null}
               pending={mutation.isPending}
               pendingLabel={strings.pokemonWrite.sending}
             >
               {strings.pokemonWrite.send}
-            </ActionButton>
+            </PixelActionButton>
             <p className="text-center text-xs text-muted-foreground">
               {strings.pokemonWrite.autosaved}
             </p>

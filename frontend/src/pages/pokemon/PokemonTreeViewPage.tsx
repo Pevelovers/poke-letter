@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { ApiError } from '@/api/client'
 import { configQuery, pokemonTreeQuery, reportPublicLetter } from '@/api/queries'
 import type { PokemonTreeResponse } from '@/api/types'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { NoIndex } from '@/components/common/NoIndex'
 import { PixelImage } from '@/components/common/PixelImage'
 import { RevealBadge } from '@/components/common/RevealBadge'
@@ -146,14 +146,14 @@ function WriteEntry({ dexNo, tree }: { dexNo: number; tree: PokemonTreeResponse 
       )}
       {blockedReason === null || !tree.me ? (
         tree.acceptingLetters && (
-          <ActionButton asChild>
+          <PixelActionButton asChild>
             <Link to="/pokemon/$dexNo/write" params={{ dexNo: String(dexNo) }}>
               {strings.pokemonTree.writeEntry(name)}
             </Link>
-          </ActionButton>
+          </PixelActionButton>
         )
       ) : (
-        <ActionButton disabled>{strings.pokemonTree.writeEntry(name)}</ActionButton>
+        <PixelActionButton disabled>{strings.pokemonTree.writeEntry(name)}</PixelActionButton>
       )}
       {!tree.me && !tree.acceptingLetters && (
         <p role="status" className="text-center text-sm font-medium text-destructive">
@@ -183,9 +183,9 @@ function PokemonNotFound() {
       <NoIndex />
       <h1 className="text-xl">{strings.pokemonTree.notFoundTitle}</h1>
       <p className="text-muted-foreground">{strings.pokemonTree.notFoundDescription}</p>
-      <ActionButton asChild className="mt-4">
+      <PixelActionButton asChild className="mt-4">
         <Link to="/pokemon">{strings.pokemonTree.backToFind}</Link>
-      </ActionButton>
+      </PixelActionButton>
     </PageLayout>
   )
 }

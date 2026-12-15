@@ -1,7 +1,7 @@
 import { Share2 } from 'lucide-react'
 import { useState } from 'react'
 
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { strings } from '@/config/strings'
 import { copyText } from '@/lib/clipboard'
 
@@ -53,10 +53,10 @@ export function ShareButton({ treeId, treeName }: ShareButtonProps) {
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <ActionButton onClick={() => void handleShare()}>
-        <Share2 aria-hidden />
+      <PixelActionButton onClick={() => void handleShare()}>
+        <Share2 className="size-4" aria-hidden />
         {strings.me.share}
-      </ActionButton>
+      </PixelActionButton>
       <p role="status" className="min-h-5 text-center text-sm text-secondary">
         {status === 'copied' && strings.me.copied}
         {status === 'failed' && strings.me.copyFailed}

@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
 import { configQuery, pokemonTreeQuery } from '@/api/queries'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { spriteSize } from '@/config/assets'
@@ -51,14 +53,14 @@ export function PokemonSentPage({ dexNo, nickname, reserved = false }: PokemonSe
       {reply && <p className="text-muted-foreground">{reply}</p>}
 
       <div className="mt-6 flex w-full flex-col gap-2">
-        <ActionButton asChild>
+        <PixelActionButton asChild>
           <Link to="/pokemon/$dexNo" params={{ dexNo: String(dexNo) }}>
             {strings.pokemonSent.backToTree(name)}
           </Link>
-        </ActionButton>
-        <ActionButton asChild variant="outline">
+        </PixelActionButton>
+        <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
           <Link to="/me">{strings.pokemonSent.viewMine}</Link>
-        </ActionButton>
+        </PixelButton>
       </div>
     </PageLayout>
   )
