@@ -11,6 +11,8 @@ export interface MessageDraft {
   /** 확인 창에서 당첨된 이로치 여부 (POL-CHR-12) */
   shiny: boolean
   ballId: number
+  /** 로그인한 사람의 계정 닉네임으로 닉네임 칸을 미리 채웠는지 (#257). 한 번 채운 뒤 사용자가 지워도 다시 채우지 않는다 */
+  nicknamePrefilled?: boolean
   /** 포켓몬 공용 편지의 중복 저장 방지 번호 (POL-PUB-11). 처음 보낼 때 만들고 성공하면 초안과 함께 지운다 */
   requestId?: string
 }
