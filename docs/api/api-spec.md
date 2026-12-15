@@ -260,7 +260,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   - FE는 `201`과 `200`을 똑같이 "전송 완료"로 처리한다
 - 검증: `nickname` 1~10자, `content` 1~500자(코드 포인트, 줄바꿈 1자. `\r\n`·`\r`은 `\n`으로 바꾼 뒤 센다), `characterId` 필수(활성 캐릭터, 없으면 `404 CHARACTER_NOT_FOUND`) (POL-MSG-01, 02)
 - `shiny` (기본 `false`): FE가 확인 창에서 뽑은 이로치 당첨 결과 (POL-CHR-12). 서버는 검증하지 않고 저장한다
-- 숨김 랜덤(`random`)과 `selectionType`은 없앴다. 랜덤 선택은 FE 선택기에서 한다 (POL-CHR-03, 04)
+- 숨김 랜덤(`random`)과 `selectionType`은 없앴다. 랜덤 선택은 FE 작성 화면에서 한다 (POL-CHR-03, 04)
 - `ballId` 필수: 활성 볼이어야 한다. 없으면 `404 BALL_NOT_FOUND`. FE는 작성 폼을 열 때 몬스터볼을 미리 선택해 둔다 (POL-CHR-10)
 - `allowMasking` (기본 `true`): 필터에 걸렸을 때 마스킹해서 저장해도 되는지 (POL-FLT-07)
   - `false`: 걸리면 저장하지 않고 `422 INAPPROPRIATE_CONTENT` (`fields: { "content": "<사유>" }`처럼 걸린 칸 이름 → 사유). 걸리지 않으면 그대로 저장
