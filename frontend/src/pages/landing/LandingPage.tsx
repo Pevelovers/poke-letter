@@ -106,8 +106,8 @@ function LandingButtons({
     case 'send':
       return (
         <>
-          {/* 받는 사람 세 가지는 한 줄에 나란히 둔다. 유나이트는 글자가 길어 칸을 더 넓게 준다 */}
-          <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2">
+          {/* 받는 사람 세 가지는 한 줄에 나란히 둔다. 세 칸은 너비가 같고, 글자가 긴 유나이트만 글자를 12px로 줄여 칸 안에 넣는다 */}
+          <div className="grid grid-cols-3 gap-2">
             <PixelButton asChild border={pixelBorder.red}>
               <Link to="/pokemon">{strings.landing.recipientPokemon}</Link>
             </PixelButton>
@@ -115,7 +115,7 @@ function LandingButtons({
             <PixelButton border={pixelBorder.green} onClick={onFriend}>
               {strings.landing.recipientFriend}
             </PixelButton>
-            <UniteButton closed={uniteClosed} />
+            <UniteButton closed={uniteClosed} compact />
           </div>
           <BackButton parent={undefined} />
         </>
@@ -150,10 +150,14 @@ function LandingButtons({
 }
 
 /** 접수 중에는 유나이트 트리로, 접수가 끝났으면 안내 단계로 보낸다 */
-function UniteButton({ closed }: { closed: boolean }) {
+function UniteButton({ closed, compact = false }: { closed: boolean; compact?: boolean }) {
   const label = strings.landing.recipientUnite
   return (
-    <PixelButton asChild border={pixelBorder.unite}>
+    <PixelButton
+      asChild
+      border={pixelBorder.unite}
+      className={compact ? 'text-xs max-[340px]:text-[11px]' : undefined}
+    >
       {closed ? (
         <Link to="/" search={{ step: 'unite' }} aria-label={label}>
           <SplitLabel text={label} />
