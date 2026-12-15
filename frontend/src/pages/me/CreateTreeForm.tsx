@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
 import { createTree, queryKeys } from '@/api/queries'
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { TextField } from '@/components/common/TextField'
 import { PrivacyDialog } from '@/components/privacy/PrivacyDialog'
 import { strings } from '@/config/strings'
@@ -98,9 +98,13 @@ export function CreateTreeForm() {
           </p>
         )}
       </div>
-      <ActionButton type="submit" pending={mutation.isPending} pendingLabel={strings.me.creating}>
+      <PixelActionButton
+        type="submit"
+        pending={mutation.isPending}
+        pendingLabel={strings.me.creating}
+      >
         {strings.me.createSubmit}
-      </ActionButton>
+      </PixelActionButton>
     </form>
   )
 }

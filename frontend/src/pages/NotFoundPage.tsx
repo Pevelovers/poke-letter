@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
-import { ActionButton } from '@/components/common/ActionButton'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { NoIndex } from '@/components/common/NoIndex'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { strings } from '@/config/strings'
@@ -12,9 +12,9 @@ export function NotFoundPage() {
       <NoIndex />
       <h1 className="text-xl">{strings.notFound.title}</h1>
       <p className="text-muted-foreground">{strings.notFound.description}</p>
-      <ActionButton asChild className="mt-4">
+      <PixelActionButton asChild className="mt-4">
         <Link to="/">{strings.notFound.home}</Link>
-      </ActionButton>
+      </PixelActionButton>
     </PageLayout>
   )
 }
