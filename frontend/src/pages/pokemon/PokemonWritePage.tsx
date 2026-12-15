@@ -11,7 +11,9 @@ import { TextAreaField } from '@/components/common/TextField'
 import { BackHeader } from '@/components/layout/BackHeader'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { spriteSize } from '@/config/assets'
+import { RandomButton } from '@/components/message/RandomButton'
 import { strings } from '@/config/strings'
+import { pickRandom } from '@/lib/random'
 import { writeBlockedReason } from '@/lib/public-letter-quota'
 import { QuotaNotice } from '@/components/pokemon/QuotaNotice'
 import { setReturnTo } from '@/lib/return-to'
@@ -188,6 +190,16 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
             </span>
             <ChevronRight aria-hidden className="size-4 text-muted-foreground" />
           </Link>
+
+          <RandomButton
+            label={strings.random.ball}
+            ariaLabel={strings.random.ballLabel}
+            disabled={!balls}
+            onClick={() => {
+              const picked = pickRandom(balls?.balls ?? [])
+              if (picked) update(key, { ballId: picked.ballId })
+            }}
+          />
 
           <div className="flex flex-col gap-2">
             <QuotaNotice

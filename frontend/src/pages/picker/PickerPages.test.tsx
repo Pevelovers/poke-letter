@@ -62,33 +62,11 @@ describe('포켓몬 선택기', () => {
     expect(useDraftStore.getState().drafts.demoTree01).toBeUndefined()
   })
 
-  it('랜덤 버튼은 전체 포켓몬 중 한 마리를 골라 확인 창을 띄우고, 이로치가 당첨될 수 있다', async () => {
-    // 첫 난수: 전체 54마리 중 0번(이상해씨), 둘째 난수: 50으로 나눠 0 → 이로치
+  it('선택기에는 랜덤 버튼이 없다. 랜덤은 작성 화면에서 한다 (#236)', async () => {
     renderRoute(`${TREE}/pokemon`)
-    // 목록을 받은 뒤에 랜덤 버튼이 켜진다
+
     await screen.findByText('세대별 스타팅 포켓몬')
-    mockRandomValues([0, 0])
-
-    await userEvent.click(
-      await screen.findByRole('button', { name: '전체 포켓몬 중 랜덤으로 고르기' }),
-    )
-
-    const dialog = await screen.findByRole('alertdialog')
-    expect(within(dialog).getByText('색이 다른 이상해씨')).toBeInTheDocument()
-    expect(within(dialog).queryByText(/이로치가 나타났어요/)).not.toBeInTheDocument()
-    // 문구는 없애도 반짝임은 남긴다
-    expect(dialog.querySelector('[data-shiny="true"]')).not.toBeNull()
-    expect(within(dialog).getByRole('img', { name: '이상해씨' })).toHaveAttribute(
-      'src',
-      expect.stringContaining('/shiny/1.png'),
-    )
-    await userEvent.click(within(dialog).getByRole('button', { name: '예' }))
-
-    expect(await screen.findByText('이상해씨 · 이로치')).toBeInTheDocument()
-    expect(useDraftStore.getState().drafts.demoTree01).toMatchObject({
-      characterId: 100,
-      shiny: true,
-    })
+    expect(screen.queryByRole('button', { name: /랜덤/ })).not.toBeInTheDocument()
   })
 
   it('세대와 타입 필터를 함께 쓴다', async () => {
