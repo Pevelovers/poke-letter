@@ -45,14 +45,21 @@ describe('LandingPage', () => {
     expect(await screen.findByRole('heading', { name: '피카츄 트리' })).toBeInTheDocument()
   })
 
-  it('포켓몬 트리가 하나도 없으면 빈 트리와 첫 편지 안내를 보여 준다', async () => {
+  it('포켓몬 트리가 하나도 없으면 빈 트리만 보여 주고 안내 문구는 없다', async () => {
     const original = client.apiRequest
-    vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
-      path === '/landing' ? Promise.resolve({ popular: null } as never) : original(path, options),
-    )
+    const spy = vi
+      .spyOn(client, 'apiRequest')
+      .mockImplementation((path, options) =>
+        path === '/landing' ? Promise.resolve({ popular: null } as never) : original(path, options),
+      )
     renderRoute('/')
 
-    expect(await screen.findByText(/아직 포켓몬 트리가 없어요/)).toBeInTheDocument()
+    await screen.findByRole('heading', { level: 1 })
+    await waitFor(() => expect(spy.mock.calls.map(([path]) => path)).toContain('/landing'))
+    // 응답이 화면에 반영될 시간을 준 뒤에도 문구가 없다
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(screen.queryByText(/아직 포켓몬 트리가 없어요/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/첫 편지를 보내/)).not.toBeInTheDocument()
     expect(document.querySelector('.pokemon-walker')).toBeNull()
   })
 
