@@ -38,9 +38,12 @@ describe('SceneBackground treeZoom (#234)', () => {
 
     // 처음 그릴 때는 랜딩과 같은 1배다
     expect(bg.style.transform).toMatch(/^translate\(0px(, 0px)?\) scale\(1\)$/)
-    expect(bg.style.transition).toContain('transform')
+    // 움직임은 확대가 시작될 때만 켜진다. 시작 값이 폭을 재기 전의 임시값에서 바뀔 때 전환이 끼면
+    // 트리가 잠깐 커졌다 작아져 보인다
+    expect(bg.style.transition).toBe('')
     // 곧 확대 배율에 닿는다: 390px 폭이면 트리 배율 ≈ 0.9126, 확대 ≈ 1.83
     await waitFor(() => expect(bg).toHaveAttribute('data-zoom', '1.83'))
+    expect(bg.style.transition).toContain('transform')
     expect(bg.style.transform).toContain('scale(1.825')
     expect(screen.getByTestId('scale')).toHaveTextContent('0.9126')
     // 장면 상자(section)는 확대하지 않는다
@@ -81,9 +84,10 @@ describe('SceneBackground treeZoom (#234)', () => {
     // 처음에는 트리 화면에서 본 확대 모습 그대로다
     expect(bg.style.transform).toContain('scale(1.825')
     expect(bg).toHaveAttribute('data-zoom', '1.83')
-    expect(bg.style.transition).toContain('transform')
+    expect(bg.style.transition).toBe('')
     // 곧 1배로 돌아온다
     await waitFor(() => expect(bg).not.toHaveAttribute('data-zoom'))
+    expect(bg.style.transition).toContain('transform')
     expect(bg.style.transform).toMatch(/scale\(1\)$/)
     expect(screen.getByTestId('scale')).toHaveTextContent('undefined')
     expect(wasSceneZoomed()).toBe(false)

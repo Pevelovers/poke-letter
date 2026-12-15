@@ -8,7 +8,7 @@ import { USED_HEIGHT_RATIO, USED_WIDTH_RATIO, sceneBackgroundStyle } from '@/lib
 import { isDaytimeInSeoul } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
-import { SceneTreeScaleContext } from './scene-tree-fit'
+import { SceneIntroContext, SceneTreeScaleContext, type SceneIntro } from './scene-tree-fit'
 
 /**
  * 장면의 가로:세로 비율. 화면 높이가 아니라 이미지에서 쓰는 영역(가로 80% × 세로 60%)으로 정해서,
@@ -30,8 +30,10 @@ function sceneHeightFor(width: number): number {
 
 /** 너비를 아직 잴 수 없을 때(처음 그릴 때, 테스트) 쓰는 폭 */
 const FALLBACK_WIDTH = 390
-/** 줌인이 끝나기까지 걸리는 시간(ms) */
-const ZOOM_DURATION_MS = 800
+/** 줌인·줌아웃이 끝나기까지 걸리는 시간(ms). 천천히 다가가는 느낌을 주려고 길게 잡았다 (#248) */
+const ZOOM_DURATION_MS = 1600
+/** 처음과 끝이 부드러운 곡선 (ease-in-out). 배경과 트리가 같은 값을 쓴다 */
+const ZOOM_EASING = 'cubic-bezier(0.45, 0, 0.2, 1)'
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -97,43 +99,51 @@ export function SceneBackground({
   const fit = animated ? treeZoomFor(sceneWidth, sceneHeightFor(sceneWidth)) : null
   // 지금 확대된 모습인지: 줌인은 들어온 뒤, 줌아웃은 들어오기 전
   const zoomed = treeZoom ? entered : !entered
+  // 움직임은 확대가 시작될 때만 켠다. 시작 값이 폭을 재기 전의 임시값에서 실제 값으로 바뀔 때
+  // 전환이 끼면 트리가 잠깐 커졌다 작아져 보인다 (#248)
+  const transition =
+    reducedMotion || !entered ? undefined : `transform ${ZOOM_DURATION_MS}ms ${ZOOM_EASING}`
+  // 트리도 같은 시간·곡선으로 같이 커지거나 작아진다 (SceneTreeIntro)
+  const intro: SceneIntro | undefined = fit
+    ? { mode: treeZoom ? 'in' : 'out', width: sceneWidth, fit, atStart: !entered, transition }
+    : undefined
 
   return (
-    <SceneTreeScaleContext value={treeZoom ? fit?.treeScale : undefined}>
-      <section
-        ref={(node) => {
-          sectionRef.current = node
-          if (typeof ref === 'function') ref(node)
-          else if (ref) ref.current = node
-        }}
-        data-time={daytime ? 'day' : 'night'}
-        className={cn(
-          'pixelated relative isolate flex shrink-0 flex-col justify-end overflow-hidden bg-scene-grass px-4 pb-4',
-          className,
-        )}
-        style={{ aspectRatio: String(SCENE_ASPECT_RATIO), minHeight: SCENE_MIN_HEIGHT }}
-      >
-        {/* 배경 그림 층. 확대는 이 층만 한다 (장면 상자는 그대로) */}
-        <div
-          aria-hidden
-          data-testid="scene-background"
-          data-zoom={fit && zoomed ? fit.zoom.toFixed(2) : undefined}
-          className="pointer-events-none absolute inset-0 -z-10"
-          style={{
-            ...sceneBackgroundStyle(daytime),
-            ...(fit && {
-              transformOrigin: `${fit.origin.x}px ${fit.origin.y}px`,
-              transform: zoomed
-                ? `translate(${fit.translate.x}px, ${fit.translate.y}px) scale(${fit.zoom})`
-                : 'translate(0px, 0px) scale(1)',
-              transition: reducedMotion
-                ? undefined
-                : `transform ${ZOOM_DURATION_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-            }),
+    <SceneIntroContext value={intro}>
+      <SceneTreeScaleContext value={treeZoom ? fit?.treeScale : undefined}>
+        <section
+          ref={(node) => {
+            sectionRef.current = node
+            if (typeof ref === 'function') ref(node)
+            else if (ref) ref.current = node
           }}
-        />
-        {children}
-      </section>
-    </SceneTreeScaleContext>
+          data-time={daytime ? 'day' : 'night'}
+          className={cn(
+            'pixelated relative isolate flex shrink-0 flex-col justify-end overflow-hidden bg-scene-grass px-4 pb-4',
+            className,
+          )}
+          style={{ aspectRatio: String(SCENE_ASPECT_RATIO), minHeight: SCENE_MIN_HEIGHT }}
+        >
+          {/* 배경 그림 층. 확대는 이 층만 한다 (장면 상자는 그대로) */}
+          <div
+            aria-hidden
+            data-testid="scene-background"
+            data-zoom={fit && zoomed ? fit.zoom.toFixed(2) : undefined}
+            className="pointer-events-none absolute inset-0 -z-10"
+            style={{
+              ...sceneBackgroundStyle(daytime),
+              ...(fit && {
+                transformOrigin: `${fit.origin.x}px ${fit.origin.y}px`,
+                transform: zoomed
+                  ? `translate(${fit.translate.x}px, ${fit.translate.y}px) scale(${fit.zoom})`
+                  : 'translate(0px, 0px) scale(1)',
+                transition,
+              }),
+            }}
+          />
+          {children}
+        </section>
+      </SceneTreeScaleContext>
+    </SceneIntroContext>
   )
 }
