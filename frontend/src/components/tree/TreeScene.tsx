@@ -93,12 +93,7 @@ export function TreeScene({
       style={{ height: sceneHeight ?? SCENE_HEIGHT * treeScale }}
     >
       {walker && (
-        <Walker
-          imageUrl={walker.imageUrl}
-          name={walker.name}
-          // 랜딩 트리(0.5배) 대비 이 트리의 배율만큼 포켓몬도 키워 트리와의 비율을 랜딩과 같게 한다 (#260)
-          scale={treeScale / LANDING_TREE_SCALE}
-        />
+        <Walker imageUrl={walker.imageUrl} name={walker.name} scale={walkerScaleFor(treeScale)} />
       )}
       <div
         className="relative mb-8 shrink-0 origin-bottom"
@@ -157,6 +152,15 @@ const JUMP_COOLDOWN_MS = 500
 
 /** 점프 애니메이션 길이(ms). index.css의 .pokemon-jump와 같다 */
 const JUMP_DURATION_MS = 900
+
+/**
+ * 트리가 랜딩(0.5배)보다 커진 만큼 걷는 포켓몬도 키우되, 커진 폭의 절반만 키운다 (#260).
+ * 트리와 같은 비율로 키우면 피카츄도 크게 보이고, 원래 큰 포켓몬은 더 크게 보인다. 랜딩(0.5배)은 그대로 1배다
+ */
+const WALKER_GROWTH = 0.5
+function walkerScaleFor(treeScale: number): number {
+  return 1 + (treeScale / LANDING_TREE_SCALE - 1) * WALKER_GROWTH
+}
 
 /** 걷는 범위(트리 가운데 기준 ±px)와 속도(px/초) */
 const WALK_RANGE = 110
