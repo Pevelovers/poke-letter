@@ -12,22 +12,38 @@ import { renderRoute } from '@/test/render'
 describe('유나이트 작별 트리 보기', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('우표를 최근 편지부터 20개씩 보여 주고, 쪽을 넘길 수 있다', async () => {
+  it('우표를 최근 편지부터 10개씩 트리에 달아 보여 주고, 쪽을 넘길 수 있다', async () => {
     renderRoute('/unite-tree')
 
     expect(
       await screen.findByRole('heading', { name: '포켓몬 유나이트 작별 트리' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('작별 편지 45통')).toBeInTheDocument()
+    expect(await screen.findByText('작별 편지 45통')).toBeInTheDocument()
     const stamps = await screen.findAllByRole('button', { name: /의 우표/ })
-    expect(stamps).toHaveLength(20)
+    expect(stamps).toHaveLength(10)
+    expect(within(screen.getByTestId('tree-scene')).getAllByRole('button')).toHaveLength(10)
+    expect(screen.queryByText(/12월 25일에 열려요/)).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '다음 장식' }))
-    await waitFor(() => expect(screen.getAllByRole('button', { name: /의 우표/ })).toHaveLength(20))
+    await waitFor(() => expect(screen.getAllByRole('button', { name: /의 우표/ })).toHaveLength(10))
     expect(screen.getByRole('link', { name: '작별 편지 남기기' })).toHaveAttribute(
       'href',
       '/unite-tree/write',
     )
+  })
+
+  it('다음 쪽을 미리 받아, 넘기면 다시 요청하지 않는다', async () => {
+    const request = vi.spyOn(client, 'apiRequest')
+    const pagesRequested = () =>
+      request.mock.calls
+        .filter(([path]) => path === '/unite-tree')
+        .map(([, options]) => options?.query?.page)
+    renderRoute('/unite-tree')
+
+    await waitFor(() => expect(pagesRequested()).toEqual([0, 1]))
+    await userEvent.click(screen.getByRole('button', { name: '다음 장식' }))
+
+    await waitFor(() => expect(pagesRequested()).toEqual([0, 1, 2]))
   })
 
   it('공개 전에는 눌러도 내용을 열지 않고, 공개 후에는 편지와 전신 이미지를 보여 준다', async () => {

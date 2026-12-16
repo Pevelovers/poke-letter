@@ -11,7 +11,6 @@ import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { setLastLoginProvider } from '@/lib/last-login-provider'
 import { takeReturnTo } from '@/lib/return-to'
-import { DecorationPager } from '@/components/tree/DecorationPager'
 import { LockedMessageDialog } from '@/components/tree/LockedMessageDialog'
 import { MessageDialog } from '@/components/tree/MessageDialog'
 import { ReplyDialog } from '@/components/tree/ReplyDialog'
@@ -157,6 +156,16 @@ function MyTree({
         <FittedTreeScene
           decorations={decorations}
           now={now}
+          pager={
+            first && {
+              page: {
+                number: page,
+                size: PAGE_SIZE,
+                totalPages: Math.max(1, replyPages + messagePages),
+              },
+              onPageChange: setPage,
+            }
+          }
           // 답장(음수 번호)은 공개 후에만 있고 열기만 한다 (US-15). 친구 메시지는 공개 전에도 눌러
           // 닉네임만 보고 지울 수 있고, 공개 후에는 내용을 읽는다 (US-06, POL-MSG-06)
           onDecorationClick={(decoration) =>
@@ -177,16 +186,6 @@ function MyTree({
       )}
       {first && messageCount === 0 && replies.length === 0 && (
         <p className="text-center text-sm text-muted-foreground">{strings.me.emptyTree}</p>
-      )}
-      {first && (
-        <DecorationPager
-          page={{
-            number: page,
-            size: PAGE_SIZE,
-            totalPages: Math.max(1, replyPages + messagePages),
-          }}
-          onPageChange={setPage}
-        />
       )}
 
       <ShareButton treeId={tree.treeId} treeName={strings.common.treeTitle(tree.ownerNickname)} />
