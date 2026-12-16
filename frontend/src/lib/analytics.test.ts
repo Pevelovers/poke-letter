@@ -49,4 +49,21 @@ describe('이용 통계의 개인정보 경계 (POL-PRV-09)', () => {
     expect(JSON.stringify(events)).not.toContain('SECRET')
     document.head.querySelector('script[src*="googletagmanager"]')?.remove()
   })
+
+  it('공유 표시 ?s=는 주소창에서 지우고, 도착한 화면의 이벤트에 utm으로 남긴다', () => {
+    window.history.replaceState(null, '', '/unite-tree?s=cu')
+    initAnalytics(undefined)
+
+    expect(window.location.search).toBe('')
+    trackPageView()
+    expect(window.dataLayer?.at(-1)).toMatchObject({
+      page_location: `${window.location.origin}/unite-tree?utm_source=share&utm_medium=copy_link&utm_campaign=unite`,
+    })
+
+    window.history.replaceState(null, '', '/unite-tree/write')
+    trackPageView()
+    expect(window.dataLayer?.at(-1)).toMatchObject({
+      page_location: `${window.location.origin}/unite-tree/write`,
+    })
+  })
 })
