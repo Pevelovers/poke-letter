@@ -6,6 +6,8 @@ import { ApiError } from '@/api/client'
 import { configQuery, treeQuery } from '@/api/queries'
 import type { Decoration } from '@/api/types'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { NoIndex } from '@/components/common/NoIndex'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { Button } from '@/components/ui/button'
@@ -32,8 +34,8 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
   return (
     <PageLayout
       className="gap-5"
-      // 헤더 부제 자리에 트리 주인 닉네임을 보여 준다. 불러오기 전에는 기본 부제다
-      subtitle={tree.data?.ownerNickname}
+      // 헤더 부제 자리에 누구의 트리인지 보여 준다. 불러오는 동안에는 비워 둔다
+      subtitle={tree.data ? strings.common.treeSubtitle(tree.data.ownerNickname) : ''}
       headerRight={
         tree.data?.isOwner && (
           // 주인이 공유 링크로 들어와도 관리 화면으로 갈 수 있다 (US-04 E2)
@@ -78,6 +80,15 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
               </Link>
             </PixelActionButton>
           )}
+          {/* 공유 링크로 들어오면 앞 화면이 없어, 방문 기록 대신 랜딩 주소로 간다. gap-5보다 좁게 붙인다 */}
+          <PixelButton
+            asChild
+            border={pixelBorder.dialog}
+            fill={pixelFill}
+            className="-mt-3 shrink-0"
+          >
+            <Link to="/">{strings.treeView.home}</Link>
+          </PixelButton>
         </>
       )}
     </PageLayout>

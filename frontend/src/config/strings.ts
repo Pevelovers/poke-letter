@@ -20,6 +20,8 @@ export const strings = {
     revealing: '곧 열려요…',
     /** 트리 제목. 닉네임과 '의' 사이를 띄운다 (POL-TRE-02) */
     treeTitle: (nickname: string) => `${nickname} 의 트리`,
+    /** 헤더의 서비스 이름 옆 부제 (친구 트리 화면들) */
+    treeSubtitle: (nickname: string) => `— ${nickname} 의 트리`,
     /** 검색 칸 오른쪽 버튼. 누르면 모바일 키패드를 내린다 */
     confirm: '확인',
     /** 검색 칸의 지우기(X) 버튼 */
@@ -398,6 +400,7 @@ export const strings = {
     leaveMessage: '메시지 남기기',
     full: '이 트리는 장식이 가득 찼어요',
     manageMyTree: '내 트리 관리',
+    home: '메인으로',
     notFoundTitle: '트리를 찾을 수 없어요',
     notFoundDescription: '링크가 잘못되었거나 트리가 삭제되었어요.',
     createMine: '내 트리 만들기',
