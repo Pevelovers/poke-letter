@@ -216,7 +216,6 @@ export const strings = {
     /** 장면 아래 대화상자의 대사. 들어올 때마다 하나를 무작위로 보여 준다 (#289) */
     idleLines: [
       (name: string) => `${name}은(는) 땅을 콕콕 찌르고 있다...`,
-      (name: string) => `${name}은(는) 기뻐서 덩실거리고 있다!`,
       (name: string) => `${name}은(는) 살포시 다가왔다!`,
       (name: string) => `${name}은(는) 기분 좋게 하품했다!`,
       (name: string) => `${name}은(는) 풀 냄새를 맡고 있다!`,
@@ -224,6 +223,11 @@ export const strings = {
       (name: string) => `${name}은(는) 땅의 냄새를 킁킁거리며 맡고 있다`,
       (name: string) => `${name}은(는) 매우 기뻐하고 있다!`,
       (name: string) => `${name}은(는) 배를 콕콕 찌르기 시작했다!`,
+      (name: string) => `${name}은(는) 어쩐지 행복해 보인다!`,
+      (name: string) => `${name}은(는) 매우 기분이 좋아 보인다`,
+      (name: string) => `${name}은(는) 쭉 함께 있고 싶은 모양이다`,
+      (name: string) => `${name}은(는) 말을 걸어줘서 기쁜 듯하다!`,
+      (name: string) => `${name}은(는) 기쁜 듯한 얼굴을 하고 있다!`,
     ],
     mine: '내 편지',
     mineHint: '★ 표시는 내가 보낸 편지예요.',
@@ -281,6 +285,7 @@ export const strings = {
     pickerSearchPlaceholder: '포켓몬 이름, 초성, 도감 번호',
     pickerEmpty: '찾는 포켓몬이 없어요.',
     sentTitle: '작별 편지를 보냈어요',
+    sentDialog: '추억을 나눠줘서 고마워!\n마지막까지 함께하자',
     sentDescription: '12월 25일에 모두가 읽을 수 있어요.',
     sentDescriptionRevealed: '트리에서 바로 읽을 수 있어요.',
     viewTree: '작별 트리 보기',
@@ -348,6 +353,15 @@ export const strings = {
   },
   pokemonSent: {
     done: (name: string) => `${name}에게 편지를 보냈어요`,
+    dialog: (name: string) => `${name} 에게 편지를 보냈어!`,
+    /** 보낸 뒤 화면에서 뛰고 있는 포켓몬을 누르면 하나를 무작위로 보여 준다. 트리의 기본 대사(`idleLines`)와 따로다 */
+    cheerLines: [
+      (name: string) => `${name}은(는) 기뻐서 폴짝폴짝 뛰고 있다!`,
+      (name: string) => `${name}은(는) 기뻐서 덩실거리고 있다!`,
+      (name: string) => `${name}은(는) 왠지 기쁜 듯이 춤추고 있다`,
+      (name: string) => `${name}은(는) 주체할 수 없이 기뻐하고 있다!`,
+      (name: string) => `${name}은(는) 더없이 행복해 보인다!`,
+    ],
     replyArrived: (name: string, nickname: string) =>
       `${name}의 답장이 ${nickname} 님의 트리에 도착했어요.`,
     backToTree: (name: string) => `${name} 트리 보기`,
@@ -427,6 +441,7 @@ export const strings = {
     chosen: (pokemon: string) =>
       `${pokemon}${hasFinalConsonant(pokemon) ? '과' : '와'} 함께 보냈어요`,
     done: '메시지를 보냈어요',
+    dialog: (owner: string) => `${owner} 에게 편지를 보냈어!`,
     description: '12월 25일에 트리 주인이 열어 볼 수 있어요.',
     backToTree: '트리 보러 가기',
     createMine: '나도 트리 만들기',

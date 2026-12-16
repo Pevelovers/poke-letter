@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import type { Decoration } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
@@ -54,11 +54,16 @@ const treeStyle = {
 } as CSSProperties
 
 interface TreeSceneProps {
-  decorations: Decoration[]
+  decorations?: Decoration[]
+  /** 볼 대신 트리에 달 장식 (유나이트 우표). 주면 `decorations` 대신 같은 자리에 순서대로 단다 */
+  ornaments?: ReadonlyArray<{ key: number; node: ReactNode }>
+  /** 장식 자리. 볼보다 큰 장식을 달 때 바꾼다. 좌표 기준은 `SLOTS`와 같고 트리 밖으로 나가도 된다 */
+  slots?: ReadonlyArray<readonly [x: number, y: number]>
   onDecorationClick?: (decoration: Decoration) => void
   now: Date
   /** 트리 바닥을 걸어 다닐 포켓몬 (랜딩 인기 트리). 어떤 포켓몬의 트리인지 보여 준다. `onPress`는 누를 때마다 부른다 */
-  walker?: { imageUrl: string; name: string; onPress?: () => void }
+  /** `jumpInPlace`면 걷지 않고 가운데에서 계속 뛴다 */
+  walker?: { imageUrl: string; name: string; onPress?: () => void; jumpInPlace?: boolean }
   /** 트리(장식 포함) 크기 배율. 랜딩은 0.8 (2026-12-15). 장면 높이도 같이 줄인다 */
   treeScale?: number
   /** 트리 가운데를 둘 가로 위치(0~1, 화면 왼쪽 기준). 없으면 정중앙. 랜딩은 0.3 */
@@ -69,7 +74,9 @@ interface TreeSceneProps {
 
 /** 야외 배경 + 트리 + 볼 장식. 서울 일출·일몰 기준으로 낮과 밤이 바뀐다 (F-TRE-10) */
 export function TreeScene({
-  decorations,
+  decorations = [],
+  ornaments,
+  slots = SLOTS,
   onDecorationClick,
   now,
   walker,
@@ -80,6 +87,18 @@ export function TreeScene({
   const daytime = isDaytimeInSeoul(now)
   // 새 트리 그림이 없으면(운영 서버에 아직 없을 때 등) 예전 눈 덮인 트리로 그린다
   const [treeImageFailed, setTreeImageFailed] = useState(false)
+  const items =
+    ornaments ??
+    decorations.map((decoration) => ({
+      key: decoration.messageId,
+      node: (
+        <Ornament
+          decoration={decoration}
+          size={BALL_SIZE}
+          onClick={onDecorationClick && (() => onDecorationClick(decoration))}
+        />
+      ),
+    }))
 
   return (
     <div
@@ -121,21 +140,17 @@ export function TreeScene({
           />
         )}
         <ul aria-label="장식">
-          {decorations.slice(0, SLOTS.length).map((decoration, index) => {
-            const [x, y] = SLOTS[index]
+          {items.slice(0, slots.length).map(({ key, node }, index) => {
+            const [x, y] = slots[index]
             return (
               // 크기 0인 칸에서 가운데 정렬해 자리 중심에 둔다. translate를 쓰면 장식마다
               // 쌓임 맥락이 생겨 닉네임이 다음 장식의 그림 아래로 깔린다
               <li
-                key={decoration.messageId}
+                key={key}
                 className="absolute flex size-0 items-center justify-center"
                 style={{ left: x, top: y }}
               >
-                <Ornament
-                  decoration={decoration}
-                  size={BALL_SIZE}
-                  onClick={onDecorationClick && (() => onDecorationClick(decoration))}
-                />
+                {node}
               </li>
             )
           })}
@@ -183,11 +198,13 @@ function Walker({
   name,
   scale,
   onPress,
+  jumpInPlace = false,
 }: {
   imageUrl: string
   name: string
   scale: number
   onPress?: () => void
+  jumpInPlace?: boolean
 }) {
   const [jumps, setJumps] = useState(0)
   const [jumping, setJumping] = useState(false)
@@ -203,7 +220,13 @@ function Walker({
     const walker = walkerRef.current
     const step = stepRef.current
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (!walker || !step || reduceMotion || typeof window.requestAnimationFrame !== 'function') {
+    if (
+      !walker ||
+      !step ||
+      jumpInPlace ||
+      reduceMotion ||
+      typeof window.requestAnimationFrame !== 'function'
+    ) {
       return
     }
     // 크기에 맞춰 걷는 범위와 속도도 키운다. 범위는 장면 밖으로 나가지 않게 장면 폭 안으로 줄인다
@@ -241,11 +264,12 @@ function Walker({
     }
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [scale])
+  }, [scale, jumpInPlace])
 
   const jump = () => {
     // 점프를 쉬는 동안에 눌러도 누른 것은 알린다
     onPress?.()
+    if (jumpInPlace) return
     const now = Date.now()
     if (jumpingRef.current || now - lastJumpAt.current < JUMP_COOLDOWN_MS) return
     lastJumpAt.current = now
@@ -282,6 +306,7 @@ function Walker({
             className={cn(
               'pointer-events-auto absolute inset-2 origin-bottom',
               jumping && 'pokemon-jump',
+              jumpInPlace && 'pokemon-jump-loop',
             )}
           >
             <PixelImage

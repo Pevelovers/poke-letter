@@ -11,7 +11,6 @@ import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { NoIndex } from '@/components/common/NoIndex'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { Button } from '@/components/ui/button'
-import { DecorationPager } from '@/components/tree/DecorationPager'
 import { PokemonPeekDialog } from '@/components/tree/PokemonPeekDialog'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
@@ -52,6 +51,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
           <FittedTreeScene
             decorations={tree.data.decorations}
             now={now}
+            pager={{ page: tree.data.page, onPageChange: setPage }}
             // 공개 후 볼을 누르면 담긴 포켓몬을 보여 준다. 내용은 주인만 읽는다 (#72)
             onDecorationClick={tree.data.revealed ? setPeek : undefined}
           />
@@ -66,7 +66,6 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
         <>
           <h1 className="sr-only">{strings.common.treeTitle(tree.data.ownerNickname)}</h1>
           {peek && <PokemonPeekDialog decoration={peek} onClose={() => setPeek(null)} />}
-          <DecorationPager page={tree.data.page} onPageChange={setPage} />
 
           {tree.data.full ? (
             // 가득 찬 트리는 버튼 대신 안내만 보여 준다 (D-03, F-TRE-09)

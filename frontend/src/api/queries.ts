@@ -140,7 +140,7 @@ export const openReply = (treeId: string, dexNo: number) =>
   apiRequest<ReplyView>(`/trees/${treeId}/replies/${dexNo}/open`, { method: 'POST' })
 
 /** 유나이트 트리 한 쪽에 보여 줄 우표 수. 화면 디자인으로 정하고 `size`로 요청한다 (명세 7장) */
-export const UNITE_PAGE_SIZE = 20
+export const UNITE_PAGE_SIZE = 10
 
 /** 유나이트 포켓몬 목록은 한 번 받아 FE에서 거른다 (약 80개) */
 export const uniteCharactersQuery = queryOptions({

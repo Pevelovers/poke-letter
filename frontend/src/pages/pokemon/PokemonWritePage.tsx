@@ -23,7 +23,6 @@ import { spriteSize } from '@/config/assets'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
 import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
-import { DecorationPager } from '@/components/tree/DecorationPager'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { useRandomInit } from '@/hooks/useRandomInit'
@@ -186,6 +185,7 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
           <FittedTreeScene
             decorations={decorations}
             now={now}
+            pager={data && { page: data.page, onPageChange: setPage }}
             walker={data && { imageUrl: data.pokemon.imageUrl, name, onPress: nextLine }}
             onDecorationClick={(decoration) =>
               setOpenLetter({ letterId: decoration.messageId, nickname: decoration.nickname })
@@ -201,7 +201,6 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
       {tree.isError && !tree.data && (
         <p className="py-20 text-center">{strings.common.networkError}</p>
       )}
-      {data && data.letterCount > 0 && <DecorationPager page={data.page} onPageChange={setPage} />}
       {tree.data?.me && (
         <LetterForm
           id={FORM_ID}

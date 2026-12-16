@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
+import { strings } from '@/config/strings'
 import { mockLogin } from '@/api/mock/handlers'
 import type { PokemonTreeResponse, WritePublicLetterRequest } from '@/api/types'
 import { renderRoute } from '@/test/render'
@@ -81,6 +82,17 @@ describe('포켓몬에게 편지 쓰기', () => {
     ).toBeInTheDocument()
     // 답장이 온다는 것은 알리지 않는다 (서프라이즈)
     expect(screen.queryByText(/답장/)).not.toBeInTheDocument()
+
+    // 제자리에서 계속 뛰고, 누르면 기뻐하는 대사로 바뀐다
+    const walker = screen.getByRole('button', { name: '꼬부기 점프시키기' })
+    expect(walker).toHaveClass('pokemon-jump-loop')
+    await userEvent.click(walker)
+    const cheers = strings.pokemonSent.cheerLines.map((line) => line('꼬부기'))
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && cheers.includes(element.textContent ?? ''),
+      ),
+    ).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('link', { name: '꼬부기 트리 보기' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/pokemon/7'))

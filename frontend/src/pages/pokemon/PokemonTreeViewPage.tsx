@@ -13,7 +13,6 @@ import { PageLayout } from '@/components/layout/PageLayout'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
 import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
-import { DecorationPager } from '@/components/tree/DecorationPager'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { useIdleLine } from '@/hooks/useIdleLine'
@@ -60,6 +59,7 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
           <FittedTreeScene
             decorations={decorations}
             now={now}
+            pager={data && { page: data.page, onPageChange: setPage }}
             // 걷는 포켓몬을 누를 때마다 대사가 바뀐다
             walker={
               data && {
@@ -82,15 +82,10 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
         <>
           {/* 화면 읽기용 제목. 친구 트리처럼 눈에 보이는 제목은 두지 않는다 (#260) */}
           <h1 className="sr-only">{strings.pokemonTree.treeTitle(data.pokemon.name)}</h1>
-          {data.letterCount > 0 && (
-            <>
-              {data.decorations.some((letter) => letter.mine) && (
-                <p className="text-center text-sm text-muted-foreground">
-                  {strings.pokemonTree.mineHint}
-                </p>
-              )}
-              <DecorationPager page={data.page} onPageChange={setPage} />
-            </>
+          {data.decorations.some((letter) => letter.mine) && (
+            <p className="text-center text-sm text-muted-foreground">
+              {strings.pokemonTree.mineHint}
+            </p>
           )}
 
           {openLetter &&
