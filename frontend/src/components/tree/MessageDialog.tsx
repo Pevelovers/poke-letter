@@ -54,7 +54,7 @@ export function MessageDialog({ treeId, messageId, onClose, onDeleted }: Message
               </DialogTitle>
               {message.data.shiny && (
                 <p className="font-game text-base text-accent-foreground">
-                  {strings.picker.shinyBadge}
+                  {strings.picker.shinyName(message.data.character.name)}
                 </p>
               )}
             </DialogHeader>

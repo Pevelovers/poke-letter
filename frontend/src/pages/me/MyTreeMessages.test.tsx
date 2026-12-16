@@ -68,7 +68,7 @@ describe('공개 후 내 트리의 친구 메시지', () => {
       'src',
       expect.stringContaining('/shiny/'),
     )
-    expect(within(dialog).getByText('이로치')).toBeInTheDocument()
+    expect(within(dialog).getByText(/^색이 다른 /)).toBeInTheDocument()
   })
 
   it('공개 전에는 눌러도 내용을 열지 않고, 닉네임만 보고 지울 수 있는 창이 열린다', async () => {

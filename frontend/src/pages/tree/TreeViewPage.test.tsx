@@ -37,7 +37,7 @@ describe('TreeViewPage', () => {
   it('공개 전에는 볼만 달고, 이로치가 든 볼은 반짝인다', async () => {
     renderRoute('/t/demoTree01')
 
-    const shinyOrnament = await screen.findByLabelText('피카츄친구의 장식 (이로치)')
+    const shinyOrnament = await screen.findByLabelText('피카츄친구의 장식 (색이 다른 포켓몬)')
     expect(shinyOrnament.querySelector('[data-shiny="true"]')).not.toBeNull()
     expect(screen.getByLabelText('이슬의 장식').querySelector('[data-shiny="true"]')).toBeNull()
     expect(screen.queryByRole('img', { name: '이상해씨' })).not.toBeInTheDocument()
@@ -51,7 +51,9 @@ describe('TreeViewPage', () => {
     expect((await screen.findAllByRole('img', { name: '몬스터볼' })).length).toBeGreaterThan(0)
     expect(screen.queryByRole('img', { name: '이상해씨' })).not.toBeInTheDocument()
     expect(
-      screen.getByLabelText('피카츄친구의 장식 (이로치)').querySelector('[data-shiny="true"]'),
+      screen
+        .getByLabelText('피카츄친구의 장식 (색이 다른 포켓몬)')
+        .querySelector('[data-shiny="true"]'),
     ).not.toBeNull()
 
     await userEvent.click(screen.getByLabelText('이슬의 장식'))
@@ -65,7 +67,7 @@ describe('TreeViewPage', () => {
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/t/demoTree01')
 
-    await userEvent.click(await screen.findByLabelText('피카츄친구의 장식 (이로치)'))
+    await userEvent.click(await screen.findByLabelText('피카츄친구의 장식 (색이 다른 포켓몬)'))
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('img')).toHaveAttribute(

@@ -37,7 +37,7 @@ export function Ornament({ decoration, size, onClick }: OrnamentProps) {
     </>
   )
 
-  const label = `${decoration.nickname}의 장식${decoration.shiny ? ` (${strings.picker.shinyBadge})` : ''}${decoration.mine ? ` (${strings.pokemonTree.mine})` : ''}${decoration.unreadReply ? ` (${strings.reply.unread})` : ''}`
+  const label = `${decoration.nickname}의 장식${decoration.shiny ? ` (${strings.picker.shinyUnknown})` : ''}${decoration.mine ? ` (${strings.pokemonTree.mine})` : ''}${decoration.unreadReply ? ` (${strings.reply.unread})` : ''}`
   if (!onClick) {
     return (
       <div className="flex flex-col items-center" aria-label={label}>
