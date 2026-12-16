@@ -69,6 +69,18 @@ function push(entry: Record<string, unknown>) {
   window.dataLayer.push(entry)
 }
 
+/**
+ * `gtag('set', …)`과 같다. 모든 Google 태그에 적용된다. 태그는 `arguments` 객체로 들어온 것만 명령으로 읽는다.
+ *
+ * GA4 태그는 시작할 때 GTM 설정과 상관없이 `page_view`를 스스로 보낼 수 있다. 이 값이 없으면
+ * 실제 주소(트리 ID 포함)를 읽으므로, GTM 변수와 별도로 여기에도 가린 값을 넣는다 (POL-PRV-09)
+ */
+function gtagSet(_command: 'set', _params: Record<string, unknown>) {
+  window.dataLayer = window.dataLayer ?? []
+  // eslint-disable-next-line prefer-rest-params
+  window.dataLayer.push(arguments as unknown as Record<string, unknown>)
+}
+
 /** 지금 화면과 그 앞 화면의 가린 주소. `trackPageView`가 갱신한다 */
 let pageLocation = ''
 let pageReferrer = ''
@@ -91,6 +103,7 @@ export function trackPageView() {
   if (location === pageLocation) return
   pageReferrer = pageLocation || maskReferrer(document.referrer)
   pageLocation = location
+  gtagSet('set', { page_location: pageLocation, page_referrer: pageReferrer })
   const dexNo = /\/pokemon\/(\d+)/.exec(location)?.[1]
   track('page_view', { pokemon_dex_no: dexNo ? Number(dexNo) : undefined })
 }
@@ -122,11 +135,14 @@ export function initAnalytics(gtmId: string | undefined = import.meta.env.VITE_G
   trackMarkedClicks()
   if (!gtmId) return
   // Google 태그는 GTM이 시작하는 순간의 값을 읽는다. 값이 없으면 GA가 실제 주소(트리 ID 포함)를 읽으므로 먼저 넣는다
-  push({
+  const page = {
     page_location: maskUrl(window.location.href),
     page_referrer: maskReferrer(document.referrer),
     page_title: 'PokéLetter',
-  })
+  }
+  // 화면 보기는 앱의 `page_view` 이벤트로만 센다
+  gtagSet('set', { ...page, send_page_view: false })
+  push(page)
   push({ 'gtm.start': Date.now(), event: 'gtm.js' })
   const script = document.createElement('script')
   script.async = true
