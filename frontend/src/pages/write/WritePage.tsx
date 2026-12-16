@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
@@ -20,6 +19,8 @@ import { Sparkle } from '@/components/common/Sparkle'
 import { TextField } from '@/components/common/TextField'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
+import { BallPicker } from '@/components/picker/BallPicker'
+import { PokemonPicker } from '@/components/picker/PokemonPicker'
 import {
   PokemonConfirmDialog,
   type PokemonCandidate,
@@ -61,6 +62,8 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   const [candidate, setCandidate] = useState<PokemonCandidate | null>(null)
 
   const [formError, setFormError] = useState<string>()
+  // 펼쳐 둔 선택기. 한 번에 하나만 펼친다
+  const [picker, setPicker] = useState<'pokemon' | 'ball' | null>(null)
   // 욕설로 한 번 거절된 닉네임·내용. 새로고침하면 사라지는 메모리 값이다 (POL-FLT-07)
   const [rejected, setRejected] = useState<{ nickname: string; content: string } | null>(null)
 
@@ -198,12 +201,22 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
           />
         }
         contentLabel={strings.write.content}
-        contentPlaceholder={strings.write.contentPlaceholder}
+        contentPlaceholder={tree ? strings.write.contentPlaceholder(tree.ownerNickname) : ''}
         content={draft.content}
         onContentChange={(content) => update(treeId, { content })}
         picks={[
           {
-            link: (props) => <Link to="/t/$treeId/write/pokemon" params={{ treeId }} {...props} />,
+            onToggle: () => setPicker((open) => (open === 'pokemon' ? null : 'pokemon')),
+            open: picker === 'pokemon',
+            panel: (
+              <PokemonPicker
+                selectedId={draft.characterId}
+                onSelect={(picked, shiny) => {
+                  update(treeId, { characterId: picked.characterId, shiny })
+                  setPicker(null)
+                }}
+              />
+            ),
             label: strings.write.pokemon,
             value: character
               ? `${character.name}${draft.shiny ? ` · ${strings.picker.shinyBadge}` : ''}`
@@ -228,7 +241,17 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
             },
           },
           {
-            link: (props) => <Link to="/t/$treeId/write/ball" params={{ treeId }} {...props} />,
+            onToggle: () => setPicker((open) => (open === 'ball' ? null : 'ball')),
+            open: picker === 'ball',
+            panel: (
+              <BallPicker
+                selectedId={draft.ballId}
+                onSelect={(picked) => {
+                  update(treeId, { ballId: picked.ballId })
+                  setPicker(null)
+                }}
+              />
+            ),
             label: strings.write.ball,
             value: ball?.name ?? '',
             image: ball && (

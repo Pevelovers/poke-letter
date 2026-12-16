@@ -22,12 +22,8 @@ import { Route as PokemonDexNoSentRouteImport } from './routes/pokemon/$dexNo/se
 import { Route as TTreeIdIndexRouteImport } from './routes/t/$treeId/index'
 import { Route as TTreeIdSentRouteImport } from './routes/t/$treeId/sent'
 import { Route as UniteTreeWriteIndexRouteImport } from './routes/unite-tree/write/index'
-import { Route as UniteTreeWritePokemonRouteImport } from './routes/unite-tree/write/pokemon'
 import { Route as PokemonDexNoWriteIndexRouteImport } from './routes/pokemon/$dexNo/write/index'
-import { Route as PokemonDexNoWriteBallRouteImport } from './routes/pokemon/$dexNo/write/ball'
 import { Route as TTreeIdWriteIndexRouteImport } from './routes/t/$treeId/write/index'
-import { Route as TTreeIdWriteBallRouteImport } from './routes/t/$treeId/write/ball'
-import { Route as TTreeIdWritePokemonRouteImport } from './routes/t/$treeId/write/pokemon'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,34 +90,14 @@ const UniteTreeWriteIndexRoute = UniteTreeWriteIndexRouteImport.update({
   path: '/unite-tree/write/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const UniteTreeWritePokemonRoute = UniteTreeWritePokemonRouteImport.update({
-  id: '/unite-tree/write/pokemon',
-  path: '/unite-tree/write/pokemon',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PokemonDexNoWriteIndexRoute = PokemonDexNoWriteIndexRouteImport.update({
   id: '/pokemon/$dexNo/write/',
   path: '/pokemon/$dexNo/write/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PokemonDexNoWriteBallRoute = PokemonDexNoWriteBallRouteImport.update({
-  id: '/pokemon/$dexNo/write/ball',
-  path: '/pokemon/$dexNo/write/ball',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TTreeIdWriteIndexRoute = TTreeIdWriteIndexRouteImport.update({
   id: '/t/$treeId/write/',
   path: '/t/$treeId/write/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TTreeIdWriteBallRoute = TTreeIdWriteBallRouteImport.update({
-  id: '/t/$treeId/write/ball',
-  path: '/t/$treeId/write/ball',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TTreeIdWritePokemonRoute = TTreeIdWritePokemonRouteImport.update({
-  id: '/t/$treeId/write/pokemon',
-  path: '/t/$treeId/write/pokemon',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -136,13 +112,9 @@ export interface FileRoutesByFullPath {
   '/unite-tree/': typeof UniteTreeIndexRoute
   '/pokemon/$dexNo/sent': typeof PokemonDexNoSentRoute
   '/t/$treeId/sent': typeof TTreeIdSentRoute
-  '/unite-tree/write/pokemon': typeof UniteTreeWritePokemonRoute
   '/pokemon/$dexNo/': typeof PokemonDexNoIndexRoute
   '/t/$treeId/': typeof TTreeIdIndexRoute
   '/unite-tree/write/': typeof UniteTreeWriteIndexRoute
-  '/pokemon/$dexNo/write/ball': typeof PokemonDexNoWriteBallRoute
-  '/t/$treeId/write/ball': typeof TTreeIdWriteBallRoute
-  '/t/$treeId/write/pokemon': typeof TTreeIdWritePokemonRoute
   '/pokemon/$dexNo/write/': typeof PokemonDexNoWriteIndexRoute
   '/t/$treeId/write/': typeof TTreeIdWriteIndexRoute
 }
@@ -157,13 +129,9 @@ export interface FileRoutesByTo {
   '/unite-tree': typeof UniteTreeIndexRoute
   '/pokemon/$dexNo/sent': typeof PokemonDexNoSentRoute
   '/t/$treeId/sent': typeof TTreeIdSentRoute
-  '/unite-tree/write/pokemon': typeof UniteTreeWritePokemonRoute
   '/pokemon/$dexNo': typeof PokemonDexNoIndexRoute
   '/t/$treeId': typeof TTreeIdIndexRoute
   '/unite-tree/write': typeof UniteTreeWriteIndexRoute
-  '/pokemon/$dexNo/write/ball': typeof PokemonDexNoWriteBallRoute
-  '/t/$treeId/write/ball': typeof TTreeIdWriteBallRoute
-  '/t/$treeId/write/pokemon': typeof TTreeIdWritePokemonRoute
   '/pokemon/$dexNo/write': typeof PokemonDexNoWriteIndexRoute
   '/t/$treeId/write': typeof TTreeIdWriteIndexRoute
 }
@@ -179,13 +147,9 @@ export interface FileRoutesById {
   '/unite-tree/': typeof UniteTreeIndexRoute
   '/pokemon/$dexNo/sent': typeof PokemonDexNoSentRoute
   '/t/$treeId/sent': typeof TTreeIdSentRoute
-  '/unite-tree/write/pokemon': typeof UniteTreeWritePokemonRoute
   '/pokemon/$dexNo/': typeof PokemonDexNoIndexRoute
   '/t/$treeId/': typeof TTreeIdIndexRoute
   '/unite-tree/write/': typeof UniteTreeWriteIndexRoute
-  '/pokemon/$dexNo/write/ball': typeof PokemonDexNoWriteBallRoute
-  '/t/$treeId/write/ball': typeof TTreeIdWriteBallRoute
-  '/t/$treeId/write/pokemon': typeof TTreeIdWritePokemonRoute
   '/pokemon/$dexNo/write/': typeof PokemonDexNoWriteIndexRoute
   '/t/$treeId/write/': typeof TTreeIdWriteIndexRoute
 }
@@ -202,13 +166,9 @@ export interface FileRouteTypes {
     | '/unite-tree/'
     | '/pokemon/$dexNo/sent'
     | '/t/$treeId/sent'
-    | '/unite-tree/write/pokemon'
     | '/pokemon/$dexNo/'
     | '/t/$treeId/'
     | '/unite-tree/write/'
-    | '/pokemon/$dexNo/write/ball'
-    | '/t/$treeId/write/ball'
-    | '/t/$treeId/write/pokemon'
     | '/pokemon/$dexNo/write/'
     | '/t/$treeId/write/'
   fileRoutesByTo: FileRoutesByTo
@@ -223,13 +183,9 @@ export interface FileRouteTypes {
     | '/unite-tree'
     | '/pokemon/$dexNo/sent'
     | '/t/$treeId/sent'
-    | '/unite-tree/write/pokemon'
     | '/pokemon/$dexNo'
     | '/t/$treeId'
     | '/unite-tree/write'
-    | '/pokemon/$dexNo/write/ball'
-    | '/t/$treeId/write/ball'
-    | '/t/$treeId/write/pokemon'
     | '/pokemon/$dexNo/write'
     | '/t/$treeId/write'
   id:
@@ -244,13 +200,9 @@ export interface FileRouteTypes {
     | '/unite-tree/'
     | '/pokemon/$dexNo/sent'
     | '/t/$treeId/sent'
-    | '/unite-tree/write/pokemon'
     | '/pokemon/$dexNo/'
     | '/t/$treeId/'
     | '/unite-tree/write/'
-    | '/pokemon/$dexNo/write/ball'
-    | '/t/$treeId/write/ball'
-    | '/t/$treeId/write/pokemon'
     | '/pokemon/$dexNo/write/'
     | '/t/$treeId/write/'
   fileRoutesById: FileRoutesById
@@ -266,13 +218,9 @@ export interface RootRouteChildren {
   UniteTreeIndexRoute: typeof UniteTreeIndexRoute
   PokemonDexNoSentRoute: typeof PokemonDexNoSentRoute
   TTreeIdSentRoute: typeof TTreeIdSentRoute
-  UniteTreeWritePokemonRoute: typeof UniteTreeWritePokemonRoute
   PokemonDexNoIndexRoute: typeof PokemonDexNoIndexRoute
   TTreeIdIndexRoute: typeof TTreeIdIndexRoute
   UniteTreeWriteIndexRoute: typeof UniteTreeWriteIndexRoute
-  PokemonDexNoWriteBallRoute: typeof PokemonDexNoWriteBallRoute
-  TTreeIdWriteBallRoute: typeof TTreeIdWriteBallRoute
-  TTreeIdWritePokemonRoute: typeof TTreeIdWritePokemonRoute
   PokemonDexNoWriteIndexRoute: typeof PokemonDexNoWriteIndexRoute
   TTreeIdWriteIndexRoute: typeof TTreeIdWriteIndexRoute
 }
@@ -370,13 +318,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UniteTreeWriteIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/unite-tree/write/pokemon': {
-      id: '/unite-tree/write/pokemon'
-      path: '/unite-tree/write/pokemon'
-      fullPath: '/unite-tree/write/pokemon'
-      preLoaderRoute: typeof UniteTreeWritePokemonRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/pokemon/$dexNo/write/': {
       id: '/pokemon/$dexNo/write/'
       path: '/pokemon/$dexNo/write'
@@ -384,32 +325,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PokemonDexNoWriteIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/pokemon/$dexNo/write/ball': {
-      id: '/pokemon/$dexNo/write/ball'
-      path: '/pokemon/$dexNo/write/ball'
-      fullPath: '/pokemon/$dexNo/write/ball'
-      preLoaderRoute: typeof PokemonDexNoWriteBallRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/t/$treeId/write/': {
       id: '/t/$treeId/write/'
       path: '/t/$treeId/write'
       fullPath: '/t/$treeId/write/'
       preLoaderRoute: typeof TTreeIdWriteIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/t/$treeId/write/ball': {
-      id: '/t/$treeId/write/ball'
-      path: '/t/$treeId/write/ball'
-      fullPath: '/t/$treeId/write/ball'
-      preLoaderRoute: typeof TTreeIdWriteBallRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/t/$treeId/write/pokemon': {
-      id: '/t/$treeId/write/pokemon'
-      path: '/t/$treeId/write/pokemon'
-      fullPath: '/t/$treeId/write/pokemon'
-      preLoaderRoute: typeof TTreeIdWritePokemonRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -426,13 +346,9 @@ const rootRouteChildren: RootRouteChildren = {
   UniteTreeIndexRoute: UniteTreeIndexRoute,
   PokemonDexNoSentRoute: PokemonDexNoSentRoute,
   TTreeIdSentRoute: TTreeIdSentRoute,
-  UniteTreeWritePokemonRoute: UniteTreeWritePokemonRoute,
   PokemonDexNoIndexRoute: PokemonDexNoIndexRoute,
   TTreeIdIndexRoute: TTreeIdIndexRoute,
   UniteTreeWriteIndexRoute: UniteTreeWriteIndexRoute,
-  PokemonDexNoWriteBallRoute: PokemonDexNoWriteBallRoute,
-  TTreeIdWriteBallRoute: TTreeIdWriteBallRoute,
-  TTreeIdWritePokemonRoute: TTreeIdWritePokemonRoute,
   PokemonDexNoWriteIndexRoute: PokemonDexNoWriteIndexRoute,
   TTreeIdWriteIndexRoute: TTreeIdWriteIndexRoute,
 }
