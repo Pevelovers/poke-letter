@@ -26,3 +26,19 @@ export function PixelInput({ className, style, ...props }: ComponentProps<'input
     />
   )
 }
+
+/** 여러 줄 도트 입력 칸. 모양은 `PixelInput`과 같고, 내용이 늘면 높이도 늘어난다 */
+export function PixelTextarea({ className, style, ...props }: ComponentProps<'textarea'>) {
+  return (
+    <textarea
+      data-slot="textarea"
+      className={cn(
+        'field-sizing-content min-h-40 w-full min-w-0 resize-none px-4 py-3 text-base text-[#484848] outline-none placeholder:text-muted-foreground',
+        'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
+        className,
+      )}
+      style={{ ...pixelFrameStyle(pixelBorder.input, INPUT_FILL), ...style }}
+      {...props}
+    />
+  )
+}

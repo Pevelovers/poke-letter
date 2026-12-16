@@ -28,6 +28,11 @@ describe('작성 화면의 랜덤 버튼 (#236)', () => {
     renderRoute('/t/demoTree01/write')
     const button = await screen.findByRole('button', { name: '전체 포켓몬 중 랜덤으로 고르기' })
     await vi.waitFor(() => expect(button).toBeEnabled())
+    // 화면을 열 때의 자동 선택이 끝난 뒤의 값
+    await vi.waitFor(() =>
+      expect(useDraftStore.getState().drafts.demoTree01?.characterId).toBeTruthy(),
+    )
+    const initial = useDraftStore.getState().drafts.demoTree01?.characterId
     // 첫 난수: 전체 54마리 중 0번(이상해씨), 둘째 난수: 50으로 나눠 0 → 이로치
     mockRandomValues([0, 0])
 
@@ -36,7 +41,7 @@ describe('작성 화면의 랜덤 버튼 (#236)', () => {
     const dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText('색이 다른 이상해씨')).toBeInTheDocument()
     // 확인 전에는 고른 것이 아니다
-    expect(useDraftStore.getState().drafts.demoTree01?.characterId ?? null).toBeNull()
+    expect(useDraftStore.getState().drafts.demoTree01?.characterId).toBe(initial)
     await userEvent.click(within(dialog).getByRole('button', { name: '예' }))
 
     expect(await screen.findByText('이상해씨 · 이로치')).toBeInTheDocument()
@@ -51,13 +56,18 @@ describe('작성 화면의 랜덤 버튼 (#236)', () => {
     const button = await screen.findByRole('button', { name: '전체 포켓몬 중 랜덤으로 고르기' })
     await vi.waitFor(() => expect(button).toBeEnabled())
 
+    await vi.waitFor(() =>
+      expect(useDraftStore.getState().drafts.demoTree01?.characterId).toBeTruthy(),
+    )
+    const initial = useDraftStore.getState().drafts.demoTree01?.characterId
+
     await userEvent.click(button)
     await userEvent.click(
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: '아니오' }),
     )
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(useDraftStore.getState().drafts.demoTree01?.characterId ?? null).toBeNull()
+    expect(useDraftStore.getState().drafts.demoTree01?.characterId).toBe(initial)
   })
 
   it('친구 편지: 볼 랜덤은 확인 없이 바로 적용한다', async () => {
@@ -96,7 +106,10 @@ describe('작성 화면의 랜덤 버튼 (#236)', () => {
     renderRoute('/unite-tree/write')
     const button = await screen.findByRole('button', { name: '전체 포켓몬 중 랜덤으로 고르기' })
     await vi.waitFor(() => expect(button).toBeEnabled())
-    expect(useUniteDraftStore.getState().draft.uniteCharacterId).toBeNull()
+    // 화면을 열면 이미 하나가 골라져 있다
+    await vi.waitFor(() =>
+      expect(useUniteDraftStore.getState().draft.uniteCharacterId).not.toBeNull(),
+    )
 
     await userEvent.click(button)
 

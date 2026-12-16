@@ -67,7 +67,7 @@ describe('포켓몬에게 편지 쓰기', () => {
     await waitFor(() => expect(random).toBeEnabled())
   })
 
-  it('보내면 답장이 언제 어디로 오는지 알려 주고, 같은 포켓몬에게는 다음 시간대까지 막는다', async () => {
+  it('보내면 완료 화면을 보여 주고, 같은 포켓몬에게는 다음 시간대까지 막는다', async () => {
     await loginWithNickname()
     const { router } = renderRoute('/pokemon/7/write')
 
@@ -79,9 +79,8 @@ describe('포켓몬에게 편지 쓰기', () => {
     expect(
       await screen.findByRole('heading', { name: '꼬부기에게 편지를 보냈어요' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('12월 25일에 꼬부기의 답장이 지우 님의 트리로 와요.'),
-    ).toBeInTheDocument()
+    // 답장이 온다는 것은 알리지 않는다 (서프라이즈)
+    expect(screen.queryByText(/답장/)).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('link', { name: '꼬부기 트리 보기' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/pokemon/7'))
@@ -102,12 +101,13 @@ describe('포켓몬에게 편지 쓰기', () => {
     expect(screen.getByRole('button', { name: '보내기' })).toBeDisabled()
   })
 
-  it('답장이 이미 예약된 포켓몬이면 미리 알려 준다', async () => {
+  it('답장이 이미 예약된 포켓몬이어도 알리지 않는다 (서프라이즈)', async () => {
     await loginWithNickname()
     patchQuota({ replyReserved: true })
     renderRoute('/pokemon/7/write')
 
-    expect(await screen.findByText('꼬부기의 답장은 이미 예약되어 있어요.')).toBeInTheDocument()
+    expect(await screen.findByText(/이번 시간대에/)).toBeInTheDocument()
+    expect(screen.queryByText(/답장/)).not.toBeInTheDocument()
   })
 
   it('욕설로 거절되면 고칠 때까지 다시 보내지 않고, 고치면 마스킹을 허용해 같은 요청 번호로 보낸다', async () => {

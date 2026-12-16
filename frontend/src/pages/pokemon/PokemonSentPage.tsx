@@ -15,11 +15,11 @@ interface PokemonSentPageProps {
   dexNo: number
   /** 보낸 사람(계정) 닉네임 */
   nickname?: string
-  /** 보내기 전에 이미 답장이 예약돼 있었는지 (US-14 E3) */
+  /** 보내기 전에 이미 답장이 예약돼 있었는지. 그러면 답장 안내를 다시 하지 않는다 */
   reserved?: boolean
 }
 
-/** 포켓몬에게 보낸 뒤 (US-14). 답장이 언제 어디로 오는지 알려 준다 (MR-05) */
+/** 포켓몬에게 보낸 뒤 (US-14). 공개 후라면 답장이 내 트리에 도착했음을 알려 준다 (MR-05) */
 export function PokemonSentPage({ dexNo, nickname, reserved = false }: PokemonSentPageProps) {
   const now = useNow()
   const { data: config } = useQuery(configQuery)
@@ -27,12 +27,9 @@ export function PokemonSentPage({ dexNo, nickname, reserved = false }: PokemonSe
   const name = tree?.pokemon.name ?? ''
   const revealed = config ? now.getTime() >= Date.parse(config.revealAt) : false
 
-  const reply = reserved
-    ? strings.pokemonSent.replyAlreadyReserved(name)
-    : nickname &&
-      (revealed
-        ? strings.pokemonSent.replyArrived(name, nickname)
-        : strings.pokemonSent.replyComing(name, nickname))
+  // 공개 전에는 답장이 온다는 것을 알리지 않는다 (서프라이즈). 공개 후에는 도착했다고 알려 준다
+  const reply =
+    revealed && !reserved && nickname && strings.pokemonSent.replyArrived(name, nickname)
 
   return (
     <PageLayout className="items-center justify-center gap-4 text-center">

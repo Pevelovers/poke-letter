@@ -126,14 +126,17 @@ describe('유나이트 작별 편지 쓰기', () => {
     expect(screen.getByRole('button', { name: '보내기' })).toBeDisabled()
   })
 
-  it('포켓몬을 고르지 않았으면 안내한다', async () => {
+  it('포켓몬은 무작위로 채워지고, 닉네임과 편지를 모두 써야 보내기가 켜진다', async () => {
     renderRoute('/unite-tree/write')
 
-    await userEvent.type(await screen.findByLabelText('닉네임'), '지우')
-    await userEvent.type(screen.getByLabelText('편지'), '안녕')
-    await userEvent.click(screen.getByRole('button', { name: '보내기' }))
+    const send = await screen.findByRole('button', { name: '보내기' })
+    await waitFor(() => expect(useUniteDraftStore.getState().draft.uniteCharacterId).not.toBeNull())
+    await userEvent.type(screen.getByLabelText('닉네임'), '지우')
+    await userEvent.type(screen.getByLabelText('편지'), '  ')
+    expect(send).toBeDisabled()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('주력 포켓몬을 골라 주세요')
+    await userEvent.type(screen.getByLabelText('편지'), '안녕')
+    expect(send).toBeEnabled()
   })
 
   it('사칭 닉네임은 거절하고 입력은 남긴다', async () => {
