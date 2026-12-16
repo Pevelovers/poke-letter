@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { PixelImage } from '@/components/common/PixelImage'
 import { assets, spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
@@ -114,7 +115,10 @@ export function DelibirdSnow({ onMessageChange }: { onMessageChange: (show: bool
       {/* 배경 이미지 위쪽에서 10% 지점, 가로 가운데 */}
       <button
         type="button"
-        onClick={start}
+        onClick={() => {
+          track('snow_start')
+          start()
+        }}
         aria-label={strings.landing.delibirdLabel}
         className="absolute top-[10%] left-1/2 z-20 size-16 -translate-x-1/2 -translate-y-1/2"
       >

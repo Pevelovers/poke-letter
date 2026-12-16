@@ -1,6 +1,7 @@
 import { Collapsible } from 'radix-ui'
 import { useEffect, useRef, type FormEventHandler, type ReactNode } from 'react'
 
+import { track } from '@/lib/analytics'
 import { PixelButton } from '@/components/common/PixelButton'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { pixelFrameStyle } from '@/components/common/pixel-frame'
@@ -124,6 +125,7 @@ function PickBlock({ pick }: { pick: LetterPick }) {
           aria-label={pick.randomAriaLabel}
           disabled={pick.randomDisabled}
           onClick={() => {
+            track('random_pick', { pick: pick.label })
             // 랜덤으로 고르면 펼쳐 둔 선택기는 접는다
             if (pick.open) pick.onToggle()
             pick.onRandom()

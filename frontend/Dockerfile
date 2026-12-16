@@ -14,6 +14,9 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 # 운영 빌드는 실제 API를 쓴다 (기본값은 목 API, src/config/app.ts)
 ENV VITE_API_MOCK=false
+# 이용 통계 (GTM 컨테이너 ID). 비우면 통계를 보내지 않는다
+ARG VITE_GTM_ID=""
+ENV VITE_GTM_ID=$VITE_GTM_ID
 RUN pnpm build
 
 # ---- 실행 ----

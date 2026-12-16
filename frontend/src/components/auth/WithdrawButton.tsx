@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { withdraw } from '@/api/queries'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -20,6 +21,7 @@ export function WithdrawButton() {
   const mutation = useMutation({
     mutationFn: withdraw,
     onSuccess: () => {
+      track('withdraw')
       clearLastLoginProvider()
       queryClient.clear()
       void navigate({ to: '/' })

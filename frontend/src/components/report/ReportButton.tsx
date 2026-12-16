@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { Flag } from 'lucide-react'
 import { useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { ApiError } from '@/api/client'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -36,6 +37,7 @@ export function ReportButton({ report, loggedIn, returnTo }: ReportButtonProps) 
   const mutation = useMutation({
     mutationFn: report,
     onSuccess: () => {
+      track('report_send')
       setDone(true)
       setOpen(false)
     },

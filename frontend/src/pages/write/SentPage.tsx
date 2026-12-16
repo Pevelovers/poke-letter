@@ -36,15 +36,19 @@ export function SentPage({ treeId, pokemon, shiny = false }: SentPageProps) {
 
       <div className="flex w-full flex-col gap-2">
         <PixelActionButton asChild>
-          <Link to="/t/$treeId" params={{ treeId }}>
+          <Link to="/t/$treeId" params={{ treeId }} data-track="sent_view_tree">
             {strings.sent.backToTree}
           </Link>
         </PixelActionButton>
         <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
           {me?.tree ? (
-            <Link to="/me">{strings.sent.viewMine}</Link>
+            <Link to="/me" data-track="sent_view_mine">
+              {strings.sent.viewMine}
+            </Link>
           ) : (
-            <Link to={me ? '/me' : '/login'}>{strings.sent.createMine}</Link>
+            <Link to={me ? '/me' : '/login'} data-track="sent_create_mine">
+              {strings.sent.createMine}
+            </Link>
           )}
         </PixelButton>
       </div>

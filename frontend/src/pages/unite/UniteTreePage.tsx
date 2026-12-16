@@ -90,7 +90,9 @@ export function UniteTreePage() {
                 label={strings.unite.countdownLabel}
               />
               <PixelActionButton asChild>
-                <Link to="/unite-tree/write">{strings.unite.write}</Link>
+                <Link to="/unite-tree/write" data-track="write_entry_unite">
+                  {strings.unite.write}
+                </Link>
               </PixelActionButton>
             </div>
           ) : (

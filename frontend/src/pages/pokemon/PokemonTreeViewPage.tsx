@@ -144,7 +144,11 @@ function WriteEntry({ dexNo, tree }: { dexNo: number; tree: PokemonTreeResponse 
       {blockedReason === null || !tree.me ? (
         tree.acceptingLetters && (
           <PixelActionButton asChild>
-            <Link to="/pokemon/$dexNo/write" params={{ dexNo: String(dexNo) }}>
+            <Link
+              to="/pokemon/$dexNo/write"
+              params={{ dexNo: String(dexNo) }}
+              data-track="write_entry_pokemon"
+            >
               {strings.pokemonTree.writeEntry(name)}
             </Link>
           </PixelActionButton>

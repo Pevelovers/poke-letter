@@ -74,7 +74,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
             </p>
           ) : (
             <PixelActionButton asChild>
-              <Link to="/t/$treeId/write" params={{ treeId }}>
+              <Link to="/t/$treeId/write" params={{ treeId }} data-track="write_entry_friend">
                 {strings.treeView.leaveMessage}
               </Link>
             </PixelActionButton>

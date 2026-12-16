@@ -66,12 +66,14 @@ export function PokemonSentPage({ dexNo, nickname, reserved = false }: PokemonSe
 
       <div className="flex w-full flex-col gap-2">
         <PixelActionButton asChild>
-          <Link to="/pokemon/$dexNo" params={{ dexNo: String(dexNo) }}>
+          <Link to="/pokemon/$dexNo" params={{ dexNo: String(dexNo) }} data-track="sent_view_tree">
             {strings.pokemonSent.backToTree(name)}
           </Link>
         </PixelActionButton>
         <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
-          <Link to="/me">{strings.pokemonSent.viewMine}</Link>
+          <Link to="/me" data-track="sent_view_mine">
+            {strings.pokemonSent.viewMine}
+          </Link>
         </PixelButton>
       </div>
     </SentLayout>

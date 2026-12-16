@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { reportUniteLetter, uniteLetterQuery } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
 import { ReportButton } from '@/components/report/ReportButton'
@@ -17,6 +18,7 @@ interface UniteLetterDialogProps {
 /** 공개 후 우표를 눌러 편지를 연다. 편지지에는 전신 이미지를 보여 준다 (명세 7장) */
 export function UniteLetterDialog({ letterId, loggedIn, onClose }: UniteLetterDialogProps) {
   const letter = useQuery(uniteLetterQuery(letterId))
+  useTrackOnce('reveal_open', { letter_kind: 'unite' }, letter.isSuccess)
 
   return (
     <ContentDialog onClose={onClose} className="items-center">

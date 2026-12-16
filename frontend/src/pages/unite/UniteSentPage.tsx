@@ -31,7 +31,9 @@ export function UniteSentPage() {
       </p>
       <div className="flex w-full flex-col gap-2">
         <PixelActionButton asChild>
-          <Link to="/unite-tree">{strings.unite.viewTree}</Link>
+          <Link to="/unite-tree" data-track="sent_view_tree">
+            {strings.unite.viewTree}
+          </Link>
         </PixelActionButton>
         <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
           <Link to="/">{strings.unite.back}</Link>

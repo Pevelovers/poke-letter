@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics'
 import type { PageInfo } from '@/api/types'
 import { strings } from '@/config/strings'
 
@@ -26,7 +27,10 @@ export function DecorationPager({ page, onPageChange }: DecorationPagerProps) {
         direction="left"
         label={strings.tree.prevPage}
         disabled={page.number === 0}
-        onClick={() => onPageChange(page.number - 1)}
+        onClick={() => {
+          track('tree_page', { page_number: page.number - 1 + 1 })
+          onPageChange(page.number - 1)
+        }}
       />
       <span className="min-w-10 text-center font-game text-sm tabular-nums">
         {strings.tree.page(page.number + 1, page.totalPages)}
@@ -35,7 +39,10 @@ export function DecorationPager({ page, onPageChange }: DecorationPagerProps) {
         direction="right"
         label={strings.tree.nextPage}
         disabled={page.number + 1 >= page.totalPages}
-        onClick={() => onPageChange(page.number + 1)}
+        onClick={() => {
+          track('tree_page', { page_number: page.number + 1 + 1 })
+          onPageChange(page.number + 1)
+        }}
       />
     </nav>
   )

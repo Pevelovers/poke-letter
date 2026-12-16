@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { track } from '@/lib/analytics'
 import { ballsQuery } from '@/api/queries'
 import type { BallView } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
@@ -24,7 +25,10 @@ export function BallPicker({ selectedId, onSelect }: BallPickerProps) {
             <li key={ball.ballId}>
               <button
                 type="button"
-                onClick={() => onSelect(ball)}
+                onClick={() => {
+                  track('ball_select', { ball_id: ball.ballId })
+                  onSelect(ball)
+                }}
                 aria-pressed={ball.ballId === selectedId}
                 // 지금 고른 볼은 따로 꾸미지 않는다. 선택 상태는 화면 읽기(aria-pressed)로만 알린다
                 className="flex h-24 w-full flex-col items-center justify-center gap-1 px-1"
