@@ -1,4 +1,4 @@
-import { useId, type ComponentProps } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
 
 import { PixelInput } from '@/components/common/PixelInput'
 import { Textarea } from '@/components/ui/textarea'
@@ -11,18 +11,20 @@ interface FieldShellProps {
   value: string
   maxLength: number
   error?: string
+  /** 라벨을 화면에서 숨기고 읽기용으로만 둔다 */
+  hideLabel?: boolean
   children: React.ReactNode
 }
 
 /** 라벨, 글자 수(`12/20`), 오류 문구를 같은 모양으로 감싼다 (F-MSG-03) */
-function FieldShell({ id, label, value, maxLength, error, children }: FieldShellProps) {
+function FieldShell({ id, label, value, maxLength, error, hideLabel, children }: FieldShellProps) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between">
-        <label htmlFor={id} className="text-sm font-medium">
+        <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-sm font-medium'}>
           {label}
         </label>
-        <span className="text-xs text-muted-foreground tabular-nums" aria-live="polite">
+        <span className="ml-auto text-xs text-muted-foreground tabular-nums" aria-live="polite">
           {countChars(value)}/{maxLength}
         </span>
       </div>
@@ -46,6 +48,9 @@ type TextFieldProps = Omit<
   /** 글자 수 제한. 이모지도 한 글자로 센다 */
   maxLength: number
   error?: string
+  hideLabel?: boolean
+  /** 입력 칸 오른쪽에 나란히 놓는 것 (확인 버튼) */
+  action?: ReactNode
 }
 
 /** 한 줄 입력. 제한을 넘는 입력은 받지 않는다 */
@@ -55,21 +60,33 @@ export function TextField({
   onValueChange,
   maxLength,
   error,
+  hideLabel,
+  action,
   className,
   ...props
 }: TextFieldProps) {
   const id = useId()
   return (
-    <FieldShell id={id} label={label} value={value} maxLength={maxLength} error={error}>
-      <PixelInput
-        id={id}
-        value={value}
-        onChange={(event) => onValueChange(limitChars(event.target.value, maxLength))}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        className={className}
-        {...props}
-      />
+    <FieldShell
+      id={id}
+      label={label}
+      value={value}
+      maxLength={maxLength}
+      error={error}
+      hideLabel={hideLabel}
+    >
+      <div className="flex gap-2">
+        <PixelInput
+          id={id}
+          value={value}
+          onChange={(event) => onValueChange(limitChars(event.target.value, maxLength))}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          className={className}
+          {...props}
+        />
+        {action}
+      </div>
     </FieldShell>
   )
 }
