@@ -1,14 +1,8 @@
 import type { ReactNode } from 'react'
 
 import { PrivacyContent } from '@/components/privacy/PrivacyContent'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog'
+import { ContentDialog } from '@/components/common/ContentDialog'
+import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { strings } from '@/config/strings'
 
 /**
@@ -17,19 +11,14 @@ import { strings } from '@/config/strings'
  */
 export function PrivacyDialog({ trigger }: { trigger: ReactNode }) {
   return (
-    <Dialog>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="flex max-h-[85svh] flex-col gap-3 sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-system text-lg font-bold">
-            {strings.privacy.title}
-          </DialogTitle>
-          <DialogDescription className="sr-only">{strings.privacy.intro}</DialogDescription>
-        </DialogHeader>
-        <div className="-mx-4 overflow-y-auto px-4 pb-2">
-          <PrivacyContent headingLevel={3} />
-        </div>
-      </DialogContent>
-    </Dialog>
+    <ContentDialog trigger={trigger}>
+      <DialogHeader>
+        <DialogTitle className="font-system text-lg font-bold">{strings.privacy.title}</DialogTitle>
+        <DialogDescription className="sr-only">{strings.privacy.intro}</DialogDescription>
+      </DialogHeader>
+      <div className="-mx-4 overflow-y-auto px-4 pb-2">
+        <PrivacyContent headingLevel={3} />
+      </div>
+    </ContentDialog>
   )
 }
