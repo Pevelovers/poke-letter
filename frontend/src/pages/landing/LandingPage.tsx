@@ -8,7 +8,7 @@ import { SplitLabel } from '@/components/common/SplitLabel'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { DelibirdSnow } from '@/components/landing/DelibirdSnow'
-import { RevealCountdown } from '@/components/landing/RevealCountdown'
+import { Countdown } from '@/components/common/Countdown'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { SceneTreeIntro } from '@/components/layout/SceneTreeIntro'
 import { TreeScene } from '@/components/tree/TreeScene'
@@ -86,7 +86,13 @@ export function LandingPage({ step }: { step?: LandingStep }) {
       }
     >
       {/* 남은 시간은 "누구에게 보낼까?" 단계(?step=send)에서는 보이지 않는다 */}
-      {config && current !== 'send' && <RevealCountdown revealAt={config.revealAt} />}
+      {config && current !== 'send' && (
+        <Countdown
+          until={config.revealAt}
+          caption={strings.landing.countdownCaption}
+          label={strings.landing.countdownLabel}
+        />
+      )}
       <LandingButtons
         step={current}
         uniteClosed={uniteClosed}

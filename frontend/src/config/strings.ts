@@ -250,6 +250,8 @@ export const strings = {
     description: '포켓몬 유나이트에게 마지막 인사를 남겨 보세요. 로그인 없이 쓸 수 있어요.',
     letterCount: (count: number) => `작별 편지 ${count}통`,
     empty: '아직 편지가 없어요. 첫 작별 편지를 남겨 보세요!',
+    countdownCaption: '유나이트 서비스 종료까지',
+    countdownLabel: '유나이트 서비스 종료까지',
     write: '작별 편지 남기기',
     closed: (date: string) => `${date}에 접수가 끝났어요. 편지는 계속 읽을 수 있어요.`,
     closedShort: '작별 편지 접수가 끝났어요.',
