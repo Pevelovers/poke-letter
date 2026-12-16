@@ -258,7 +258,7 @@ FE는 이벤트를 `dataLayer`에 넣기만 한다(기능 정의서 F-ANL). GA4�
 3. 변수 → 새 "데이터 영역 변수"를 만든다. 이름과 키를 같게 한다: `page_location`, `page_path`, `page_referrer`, `page_title`, `target_type`, `letter_kind`, `pokemon_dex_no`, `pokemon_name`, `ball_id`, `provider`, `method`, `pick`, `source`, `place`, `page_number`, `error_code`, `button_id`
 4. 태그 "Google 태그": 태그 ID는 측정 ID. 구성 설정에 `send_page_view`=`false`, `page_location`·`page_referrer`·`page_title`은 3의 변수를 넣는다. 트리거는 Initialization - All Pages
 5. 트리거 "맞춤 이벤트": 이벤트 이름 `.+`, **정규 표현식 사용**. "일부 맞춤 이벤트"를 골라 조건을 `Event` "정규 표현식과 일치하지 않음" `^gtm\.`로 둔다
-6. 태그 "Google 애널리틱스: GA4 이벤트": 측정 ID, 이벤트 이름 `{{Event}}`, 이벤트 매개변수에 3의 변수를 모두 넣는다. 트리거는 5
+6. 태그 "Google 애널리틱스: GA4 이벤트": 측정 ID, 이벤트 이름 `{{Event}}`, 이벤트 매개변수에 3의 변수를 모두 넣는다. 단, `source`는 매개변수 이름을 `select_source`로 바꿔 넣는다(값은 `{{source}}`). GA4가 `source`를 유입 경로로 해석하기 때문이다. 트리거는 5
 7. "미리보기"로 확인한 뒤 **제출(게시)** 한다
 8. 서버 `deploy/.env`에 `GTM_ID=GTM-...`를 넣고 web을 다시 빌드한다: `docker compose up -d --build web`
 9. GA4 관리 → 맞춤 정의에서 `pokemon_name`, `pokemon_dex_no`, `target_type`, `button_id`, `error_code` 등을 **맞춤 측정기준(이벤트 범위)**으로 등록한다. 등록하기 전의 값은 보고서에 나오지 않는다
