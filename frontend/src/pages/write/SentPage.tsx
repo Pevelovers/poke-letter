@@ -35,12 +35,8 @@ export function SentPage({ treeId, pokemon, shiny = false }: SentPageProps) {
       <p className="text-muted-foreground">{strings.sent.description}</p>
 
       <div className="flex w-full flex-col gap-2">
+        {/* 편지를 다 쓴 때가 내 트리를 권하기 가장 좋아, 내 트리 버튼을 위에 빨간색으로 둔다 */}
         <PixelActionButton asChild>
-          <Link to="/t/$treeId" params={{ treeId }} data-track="sent_view_tree">
-            {strings.sent.backToTree}
-          </Link>
-        </PixelActionButton>
-        <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
           {me?.tree ? (
             <Link to="/me" data-track="sent_view_mine">
               {strings.sent.viewMine}
@@ -50,6 +46,11 @@ export function SentPage({ treeId, pokemon, shiny = false }: SentPageProps) {
               {strings.sent.createMine}
             </Link>
           )}
+        </PixelActionButton>
+        <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
+          <Link to="/t/$treeId" params={{ treeId }} data-track="sent_view_tree">
+            {tree ? strings.sent.backToOwnerTree(tree.ownerNickname) : strings.sent.backToTree}
+          </Link>
         </PixelButton>
       </div>
     </SentLayout>

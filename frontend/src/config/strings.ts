@@ -18,10 +18,10 @@ export const strings = {
     dDay: (days: number) => (days > 0 ? `D-${days}` : 'D-DAY'),
     revealed: '편지가 열렸어요!',
     revealing: '곧 열려요…',
-    /** 트리 제목. 닉네임과 '의' 사이를 띄운다 (POL-TRE-02) */
-    treeTitle: (nickname: string) => `${nickname} 의 트리`,
+    /** 트리 제목. 조사는 이름에 붙여 쓴다 (POL-TRE-02) */
+    treeTitle: (nickname: string) => `${nickname}의 트리`,
     /** 헤더의 서비스 이름 옆 부제 (친구 트리 화면들) */
-    treeSubtitle: (nickname: string) => `— ${nickname} 의 트리`,
+    treeSubtitle: (nickname: string) => `— ${nickname}의 트리`,
     /** 검색 칸 오른쪽 버튼. 누르면 모바일 키패드를 내린다 */
     confirm: '확인',
     /** 검색 칸의 지우기(X) 버튼 */
@@ -213,7 +213,7 @@ export const strings = {
     letterCount: (count: number) => `편지 ${count}통`,
     treeTitle: (name: string) => `${name} 트리`,
     /** 헤더의 서비스 이름 옆 부제 */
-    headerSubtitle: (name: string) => `— ${name} 의 트리`,
+    headerSubtitle: (name: string) => `— ${name}의 트리`,
     /** 장면 아래 대화상자의 대사. 들어올 때마다 하나를 무작위로 보여 준다 (#289) */
     idleLines: [
       (name: string) => `${name}은(는) 땅을 콕콕 찌르고 있다...`,
@@ -343,7 +343,7 @@ export const strings = {
     title: (name: string) => `${name}에게 편지 쓰기`,
     from: (nickname: string) => `보내는 사람: ${nickname}`,
     content: '편지',
-    contentPlaceholder: (name: string) => `${name} 에게 마음을 전해 보세요.`,
+    contentPlaceholder: (name: string) => `${name}에게 마음을 전해 보세요.`,
     ball: '장식 볼',
     send: '보내기',
     sending: '보내는 중',
@@ -355,7 +355,7 @@ export const strings = {
   },
   pokemonSent: {
     done: (name: string) => `${name}에게 편지를 보냈어요`,
-    dialog: (name: string) => `${name} 에게 편지를 보냈어!`,
+    dialog: (name: string) => `${name}에게 편지를 보냈어!`,
     /** 보낸 뒤 화면에서 뛰고 있는 포켓몬을 누르면 하나를 무작위로 보여 준다. 트리의 기본 대사(`idleLines`)와 따로다 */
     cheerLines: [
       (name: string) => `${name}은(는) 기뻐서 폴짝폴짝 뛰고 있다!`,
@@ -365,9 +365,8 @@ export const strings = {
       (name: string) => `${name}은(는) 더없이 행복해 보인다!`,
     ],
     replyArrived: (name: string, nickname: string) =>
-      `${name}의 답장이 ${nickname} 님의 트리에 도착했어요.`,
+      `${name}의 답장이 ${nickname}님의 트리에 도착했어요.`,
     backToTree: (name: string) => `${name} 트리 보기`,
-    viewMine: '내 트리 보기',
   },
   me: {
     logout: '로그아웃',
@@ -386,7 +385,7 @@ export const strings = {
     createDialog: '네 이름을 가르쳐 주겠니?\n바꿀 수 없으니 신중히 말해주렴',
     nicknameLabel: '닉네임',
     nicknameConfirm: '확인',
-    createSubmitNamed: (nickname: string) => `${nickname} 의 트리 만들기`,
+    createSubmitNamed: (nickname: string) => `${nickname}의 트리 만들기`,
     createPlaceholder: '예: 지우',
     createSubmit: '트리 만들기',
     creating: '만드는 중',
@@ -426,7 +425,7 @@ export const strings = {
     nickname: '닉네임',
     nicknamePlaceholder: '트리 주인에게 보일 이름',
     content: '편지',
-    contentPlaceholder: (nickname: string) => `${nickname} 에게 마음을 전해 보세요.`,
+    contentPlaceholder: (nickname: string) => `${nickname}에게 마음을 전해 보세요.`,
     pokemon: '포켓몬',
     choosePokemon: '포켓몬을 골라 주세요',
     ball: '장식 볼',
@@ -443,9 +442,10 @@ export const strings = {
     chosen: (pokemon: string) =>
       `${pokemon}${hasFinalConsonant(pokemon) ? '과' : '와'} 함께 보냈어요`,
     done: '편지를 보냈어요',
-    dialog: (owner: string) => `${owner} 에게 편지를 보냈어!`,
+    dialog: (owner: string) => `${owner}에게 편지를 보냈어!`,
     description: '12월 25일에 트리 주인이 열어 볼 수 있어요.',
     backToTree: '트리 보러 가기',
+    backToOwnerTree: (owner: string) => `${owner} 트리 보러 가기`,
     createMine: '나도 트리 만들기',
     viewMine: '내 트리 보기',
   },

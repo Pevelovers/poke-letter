@@ -148,6 +148,7 @@ function MyTree({
   return (
     <PageLayout
       headerRight={<LogoutButton />}
+      subtitle={strings.common.treeSubtitle(tree.ownerNickname)}
       className="gap-5"
       // 랜딩과 같은 높이의 장면에 트리를 넣고, 들어올 때 배경을 트리 크기만큼 확대한다 (#234).
       // 제공자 표시·제목·디데이·장식 수는 두지 않는다. 화면 읽기용 제목만 남긴다

@@ -69,10 +69,10 @@ export function ShareButton({ path, title, targetType, variant = 'primary' }: Sh
   }
 
   const label = (
-    <>
+    <span className="inline-flex items-center gap-2">
       <Share2 className="size-4" aria-hidden />
       {strings.me.share}
-    </>
+    </span>
   )
 
   return (

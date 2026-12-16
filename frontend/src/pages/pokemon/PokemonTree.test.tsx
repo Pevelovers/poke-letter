@@ -168,7 +168,7 @@ describe('포켓몬 트리 보기', () => {
     renderRoute('/pokemon/7')
 
     expect(await screen.findByRole('heading', { name: '꼬부기 트리' })).toBeInTheDocument()
-    expect(screen.getByRole('banner')).toHaveTextContent('— 꼬부기 의 트리')
+    expect(screen.getByRole('banner')).toHaveTextContent('— 꼬부기의 트리')
     expect(screen.getByRole('link', { name: '뒤로' })).toHaveAttribute('href', '/pokemon')
 
     expect(screen.queryByText(/아직 꼬부기 트리가 없어요/)).not.toBeInTheDocument()

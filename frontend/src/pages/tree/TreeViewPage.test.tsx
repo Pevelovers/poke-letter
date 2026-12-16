@@ -14,7 +14,7 @@ describe('TreeViewPage', () => {
     renderRoute('/t/demoTree01')
 
     // 화면 읽기용 제목만 남긴다 (sr-only)
-    const title = await screen.findByRole('heading', { name: '지우 의 트리' })
+    const title = await screen.findByRole('heading', { name: '지우의 트리' })
     expect(screen.getByRole('link', { name: '메인으로' })).toHaveAttribute('href', '/')
     expect(title).toHaveClass('sr-only')
     expect(screen.queryByText(/장식 \d+개/)).not.toBeInTheDocument()
@@ -29,7 +29,7 @@ describe('TreeViewPage', () => {
   it('헤더 부제 자리에 트리 주인 닉네임을 보여 준다', async () => {
     renderRoute('/t/demoTree01')
 
-    await screen.findByRole('heading', { name: '지우 의 트리' })
+    await screen.findByRole('heading', { name: '지우의 트리' })
     expect(screen.getByRole('banner')).toHaveTextContent('지우')
     expect(screen.getByRole('banner')).not.toHaveTextContent(strings.subtitle)
   })

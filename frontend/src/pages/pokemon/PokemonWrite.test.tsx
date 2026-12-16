@@ -62,7 +62,7 @@ describe('포켓몬에게 편지 쓰기', () => {
     renderRoute('/pokemon/7/write')
 
     await screen.findByLabelText('편지')
-    expect(screen.getByRole('banner')).toHaveTextContent('— 꼬부기 의 트리')
+    expect(screen.getByRole('banner')).toHaveTextContent('— 꼬부기의 트리')
     expect(screen.getByTestId('scene-background')).toBeInTheDocument()
     const random = screen.getByRole('button', { name: '볼을 랜덤으로 고르기' })
     await waitFor(() => expect(random).toBeEnabled())
