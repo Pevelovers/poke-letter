@@ -13,6 +13,7 @@ import type {
   OwnerMessageResponse,
   PokemonTreeResponse,
   PokemonTreesResponse,
+  PopularTreesResponse,
   PublicLetterResponse,
   ReplyView,
   TreeResponse,
@@ -40,6 +41,8 @@ export const queryKeys = {
   uniteLetter: (letterId: number) => ['unite-tree', 'letters', letterId] as const,
   landing: ['landing'] as const,
   pokemonTrees: ['pokemon-trees'] as const,
+  /** `pokemonTrees`로 시작해 트리 목록을 다시 받을 때 함께 새로 받는다 */
+  popularTrees: ['pokemon-trees', 'popular'] as const,
   ownerMessage: (treeId: string, messageId: number) =>
     ['trees', treeId, 'messages', messageId] as const,
   pokemonTree: (dexNo: number, page: number) => ['pokemon-trees', dexNo, page] as const,
@@ -96,6 +99,13 @@ export const createMessage = (treeId: string, request: CreateMessageRequest) =>
 export const pokemonTreesQuery = queryOptions({
   queryKey: queryKeys.pokemonTrees,
   queryFn: () => apiRequest<PokemonTreesResponse>('/pokemon-trees'),
+  staleTime: 60_000,
+})
+
+/** 포켓몬 트리 찾기의 인기 포켓몬. 서버가 3시간 구간마다 한 번 세어 고정한다 (POL-PUB-13, #271) */
+export const popularTreesQuery = queryOptions({
+  queryKey: queryKeys.popularTrees,
+  queryFn: () => apiRequest<PopularTreesResponse>('/pokemon-trees/popular'),
   staleTime: 60_000,
 })
 
