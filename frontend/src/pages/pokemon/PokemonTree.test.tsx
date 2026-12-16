@@ -19,7 +19,7 @@ describe('포켓몬 트리 찾기', () => {
       expect.stringContaining('파이리'),
       expect.stringContaining('이브이'),
     ])
-    expect(rows[0]).toHaveTextContent('편지 14통')
+    expect(rows[0]).toHaveTextContent('편지 10통')
     expect(rows[0]).toHaveAttribute('href', '/pokemon/25')
   })
 
@@ -41,7 +41,7 @@ describe('포켓몬 트리 찾기', () => {
     const input = await screen.findByLabelText('포켓몬 이름이나 도감 번호')
 
     await userEvent.type(input, 'ㅍㅋㅊ')
-    expect(await screen.findByRole('link', { name: /피카츄.*편지 14통/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /피카츄.*편지 10통/ })).toBeInTheDocument()
 
     await userEvent.clear(input)
     await userEvent.type(input, '7')
@@ -63,8 +63,13 @@ describe('포켓몬 트리 보기', () => {
   it('최근 편지부터 10개를 달고, 공개 전에는 눌러도 내용을 보여 주지 않는다', async () => {
     renderRoute('/pokemon/25')
 
-    expect(await screen.findByRole('heading', { name: '피카츄 트리' })).toBeInTheDocument()
-    expect(screen.getByText('편지 14통')).toBeInTheDocument()
+    // 제목은 화면 읽기용(sr-only)으로만 남기고 눈에 보이게 두지 않는다
+    expect(await screen.findByRole('heading', { name: '피카츄 트리' })).toHaveClass('sr-only')
+    // 포켓몬 그림·디데이·편지 수는 화면에 두지 않는다 (#260). 그 포켓몬이 트리 바닥을 걸어 다닌다
+    expect(screen.queryByText('편지 10통')).not.toBeInTheDocument()
+    expect(screen.queryByText(/12월 25일에 열려요/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /피카츄.*(점프|뛰)/ })).toBeInTheDocument()
+    expect(screen.getByTestId('scene-background')).toBeInTheDocument()
     const ornaments = within(screen.getByRole('list', { name: '장식' })).getAllByRole('button')
     expect(ornaments).toHaveLength(10)
 
@@ -80,7 +85,7 @@ describe('포켓몬 트리 보기', () => {
     mockLogin('kakao')
     renderRoute('/pokemon/25')
 
-    expect(await screen.findByLabelText('겨울잠의 장식 (내 편지)')).toBeInTheDocument()
+    expect(await screen.findByLabelText('빛나의 장식 (내 편지)')).toBeInTheDocument()
     expect(screen.getByText('★ 표시는 내가 보낸 편지예요.')).toBeInTheDocument()
   })
 

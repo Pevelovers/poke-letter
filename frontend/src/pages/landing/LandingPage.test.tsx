@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
+import { useDevClock } from '@/lib/dev-clock'
 import { clearSceneZoomed, markSceneZoomed, wasSceneZoomed } from '@/lib/scene-zoom-memory'
 import { renderRoute } from '@/test/render'
 
@@ -17,7 +18,7 @@ describe('LandingPage', () => {
 
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(screen.queryByText(/12월 25일에 열려요/)).not.toBeInTheDocument()
-    // 헤더: 메인 타이틀(서비스 이름)과 가운데 서브 타이틀. D-day는 두지 않는다
+    // 헤더: 메인 타이틀(서비스 이름)과 가운데 서브 타이틀. D-day 글자는 두지 않는다(남은 시간은 버튼 위 카운트다운)
     expect(screen.getByText(/키우미집에서 맞이하는 크리스마스/)).toBeInTheDocument()
     expect(screen.queryByText(/^D-(\d+|DAY)$/)).not.toBeInTheDocument()
     expect(screen.getByText('비공식 팬 프로젝트')).toBeInTheDocument()
@@ -79,7 +80,7 @@ describe('LandingPage', () => {
     expect(screen.queryByText('지금 인기 있는 포켓몬 트리')).not.toBeInTheDocument()
     expect(screen.queryByText(/편지 \d+통/)).not.toBeInTheDocument()
     expect(walker.closest('.pokemon-walker')).not.toBeNull()
-    expect((await screen.findAllByRole('img', { name: '몬스터볼' })).length).toBeGreaterThan(0)
+    expect((await screen.findAllByRole('img', { name: '다이브볼' })).length).toBeGreaterThan(0)
     // 인기 트리로 가는 버튼은 없다 (그림 속 걷는 포켓몬으로만 보인다)
     expect(screen.queryByRole('link', { name: /트리 보러 가기/ })).not.toBeInTheDocument()
   })
@@ -118,12 +119,12 @@ describe('LandingPage', () => {
   }
 
   it('인기 트리에는 가장 최근 편지 묶음(오래된 순 마지막 쪽)만 단다', async () => {
-    // 08시: 방금 끝난 구간(00~06시)에 편지가 없어 누적 1등 → 피카츄 14통이라 최근 4통만 달린다
+    // 08시: 방금 끝난 구간(00~06시)에 편지가 없어 누적 1등 → 피카츄 10통이라 10개가 꽉 차게 달린다
     atKst('08:00')
     renderRoute('/')
 
     await screen.findByRole('img', { name: '피카츄' })
-    await waitFor(() => expect(screen.getAllByRole('img', { name: /볼$/ }).length).toBe(4))
+    await waitFor(() => expect(screen.getAllByRole('img', { name: /볼$/ }).length).toBe(10))
   })
 
   it('방금 끝난 6시간 구간에 편지가 있으면 그 구간의 편지 수로 묶음을 정한다', async () => {
@@ -186,5 +187,33 @@ describe('LandingPage 줌아웃 (#238)', () => {
     const bg = await screen.findByTestId('scene-background')
     expect(bg.style.transform).toBe('')
     expect(bg).not.toHaveAttribute('data-zoom')
+  })
+})
+
+describe('LandingPage 카운트다운 (#262)', () => {
+  afterEach(() => useDevClock.getState().setOffset(0))
+
+  it('버튼 위에 편지가 열리기까지 남은 시간을 DD:HH:MM:SS로 보여 준다', async () => {
+    renderRoute('/')
+
+    // 테스트 시계: 12/17 12:00 → 12/25 00:00까지 7일 12시간
+    const timer = await screen.findByRole('timer', { name: '편지가 열리기까지 남은 시간' })
+    expect(timer).toHaveTextContent('07:12:00:00')
+    // 숫자 앞(위)에 "편지 오픈까지" 문구가 있고, 가운데 정렬이다
+    const caption = screen.getByText('편지 오픈까지')
+    expect(caption.compareDocumentPosition(timer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(timer.parentElement).toHaveClass('items-center', 'text-center')
+    // 버튼들보다 위에 있다
+    const send = await screen.findByRole('link', { name: '편지 보내기' })
+    expect(timer.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('편지가 열린 뒤에는 보이지 않는다', async () => {
+    useDevClock.getState().setOffset(8 * 86_400_000)
+    renderRoute('/')
+
+    await screen.findByRole('link', { name: '편지 보내기' })
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    expect(screen.queryByText('편지 오픈까지')).not.toBeInTheDocument()
   })
 })
