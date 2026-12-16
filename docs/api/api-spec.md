@@ -275,7 +275,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - 검증: `nickname` 1~10자, `content` 1~500자(코드 포인트, 줄바꿈 1자. `\r\n`·`\r`은 `\n`으로 바꾼 뒤 센다), `characterId` 필수(활성 캐릭터, 없으면 `404 CHARACTER_NOT_FOUND`) (POL-MSG-01, 02)
 - `shiny` (기본 `false`): FE가 확인 창에서 뽑은 이로치 당첨 결과 (POL-CHR-12). 서버는 검증하지 않고 저장한다
 - 숨김 랜덤(`random`)과 `selectionType`은 없앴다. 랜덤 선택은 FE 작성 화면에서 한다 (POL-CHR-03, 04)
-- `ballId` 필수: 활성 볼이어야 한다. 없으면 `404 BALL_NOT_FOUND`. FE는 작성 폼을 열 때 몬스터볼을 미리 선택해 둔다 (POL-CHR-10)
+- `ballId` 필수: 활성 볼이어야 한다. 없으면 `404 BALL_NOT_FOUND`. FE는 작성 폼을 열 때 볼 하나를 무작위로 골라 둔다 (POL-CHR-10)
 - `allowMasking` (기본 `true`): 필터에 걸렸을 때 마스킹해서 저장해도 되는지 (POL-FLT-07)
   - `false`: 걸리면 저장하지 않고 `422 INAPPROPRIATE_CONTENT` (`fields: { "content": "<사유>" }`처럼 걸린 칸 이름 → 사유). 걸리지 않으면 그대로 저장
   - `true`: 걸려도 마스킹해서 저장한다
@@ -474,7 +474,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   - `limit`(3), `sentInWindow`: 이번 구간에 보낸 공용 편지 수. 숨긴 편지도 센다(한도는 보낸 횟수다)
   - `sentToThisPokemonInWindow`: 이번 구간에 이 포켓몬에게 이미 보냈는지
   - `windowEndsAt`: 이번 구간이 끝나는(한도가 다시 채워지는) 시각. FE가 "18시에 다시 보낼 수 있어요"처럼 안내한다
-  - `replyReserved`: 이 포켓몬의 답장이 이미 예약됐는지(숨기지 않은 편지가 있음). `true`면 FE가 "지라치의 답장은 이미 예약되어 있어요"를 보여 준다 (US-14 E3)
+  - `replyReserved`: 이 포켓몬의 답장이 이미 예약됐는지(숨기지 않은 편지가 있음). 공개 전 답장은 서프라이즈라 FE는 화면에 알리지 않는다 (US-14 E3, 2026-12-16 #310)
   - `nicknameRequired`: 닉네임이 없는 계정이면 `true` → FE가 닉네임 정하기로 보낸다 (POL-PUB-03)
   - FE는 `sentInWindow >= limit`이거나 `sentToThisPokemonInWindow`면 "편지 쓰기" 버튼을 막고 이유를 보여 준다 (US-14 E1·E2)
 - 이 응답은 로그인 여부에 따라 달라지므로 공유 캐시에 두지 않는다
