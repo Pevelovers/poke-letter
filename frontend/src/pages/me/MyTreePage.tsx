@@ -7,6 +7,7 @@ import { configQuery, meQuery, treeQuery } from '@/api/queries'
 import type { Decoration, MeResponse, ReplyDecoration } from '@/api/types'
 import { LogoutButton } from '@/components/auth/LogoutButton'
 import { WithdrawButton } from '@/components/auth/WithdrawButton'
+import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { setLastLoginProvider } from '@/lib/last-login-provider'
 import { takeReturnTo } from '@/lib/return-to'
@@ -19,11 +20,13 @@ import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
+import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 
 import { CreateTreeForm } from './CreateTreeForm'
 
 /** `/me` 내 트리. 트리가 없으면 만들기, 있으면 트리와 공유 버튼. 맨 아래 탈퇴 (US-01, US-02, US-04, US-10) */
 export function MyTreePage() {
+  const now = useNow()
   const me = useQuery(meQuery)
   const provider = me.data?.provider
 
@@ -51,7 +54,21 @@ export function MyTreePage() {
   }
 
   return (
-    <PageLayout headerRight={<LogoutButton />} className="gap-5">
+    <PageLayout
+      headerRight={<LogoutButton />}
+      className="gap-5"
+      // 트리를 만들기 전에는 빈 트리와 대화상자를 장면에 두고, 입력과 버튼은 그 아래에 둔다
+      sceneZoom={Boolean(me.data)}
+      sceneBottomInset={me.data && SCENE_DIALOG_INSET}
+      scene={
+        me.data && (
+          <div className="flex flex-col gap-3">
+            <FittedTreeScene decorations={[]} now={now} />
+            <TypingDialog className="relative z-40" text={strings.me.createDialog} />
+          </div>
+        )
+      }
+    >
       {me.isPending && <p className="py-20 text-center">{strings.common.loading}</p>}
       {me.isError && <p className="py-20 text-center">{strings.common.networkError}</p>}
       {me.data && (

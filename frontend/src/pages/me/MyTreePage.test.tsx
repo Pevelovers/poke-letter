@@ -11,10 +11,11 @@ describe('MyTreePage', () => {
   it('트리가 없으면 닉네임을 받아 트리를 만들고 공유 버튼을 보여 준다', async () => {
     renderRoute('/me')
 
-    const input = await screen.findByLabelText('닉네임을 정해 주세요')
+    const input = await screen.findByLabelText('닉네임')
     await userEvent.type(input, '지우')
+    await userEvent.click(screen.getByRole('button', { name: '확인' }))
     await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
-    await userEvent.click(screen.getByRole('button', { name: '트리 만들기' }))
+    await userEvent.click(screen.getByRole('button', { name: /의 트리 만들기/ }))
 
     expect(await screen.findByRole('heading', { name: '지우 의 트리' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '공유하기' })).toBeInTheDocument()
@@ -25,14 +26,32 @@ describe('MyTreePage', () => {
     ).toHaveLength(0)
   })
 
-  it('첫 로그인에서 개인정보 처리방침을 확인하지 않으면 트리를 만들지 않는다', async () => {
+  it('닉네임을 확인해야 트리 만들기 버튼이 켜지고, 고치면 다시 꺼진다', async () => {
     renderRoute('/me')
 
-    await userEvent.type(await screen.findByLabelText('닉네임을 정해 주세요'), '지우')
-    await userEvent.click(screen.getByRole('button', { name: '트리 만들기' }))
+    const input = await screen.findByLabelText('닉네임')
+    expect(screen.getByRole('button', { name: '확인' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '트리 만들기' })).toBeDisabled()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('개인정보 처리방침을 확인해 주세요.')
-    expect(screen.queryByRole('heading', { name: '지우 의 트리' })).not.toBeInTheDocument()
+    await userEvent.type(input, '지우')
+    await userEvent.click(screen.getByRole('button', { name: '확인' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
+    expect(screen.getByRole('button', { name: '지우 의 트리 만들기' })).toBeEnabled()
+
+    await userEvent.type(input, '개')
+    expect(screen.getByRole('button', { name: '트리 만들기' })).toBeDisabled()
+  })
+
+  it('첫 로그인에서 개인정보 처리방침을 확인하지 않으면 트리 만들기 버튼이 꺼져 있다', async () => {
+    renderRoute('/me')
+
+    await userEvent.type(await screen.findByLabelText('닉네임'), '지우')
+    await userEvent.click(screen.getByRole('button', { name: '확인' }))
+    // 확인하면 문구는 바뀌지만, 체크하기 전에는 꺼져 있다
+    expect(screen.getByRole('button', { name: '지우 의 트리 만들기' })).toBeDisabled()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
+    expect(screen.getByRole('button', { name: '지우 의 트리 만들기' })).toBeEnabled()
   })
 
   it('처리방침 보기를 누르면 화면 이동 없이 본문을 보여 준다', async () => {
@@ -52,9 +71,10 @@ describe('MyTreePage', () => {
       .mockImplementation((path, options) => original(path, options))
     renderRoute('/me')
 
-    await userEvent.type(await screen.findByLabelText('닉네임을 정해 주세요'), '지우')
+    await userEvent.type(await screen.findByLabelText('닉네임'), '지우')
+    await userEvent.click(screen.getByRole('button', { name: '확인' }))
     await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
-    await userEvent.dblClick(screen.getByRole('button', { name: '트리 만들기' }))
+    await userEvent.dblClick(screen.getByRole('button', { name: '지우 의 트리 만들기' }))
 
     await screen.findByRole('heading', { name: '지우 의 트리' })
     expect(
@@ -65,7 +85,7 @@ describe('MyTreePage', () => {
   it('닉네임은 10자까지만 입력된다', async () => {
     renderRoute('/me')
 
-    const input = await screen.findByLabelText('닉네임을 정해 주세요')
+    const input = await screen.findByLabelText('닉네임')
     await userEvent.type(input, '가'.repeat(15))
 
     expect(input).toHaveValue('가'.repeat(10))
@@ -74,7 +94,7 @@ describe('MyTreePage', () => {
 
   it('닉네임이 거절되면 안내를 보여 주고 입력한 닉네임은 남긴다', async () => {
     renderRoute('/me')
-    const input = await screen.findByLabelText('닉네임을 정해 주세요')
+    const input = await screen.findByLabelText('닉네임')
     const original = client.apiRequest
     vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
       path === '/trees'
@@ -85,8 +105,9 @@ describe('MyTreePage', () => {
     )
 
     await userEvent.type(input, '나쁜 닉네임')
+    await userEvent.click(screen.getByRole('button', { name: '확인' }))
     await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
-    await userEvent.click(screen.getByRole('button', { name: '트리 만들기' }))
+    await userEvent.click(screen.getByRole('button', { name: /의 트리 만들기/ }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('사용할 수 없는 표현이 있어요')
     expect(input).toHaveValue('나쁜 닉네임')
@@ -103,6 +124,16 @@ describe('MyTreePage', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(spy).not.toHaveBeenCalledWith('/me', expect.objectContaining({ method: 'DELETE' }))
     expect(router.state.location.pathname).toBe('/me')
+  })
+
+  it('탈퇴 확인 창은 바깥 영역을 눌러도 닫힌다', async () => {
+    renderRoute('/me')
+
+    await userEvent.click(await screen.findByRole('button', { name: '탈퇴하기' }))
+    await screen.findByRole('alertdialog')
+    await userEvent.click(document.querySelector('[data-slot="alert-dialog-overlay"]')!)
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 
   it('탈퇴하면 최근 로그인 기록을 지우고 랜딩으로 간다', async () => {
