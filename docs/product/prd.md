@@ -100,10 +100,10 @@
    ├── 편지 받기 ──▶ [내 트리 /me] (로그인 전이면 [로그인 /login])
    └── 편지 보내기 ──▶ [?step=send] 누구에게 보낼까?
           ├── 포켓몬 ──▶ [포켓몬 트리 찾기 /pokemon] ──▶ [포켓몬 트리 /pokemon/:dexNo]
-          │                 ──▶ [편지 쓰기 /pokemon/:dexNo/write] (로그인) ──▶ [볼 선택 .../write/ball] ──▶ [전송 완료 .../sent]
+          │                 ──▶ [편지 쓰기 /pokemon/:dexNo/write] (로그인) ──▶ [전송 완료 .../sent]
           ├── 친구 ──▶ (이동 없음) "친구가 보내 준 링크로 들어오면…" 안내 5초
           └── 포켓몬 유나이트 ──▶ [유나이트 작별 트리 /unite-tree] (접수 마감 뒤에는 [?step=unite] 안내)
-                            ──▶ [작별 편지 쓰기 /unite-tree/write] ──▶ [유나이트 포켓몬 선택 .../write/pokemon] ──▶ [전송 완료 /unite-tree/sent]
+                            ──▶ [작별 편지 쓰기 /unite-tree/write] ──▶ [전송 완료 /unite-tree/sent]
 
 [로그인 /login] ──(처음, 닉네임 없음)──▶ [/me 의 닉네임 입력] ──트리 자동 생성──▶ 가려던 화면 또는 [내 트리 /me]
 
@@ -111,7 +111,7 @@
    └── 장식 누르기 ──▶ (12/25 전) 닉네임·삭제  /  (12/25~) 편지 창, 답장 창
    (받은 포켓몬 /me/collection 은 P1 미구현, #149)
 
-[공유 링크 /t/:treeId] ──▶ [메시지 작성 /t/:treeId/write] ──▶ [포켓몬 선택 .../write/pokemon], [볼 선택 .../write/ball] ──▶ [전송 완료 /t/:treeId/sent]
+[공유 링크 /t/:treeId] ──▶ [메시지 작성 /t/:treeId/write] ──▶ [전송 완료 /t/:treeId/sent]
        (방문자·작성자)
 
 [공통 하단] 비공식 팬 프로젝트 고지 · 개인정보 처리방침 /privacy · 연락처
