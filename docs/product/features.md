@@ -1,6 +1,6 @@
 # 기능 정의서
 
-> 버전 2.9 · 2026-12-16 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 2.10 · 2026-12-16 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%)
 > 2026-12-01 개정 (#66): MVP 재설정. 로그인 후 닉네임 입력과 트리 자동 생성, 포켓몬 공용 트리(PUB), 랜딩 인기 트리(LND), 유나이트 작별 트리(UNI), 1/31 읽기 전용과 3/23 종료. 유저 시나리오는 [v2.0](user-scenarios.md)
@@ -23,6 +23,8 @@
 > 2026-12-16 개정 (#121): GA4 추가 이벤트를 정의하고 구현(F-ANL)
 >
 > 2026-12-16 개정: 유나이트·포켓몬 트리에 공유 버튼과 전용 링크 미리보기 설명
+>
+> 2026-12-17 개정 (#121): 공유 링크에 유입 표시(utm), `letter_input` 이벤트 추가
 
 ## 우선순위
 
@@ -67,6 +69,7 @@
 |---|---|---|
 | `page_view` | 화면이 바뀜 | `pokemon_dex_no`(포켓몬 트리 화면) |
 | `pokemon_tap` | 그림 속 포켓몬을 누름 | `pokemon_name`, `place`: `landing` / `pokemon_tree` / `write` / `sent`, `pokemon_dex_no`(포켓몬 화면) |
+| `letter_input` | 편지 칸에 글자를 처음 입력함 (화면마다 한 번, 내용은 보내지 않음) | (없음. 화면은 `page_path`로 구분) |
 | `search_use` | 포켓몬 검색 칸에 입력함 (화면마다 한 번, 검색어는 보내지 않음) | (없음) |
 | `shiny_win` | 색이 다른 포켓몬이 나옴 | `pokemon_dex_no`, `pokemon_name`, `source`: `auto` / `choose` |
 | `error_view` | 없는 화면이나 못 보내는 안내를 봄 | `error_code`: `PAGE_NOT_FOUND` / `TREE_NOT_FOUND` / `POKEMON_NOT_FOUND` / `TREE_FULL` / `LETTER_LIMIT` / `LETTER_BLOCKED` / `UNITE_COOLDOWN` |
@@ -83,7 +86,7 @@
 | `logout`, `withdraw` | 로그아웃, 탈퇴 | (없음) |
 | `button_click` | 주요 버튼·링크를 누름 | `button_id` (코드의 `data-track` 값) |
 
-`letter_send`에는 고른 포켓몬 도감 번호(`pokemon_dex_no`)와 볼(`ball_id`)도, 포켓몬·유나이트 편지에는 `pokemon_name`도 보낸다. 트리 삭제 기능은 없고 탈퇴(`withdraw`)가 트리를 지운다. 이탈률은 GA4 기본 수집(참여 세션)으로 본다.
+`letter_send`에는 고른 포켓몬 도감 번호(`pokemon_dex_no`)와 볼(`ball_id`)도, 포켓몬·유나이트 편지에는 `pokemon_name`도 보낸다. 트리 삭제 기능은 없고 탈퇴(`withdraw`)가 트리를 지운다. 이탈률은 GA4 기본 수집(참여 세션)으로 본다. 공유 버튼이 만드는 링크에는 `utm_source=share`, `utm_medium`(`web_share` / `copy_link`), `utm_campaign`(`friend` / `pokemon` / `unite`)을 붙여 공유로 들어온 방문을 구분한다.
 
 **규칙**
 
