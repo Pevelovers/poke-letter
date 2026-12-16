@@ -7,10 +7,21 @@
 
 | 항목 | 내용 |
 |---|---|
+| Git | 저장소를 받는다 |
 | Docker Desktop | 로컬 DB(MySQL 8.4, `compose.yaml`)와 테스트(Testcontainers)에 필요하다. **켜져 있지 않으면 `./gradlew build`가 실패한다** |
-| JDK 25 | 설치하지 않아도 된다. Gradle이 자동으로 내려받는다 |
+| JDK | **17 이상을 하나 직접 설치한다** (25 권장). `./gradlew`를 실행하는 데 필요하고, 없으면 `no 'java' command could be found` 오류로 끝난다. 컴파일에 쓰는 JDK 25는 없으면 Gradle이 자동으로 내려받는다 |
+| Node.js 24, pnpm | 화면까지 함께 띄울 때만 필요하다 (2-6) |
 | MySQL | 로컬은 compose의 8.4 LTS. 운영은 8.0.16 이상이어야 한다 (CHECK 제약) |
-| 인터넷 | 시드가 PokéAPI(`pokeapi.co`)를 호출한다. 처음 한 번 몇 분 걸린다 |
+| 인터넷 | 처음 한 번 Gradle·JDK·라이브러리를 내려받고, 시드가 PokéAPI(`pokeapi.co`)를 호출한다. 몇 분 걸린다 |
+
+macOS에서 JDK를 설치하고 확인하는 예 ([Homebrew](https://brew.sh) 사용):
+
+```bash
+brew install --cask temurin@25
+java -version   # 17 이상이면 된다
+```
+
+이 문서의 명령은 macOS·Linux 셸 기준이다. Windows는 `gradlew.bat`을 쓰고, 나머지 명령은 Git Bash에서 실행한다.
 
 ### 따로 받아야 하는 것 (저장소에 없다)
 
@@ -25,7 +36,12 @@
 
 ## 2. 처음 세팅하기
 
-저장소 루트에서 시작한다.
+저장소를 받고 루트에서 시작한다.
+
+```bash
+git clone https://github.com/Pevelovers/poke-letter.git
+cd poke-letter
+```
 
 ### 2-1. DB 띄우기
 
@@ -88,6 +104,12 @@ cp .env.example .env   # 처음 한 번. 받은 OAuth 키를 채운다 (빈 값�
 - OAuth 키가 없어도 앱은 뜬다 (자리표시 값 `local-placeholder`). 실제 소셜 로그인만 안 된다
 - 개인 설정은 커밋되지 않는 `application-local.yml`에 두고 `--spring.profiles.active=dev,local`로 켠다
 
+IDE에서 실행할 때 (IntelliJ 기준):
+
+- `backend/`를 Gradle 프로젝트로 연다. 프로젝트 SDK는 25를 고른다
+- 실행 설정의 Active profiles는 `dev`, **Working directory는 `backend/`**로 둔다. 다른 폴더면 `backend/.env`를 읽지 못한다
+- Lombok을 쓰므로 annotation processing을 켠다
+
 개발용 로그인 (OAuth 없이 테스트 사용자로 로그인):
 
 ```bash
@@ -110,7 +132,56 @@ docker compose exec mysql mysql -upokeletter -ppokeletter pokeletter \
   -e "SELECT COUNT(*) FROM characters; SELECT COUNT(*) FROM balls; SELECT COUNT(*) FROM unite_characters; SELECT version, description FROM flyway_schema_history;"
 ```
 
-### 2-5. DB를 처음부터 다시 만들기
+### 2-5. 쓰기 API 시험과 시험용 편지
+
+로그인이 필요한 `POST`·`DELETE`는 CSRF(위조 요청 방지) 토큰을 `X-XSRF-TOKEN` 헤더로 보내야 한다. 없으면 `403`이다.
+
+- **Swagger UI**: 토큰을 알아서 붙인다. `POST /dev/login`을 먼저 실행한 뒤 다른 API를 "Try it out"으로 호출한다
+- **curl**: 로그인 뒤 아무 `GET`을 한 번 부르면 `XSRF-TOKEN` 쿠키를 받는다. 그 값을 헤더에 넣는다
+
+시드에는 편지가 없다. 아래는 테스트 사용자 12명이 피카츄(도감 번호 25)에게 한 통씩 보내는 예다 (편지 12통 = 트리 2쪽). `dev` 서버가 떠 있어야 한다.
+
+```bash
+send_letter() {   # $1 사용자 ID (닉네임으로도 쓴다, 1~10자), $2 도감 번호
+  jar="/tmp/pokeletter-$1.txt"
+  curl -s -c "$jar" -X POST "http://localhost:8080/dev/login?provider=KAKAO&id=$1"
+  curl -s -b "$jar" -c "$jar" -o /dev/null http://localhost:8080/api/v1/me
+  token=$(awk '$6=="XSRF-TOKEN"{print $7}' "$jar")
+  # 닉네임 정하기(트리 만들기). 이미 있으면 409가 나오고 그대로 진행한다
+  curl -s -o /dev/null -b "$jar" -c "$jar" -H "X-XSRF-TOKEN: $token" -H 'Content-Type: application/json' \
+    -d "{\"nickname\":\"$1\"}" http://localhost:8080/api/v1/trees
+  curl -s -o /dev/null -w "$1 -> %{http_code}\n" -b "$jar" -c "$jar" -H "X-XSRF-TOKEN: $token" -H 'Content-Type: application/json' \
+    -d "{\"requestId\":\"$(uuidgen)\",\"content\":\"메리 크리스마스!\",\"ballId\":1,\"allowMasking\":false}" \
+    "http://localhost:8080/api/v1/pokemon-trees/$2/letters"
+}
+
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do send_letter "tester$i" 25; done   # 모두 201이면 성공
+```
+
+- 한 사용자는 3시간 구간마다 3통, 같은 포켓몬에게는 1통만 보낸다. 다시 돌리면 `409`가 나오니 사용자 ID를 바꾼다
+- 랜딩 인기 트리와 인기 포켓몬 순위는 구간마다 한 번만 세어 서버 메모리에 둔다. 새로 넣은 편지를 바로 보려면 서버를 다시 시작한다
+- 공개 후 화면은 `REVEAL_AT`을 지난 시각으로 두고 서버를 켠다 (3장)
+
+### 2-6. 화면(FE)과 함께 띄우기
+
+`dev` 서버를 켜 둔 채 다른 터미널에서, 저장소 루트 기준으로:
+
+```bash
+cd frontend
+corepack enable                          # pnpm 사용 설정 (처음 한 번)
+pnpm install
+echo 'VITE_API_MOCK=false' > .env.local  # 처음 한 번. 없으면 백엔드를 부르지 않는 목(가짜 데이터) 모드로 뜬다
+pnpm dev                                 # http://localhost:5173  (/api 요청은 8080으로 넘긴다)
+```
+
+**브라우저에서 로그인하기.** 화면의 소셜 로그인 버튼은 로컬에서 동작하지 않는다. 개발 서버가 `/api`만 백엔드로 넘기기 때문이다. 8080에서 로그인하면 `localhost` 쿠키를 5173이 함께 쓴다.
+
+| 방법 | 순서 |
+|---|---|
+| 개발용 로그인 (키 없이) | http://localhost:8080/swagger-ui.html 에서 `POST /dev/login`을 실행 → http://localhost:5173/me 를 연다 |
+| 실제 소셜 로그인 (키 필요) | http://localhost:8080/oauth2/authorization/kakao (또는 `google`)를 연다 → 로그인 뒤 http://localhost:5173/me 를 연다 |
+
+### 2-7. DB를 처음부터 다시 만들기
 
 **로컬 데이터가 모두 지워진다.**
 
@@ -166,12 +237,13 @@ TZ=UTC ./gradlew test    # CI는 UTC JVM에서도 돌린다. 시간이 걸린 �
 - API를 바꾸면 컨트롤러에 springdoc 어노테이션을 남긴다. FE는 이 명세로 타입을 만든다 (`pnpm api:generate`)
 - API 계약의 단일 출처는 [`docs/api/api-spec.md`](api/api-spec.md), 정책은 [`docs/product/policies.md`](product/policies.md)다. 새 API·변경은 `[api]` 이슈로 계약부터 정한다
 - 커밋·브랜치·PR 규칙은 [AGENTS.md](../AGENTS.md)
+- **`main`에 병합하면 운영에 배포된다.** CI가 통과하면 GitHub Actions가 자동으로 배포하고, 마이그레이션도 운영 DB에 적용된다. 2026-12-23부터는 자동 배포를 멈춘다 (`deploy/README.md`)
 
 ## 6. 최근 변경사항 (2026-12-16 기준)
 
 | 변경 | 내용 | 관련 |
 |---|---|---|
 | 편지 구간 3시간 | 공용 편지 한도(1인 3통, 같은 포켓몬 1통)와 랜딩 인기 트리가 KST 0·3·6·9·12·15·18·21시에 시작하는 3시간 구간을 쓴다 (`LetterWindow`) | #272, POL-PUB-05, POL-LND-01 |
-| 인기 포켓몬 API (병합 대기) | `GET /api/v1/pokemon-trees/popular`: 랜딩과 같은 집계로 1·1·2·3위 방식 3위까지, 많아야 5개. 계약 확정, PR #293 검토 중 | #271, #286, POL-PUB-13 |
+| 인기 포켓몬 API | `GET /api/v1/pokemon-trees/popular`: 랜딩과 같은 집계로 1·1·2·3위 방식 3위까지, 많아야 5개. 화면도 이 API를 쓴다 | #271, #286, #287, POL-PUB-13 |
 | 공유 링크 미리보기 | `/t/{treeId}`가 FE `index.html`의 기본 메타 태그를 트리별 태그로 바꾼다. 설명은 서비스 이름과 부제만 | #269, #275 |
 | 피카츄 그림 | 피카츄는 암컷 그림으로 시드한다 (이로치 포함) | #264 |
