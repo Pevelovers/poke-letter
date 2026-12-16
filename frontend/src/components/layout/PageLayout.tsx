@@ -67,12 +67,12 @@ export function PageLayout({
             >
               {scene}
             </SceneBackground>
-            <main className={cn('flex flex-1 flex-col px-4 py-6', className)}>{children}</main>
+            <main className={cn('flex flex-1 flex-col px-4 pt-4 pb-6', className)}>{children}</main>
           </>
         ) : actions ? (
           // 배경은 본문(children) 영역에만 깔고, 버튼은 그 아래 배경 밖에 놓는다
           <main className="flex flex-1 flex-col pb-6" data-time={daytime ? 'day' : 'night'}>
-            <div className="relative px-4 pb-4">
+            <div className="relative px-4 py-4">
               {!plainBackground && (
                 <div
                   aria-hidden
@@ -86,7 +86,7 @@ export function PageLayout({
           </main>
         ) : (
           <main
-            className="relative flex flex-1 flex-col px-4 pb-6"
+            className="relative flex flex-1 flex-col px-4 pt-4 pb-6"
             data-time={daytime ? 'day' : 'night'}
           >
             {/*

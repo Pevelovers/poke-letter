@@ -1,9 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, Navigate, useNavigate } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
-import { ballsQuery, meQuery, pokemonTreeQuery, queryKeys, writePublicLetter } from '@/api/queries'
+import {
+  ballsQuery,
+  configQuery,
+  meQuery,
+  pokemonTreeQuery,
+  queryKeys,
+  reportPublicLetter,
+  writePublicLetter,
+} from '@/api/queries'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { PixelButton } from '@/components/common/PixelButton'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
@@ -11,9 +19,17 @@ import { PixelImage } from '@/components/common/PixelImage'
 import { TextAreaField } from '@/components/common/TextField'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { spriteSize } from '@/config/assets'
-import { RandomIconButton } from '@/components/message/RandomButton'
-import { SelectionCard } from '@/components/message/SelectionCard'
+import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
+import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
+import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
+import { DecorationPager } from '@/components/tree/DecorationPager'
+import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
+import { useIdleLine } from '@/hooks/useIdleLine'
+import { useNow } from '@/hooks/useNow'
+import { useRevealRefetch } from '@/hooks/useRevealRefetch'
+import { toPublicDecoration } from '@/lib/public-letter-decoration'
+import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 import { pickRandom } from '@/lib/random'
 import { writeBlockedReason } from '@/lib/public-letter-quota'
 import { QuotaNotice } from '@/components/pokemon/QuotaNotice'
@@ -36,7 +52,13 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
   const draft = useDraft(key)
   const update = useDraftStore((state) => state.update)
   const clear = useDraftStore((state) => state.clear)
-  const tree = useQuery(pokemonTreeQuery(dexNo, 0))
+  const [page, setPage] = useState(0)
+  const [openLetter, setOpenLetter] = useState<{ letterId: number; nickname: string } | null>(null)
+  const now = useNow()
+  const { line, nextLine } = useIdleLine()
+  const { data: config } = useQuery(configQuery)
+  const tree = useQuery({ ...pokemonTreeQuery(dexNo, page), placeholderData: keepPreviousData })
+  useRevealRefetch(config?.revealAt, tree.data?.revealed)
   const me = useQuery(meQuery)
   const { data: balls } = useQuery(ballsQuery)
   const ball = balls?.balls.find((item) => item.ballId === draft.ballId)
@@ -88,7 +110,7 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
         goNickname()
       } else if (error.code === 'LETTER_LIMIT' || error.code === 'POKEMON_LETTER_LIMIT') {
         // 다른 기기에서 보냈을 수 있다. 한도를 다시 받아 이유와 다시 보낼 시각을 보여 준다
-        void queryClient.invalidateQueries({ queryKey: queryKeys.pokemonTree(dexNo, 0) })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.pokemonTree(dexNo, page) })
       } else if (error.code === 'LETTERS_CLOSED') {
         setFormError(strings.pokemonTree.lettersClosed)
       } else if (error.status === 422) {
@@ -120,7 +142,9 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
   }
 
   const blockedReason = tree.data ? writeBlockedReason(tree.data) : null
-  const name = tree.data?.pokemon.name ?? ''
+  const data = tree.data
+  const name = data?.pokemon.name ?? ''
+  const decorations = data?.decorations.map(toPublicDecoration) ?? []
 
   const goBack = () => void navigate({ to: '/pokemon/$dexNo', params: { dexNo: String(dexNo) } })
 
@@ -146,42 +170,24 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
 
   return (
     <PageLayout
-      className="gap-5"
-      actions={
-        <>
-          {tree.data?.me && (
-            <>
-              <QuotaNotice
-                blockedReason={blockedReason}
-                left={tree.data.me.limit - tree.data.me.sentInWindow}
-                limit={tree.data.me.limit}
-                replyReserved={tree.data.me.replyReserved ? name : null}
-              />
-              {formError && (
-                <p role="alert" className="text-center text-sm text-destructive">
-                  {formError}
-                </p>
-              )}
-              <PixelActionButton
-                type="submit"
-                form={FORM_ID}
-                disabled={blockedReason !== null}
-                pending={mutation.isPending}
-                pendingLabel={strings.pokemonWrite.sending}
-              >
-                {strings.pokemonWrite.send}
-              </PixelActionButton>
-            </>
-          )}
-          <PixelButton border={pixelBorder.dialog} fill={pixelFill} onClick={goBack}>
-            {strings.common.back}
-          </PixelButton>
-          {tree.data?.me && (
-            <p className="text-center text-xs text-muted-foreground">
-              {strings.pokemonWrite.autosaved}
-            </p>
-          )}
-        </>
+      // 불러오는 동안에는 부제를 비워 둔다 (기본 부제가 잠깐 보였다 바뀌지 않게)
+      subtitle={data ? strings.pokemonTree.headerSubtitle(name) : ''}
+      className="gap-4"
+      // 트리 보기 화면과 같은 장면(트리·걷는 포켓몬·대화상자)을 위에 두고, 작성 칸은 그 아래 배경 밖에 둔다
+      sceneZoom
+      sceneBottomInset={SCENE_DIALOG_INSET}
+      scene={
+        <div className="flex flex-col gap-3">
+          <FittedTreeScene
+            decorations={decorations}
+            now={now}
+            walker={data && { imageUrl: data.pokemon.imageUrl, name, onPress: nextLine }}
+            onDecorationClick={(decoration) =>
+              setOpenLetter({ letterId: decoration.messageId, nickname: decoration.nickname })
+            }
+          />
+          <PokemonIdleDialog name={data?.pokemon.name} line={line} />
+        </div>
       }
     >
       {/* 헤더에는 서비스 이름과 부제를 두므로 화면 제목은 읽기용으로만 둔다 */}
@@ -190,6 +196,7 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
       {tree.isError && !tree.data && (
         <p className="py-20 text-center">{strings.common.networkError}</p>
       )}
+      {data && data.letterCount > 0 && <DecorationPager page={data.page} onPageChange={setPage} />}
       {tree.data?.me && (
         <form
           id={FORM_ID}
@@ -211,36 +218,97 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
             error={contentError}
           />
 
-          <SelectionCard
-            link={(props) => (
-              <Link to="/pokemon/$dexNo/write/ball" params={{ dexNo: String(dexNo) }} {...props} />
-            )}
-            label={strings.pokemonWrite.ball}
-            value={ball?.name ?? ''}
-            image={
-              ball && (
-                <PixelImage
-                  src={ball.imageUrl}
-                  alt=""
-                  width={spriteSize.ball.width}
-                  height={spriteSize.ball.height}
-                  scale={2}
-                />
-              )
-            }
-            random={
-              <RandomIconButton
-                ariaLabel={strings.random.ballLabel}
-                disabled={!balls}
-                onClick={() => {
-                  const picked = pickRandom(balls?.balls ?? [])
-                  if (picked) update(key, { ballId: picked.ballId })
-                }}
-              />
-            }
-          />
+          <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-2">
+            <Link
+              to="/pokemon/$dexNo/write/ball"
+              params={{ dexNo: String(dexNo) }}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span className="flex size-14 shrink-0 items-center justify-center">
+                {ball && (
+                  <PixelImage
+                    src={ball.imageUrl}
+                    alt=""
+                    width={spriteSize.ball.width}
+                    height={spriteSize.ball.height}
+                    scale={2}
+                  />
+                )}
+              </span>
+              <span className="flex min-w-0 flex-col">
+                <span className="text-xs text-muted-foreground">{strings.pokemonWrite.ball}</span>
+                <span className="truncate font-game text-base">{ball?.name ?? ''}</span>
+              </span>
+            </Link>
+            <PixelButton
+              type="button"
+              border={pixelBorder.dialog}
+              fill={pixelFill}
+              className="w-auto shrink-0 px-4"
+              aria-label={strings.random.ballLabel}
+              disabled={!balls}
+              onClick={() => {
+                const picked = pickRandom(balls?.balls ?? [])
+                if (picked) update(key, { ballId: picked.ballId })
+              }}
+            >
+              {strings.random.button}
+            </PixelButton>
+          </div>
         </form>
       )}
+      <div className="flex flex-col gap-2">
+        {tree.data?.me && (
+          <>
+            <QuotaNotice
+              blockedReason={blockedReason}
+              left={tree.data.me.limit - tree.data.me.sentInWindow}
+              limit={tree.data.me.limit}
+              replyReserved={tree.data.me.replyReserved ? name : null}
+            />
+            {formError && (
+              <p role="alert" className="text-center text-sm text-destructive">
+                {formError}
+              </p>
+            )}
+            <PixelActionButton
+              type="submit"
+              form={FORM_ID}
+              disabled={blockedReason !== null}
+              pending={mutation.isPending}
+              pendingLabel={strings.pokemonWrite.sending}
+            >
+              {strings.pokemonWrite.send}
+            </PixelActionButton>
+          </>
+        )}
+        <PixelButton border={pixelBorder.dialog} fill={pixelFill} onClick={goBack}>
+          {strings.common.back}
+        </PixelButton>
+        {tree.data?.me && (
+          <p className="text-center text-xs text-muted-foreground">
+            {strings.pokemonWrite.autosaved}
+          </p>
+        )}
+      </div>
+      {data &&
+        openLetter &&
+        (data.revealed ? (
+          <PublicLetterDialog
+            dexNo={dexNo}
+            letterId={openLetter.letterId}
+            loggedIn={data.me !== undefined}
+            onClose={() => setOpenLetter(null)}
+          />
+        ) : (
+          <LockedLetterDialog
+            nickname={openLetter.nickname}
+            report={() => reportPublicLetter(openLetter.letterId)}
+            loggedIn={data.me !== undefined}
+            returnTo={returnHere}
+            onClose={() => setOpenLetter(null)}
+          />
+        ))}
     </PageLayout>
   )
 }
