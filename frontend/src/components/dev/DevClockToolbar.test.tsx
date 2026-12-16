@@ -60,7 +60,7 @@ describe('임시 시계 (목 모드 테스트 도구)', () => {
     // 앱의 목처럼 편지가 없는 상태에서 시작한다
     resetMockState()
     renderRoute('/t/demoTree01')
-    await screen.findByRole('link', { name: '메시지 남기기' })
+    await screen.findByRole('link', { name: '편지 남기기' })
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)
 
     await userEvent.click(screen.getByRole('button', { name: '샘플 편지' }))

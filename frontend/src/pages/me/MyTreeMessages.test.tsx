@@ -47,7 +47,7 @@ describe('공개 후 내 트리의 친구 메시지', () => {
     await openFriendMessagePage()
     await userEvent.click(await screen.findByRole('button', { name: '이슬의 장식' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '이슬의 메시지' })
+    const dialog = await screen.findByRole('dialog', { name: '이슬의 편지' })
     const letter = await within(dialog).findByText('메리 크리스마스, 올해도 고마웠어!')
     expect(letter).toBeInTheDocument()
     // 편지 내용은 선택·복사할 수 있다 (화면의 다른 글자는 선택되지 않는다, #218)
@@ -77,7 +77,7 @@ describe('공개 후 내 트리의 친구 메시지', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '이슬의 장식' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '이슬의 메시지' })
+    const dialog = await screen.findByRole('dialog', { name: '이슬의 편지' })
     expect(within(dialog).getByText('12월 25일에 열려요')).toBeInTheDocument()
     expect(within(dialog).queryByText(/메리 크리스마스/)).not.toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: '삭제하기' })).toBeInTheDocument()
@@ -88,9 +88,9 @@ describe('받은 메시지 삭제', () => {
   afterEach(() => vi.restoreAllMocks())
 
   async function openDeleteConfirm() {
-    const dialog = await screen.findByRole('dialog', { name: '이슬의 메시지' })
+    const dialog = await screen.findByRole('dialog', { name: '이슬의 편지' })
     await userEvent.click(await within(dialog).findByRole('button', { name: '삭제하기' }))
-    return screen.findByRole('alertdialog', { name: '이 메시지를 삭제할까요?' })
+    return screen.findByRole('alertdialog', { name: '이 편지를 삭제할까요?' })
   }
 
   it('공개 전에도 확인 창을 거쳐 삭제하면 장식과 메시지 수가 줄어든다', async () => {
@@ -115,7 +115,7 @@ describe('받은 메시지 삭제', () => {
 
     await openFriendMessagePage()
     await userEvent.click(await screen.findByRole('button', { name: '이슬의 장식' }))
-    const dialog = await screen.findByRole('dialog', { name: '이슬의 메시지' })
+    const dialog = await screen.findByRole('dialog', { name: '이슬의 편지' })
     expect(await within(dialog).findByText(/메리 크리스마스/)).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: '삭제하기' }))
     await userEvent.click(
@@ -137,7 +137,7 @@ describe('받은 메시지 삭제', () => {
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(spy.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false)
-    expect(screen.getByRole('dialog', { name: '이슬의 메시지' })).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: '이슬의 편지' })).toBeInTheDocument()
   })
 
   it('삭제에 실패하면 안내를 보여 주고 메시지를 그대로 둔다', async () => {

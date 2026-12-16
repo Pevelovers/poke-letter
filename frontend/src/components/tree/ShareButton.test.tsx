@@ -52,7 +52,7 @@ describe('ShareButton', () => {
 
     await user.click(screen.getByRole('button', { name: '공유하기' }))
 
-    expect(share).toHaveBeenCalledWith({ title: '지우의 트리에 메시지를 남겨 주세요', url: URL })
+    expect(share).toHaveBeenCalledWith({ title: '지우의 트리에 마음을 남겨주세요', url: URL })
     expect(writeText).not.toHaveBeenCalled()
   })
 
