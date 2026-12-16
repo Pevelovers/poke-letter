@@ -203,6 +203,7 @@ export const strings = {
   },
   pokemonTree: {
     findTitle: '포켓몬 트리 찾기',
+    shareTitle: '모험을 함께한 동료에게 마음을 전하세요',
     findEntry: '포켓몬 트리 찾기',
     searchLabel: '포켓몬 이름, 도감 번호',
     searchPlaceholder: '포켓몬 이름, 초성, 도감 번호',
@@ -251,6 +252,7 @@ export const strings = {
   unite: {
     /** 헤더 부제 (유나이트 화면만 기본 부제 대신 쓴다) */
     headerSubtitle: '— 바이바이, 포켓몬 유나이트!',
+    shareTitle: '바이바이, 포켓몬 유나이트!',
     title: '포켓몬 유나이트 작별 트리',
     description: '에오스섬에서의 추억을 모두와 공유해줘!',
     letterCount: (count: number) => `작별 편지 ${count}통`,

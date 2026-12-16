@@ -15,6 +15,7 @@ import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
 import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
+import { ShareButton } from '@/components/tree/ShareButton'
 import { strings } from '@/config/strings'
 import { useIdleLine } from '@/hooks/useIdleLine'
 import { useNow } from '@/hooks/useNow'
@@ -111,6 +112,16 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
 
       <div className="flex flex-col gap-2">
         {data && <WriteEntry dexNo={dexNo} tree={data} />}
+        {data && (
+          <ShareButton
+            // 다른 포켓몬으로 바뀌면 "복사했어요" 안내를 지운다
+            key={dexNo}
+            path={`/pokemon/${dexNo}`}
+            title={strings.pokemonTree.shareTitle}
+            targetType="pokemon"
+            variant="secondary"
+          />
+        )}
         {/* 트리 찾기로 돌아간다. 공유 링크로 바로 들어와도 갈 곳이 있게 브라우저 기록 대신 주소로 간다 */}
         <PixelButton border={pixelBorder.dialog} fill={pixelFill} asChild>
           <Link to="/pokemon">{strings.common.back}</Link>

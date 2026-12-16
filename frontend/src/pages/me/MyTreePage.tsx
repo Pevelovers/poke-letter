@@ -188,7 +188,11 @@ function MyTree({
         <p className="text-center text-sm text-muted-foreground">{strings.me.emptyTree}</p>
       )}
 
-      <ShareButton treeId={tree.treeId} treeName={strings.common.treeTitle(tree.ownerNickname)} />
+      <ShareButton
+        path={`/t/${tree.treeId}`}
+        title={strings.me.shareTitle(strings.common.treeTitle(tree.ownerNickname))}
+        targetType="friend"
+      />
 
       {openMessage &&
         (revealed ? (

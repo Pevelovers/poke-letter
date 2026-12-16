@@ -31,7 +31,13 @@ describe('ShareButton', () => {
       value: { writeText },
       configurable: true,
     })
-    render(<ShareButton treeId="aB3dE5fG7h" treeName="지우의 트리" />)
+    render(
+      <ShareButton
+        path="/t/aB3dE5fG7h"
+        title="지우의 트리에 마음을 남겨주세요"
+        targetType="friend"
+      />,
+    )
     return user
   }
 
