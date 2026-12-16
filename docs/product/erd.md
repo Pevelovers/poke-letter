@@ -163,7 +163,7 @@ erDiagram
 | owner_id | `bigint` | NOT NULL, UNIQUE, FK → users.id ON DELETE CASCADE | UNIQUE로 1인 1트리 보장 (POL-TRE-01). 탈퇴 7일 뒤 계정을 지울 때 함께 지워진다 |
 | created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | |
 
-- 트리 이름 컬럼(`name`)은 V2에서 지웠다. 화면에는 트리 주인 닉네임(`users.nickname`)으로 `{닉네임} 의 트리`를 보여 준다 (#58)
+- 트리 이름 컬럼(`name`)은 V2에서 지웠다. 화면에는 트리 주인 닉네임(`users.nickname`)으로 `{닉네임}의 트리`를 보여 준다 (#58)
 
 ### messages — 편지 (장식)
 
