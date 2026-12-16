@@ -11,6 +11,7 @@ configure({ asyncUtilTimeout: 3000 })
 // 목 API 상태와 임시 저장은 테스트마다 처음부터 시작한다. 앱 목에는 가짜 편지가 없어서 테스트용 편지를 채운다 (#209)
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   resetMockState()
   seedMockLetters()
   useDraftStore.setState({ drafts: {} })

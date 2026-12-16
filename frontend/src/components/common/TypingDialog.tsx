@@ -10,28 +10,20 @@ import { useTypewriter } from '@/hooks/useTypewriter'
  * - 나오는 중에 누르면 전체를 바로 보여 준다. 안에 버튼이 있다면 글이 다 나오기를 기다리지 않고 누를 수 있다
  * - 문구(`text`)가 바뀌면 처음부터 다시 쓴다
  * - 문구가 다 나오면 `onTyped`를 한 번 부른다 (그 뒤 몇 초 동안 보여 주고 문구를 바꾸고 싶을 때)
+ * - 문구를 감싸는 태그는 기본이 `h1`이다. 화면에 제목이 따로 있으면 `as="p"`로 둔다
  */
-export function TypingDialog({
-  text,
-  className,
-  onTyped,
-}: {
+interface TypingDialogProps {
   text: string
   className?: string
   onTyped?: () => void
-}) {
-  return <TypingDialogBody key={text} text={text} className={className} onTyped={onTyped} />
+  as?: 'h1' | 'p'
 }
 
-function TypingDialogBody({
-  text,
-  className,
-  onTyped,
-}: {
-  text: string
-  className?: string
-  onTyped?: () => void
-}) {
+export function TypingDialog(props: TypingDialogProps) {
+  return <TypingDialogBody key={props.text} {...props} />
+}
+
+function TypingDialogBody({ text, className, onTyped, as: Text = 'h1' }: TypingDialogProps) {
   const { visible, hidden, done, skip } = useTypewriter(text)
   // 부모가 새 함수를 넘겨도 다시 부르지 않도록, 문구가 다 나온 순간에만 최신 함수를 한 번 부른다
   const typed = useEffectEvent(() => onTyped?.())
@@ -40,10 +32,10 @@ function TypingDialogBody({
   }, [done])
   return (
     <DialogFrame className={className} onClick={skip}>
-      <h1 className="text-[length:inherit] leading-[inherit] whitespace-pre-line">
+      <Text className="text-[length:inherit] leading-[inherit] whitespace-pre-line">
         <span data-testid="typed-text">{visible}</span>
         <span className="opacity-0">{hidden}</span>
-      </h1>
+      </Text>
     </DialogFrame>
   )
 }
