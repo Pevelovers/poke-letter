@@ -22,12 +22,13 @@ describe('이용 통계의 개인정보 경계 (POL-PRV-09)', () => {
     trackPageView()
     track('logout')
 
-    expect(window.dataLayer?.[0]).toMatchObject({
+    const sent = (window.dataLayer ?? []).filter((entry) => 'event' in entry)
+    expect(sent[0]).toMatchObject({
       event: 'page_view',
       page_path: '/pokemon/25/sent',
       pokemon_dex_no: 25,
     })
-    expect(window.dataLayer?.[1]).toHaveProperty('pokemon_dex_no', undefined)
+    expect(sent[1]).toHaveProperty('pokemon_dex_no', undefined)
     expect(JSON.stringify(window.dataLayer)).not.toContain('지우')
   })
 
@@ -36,8 +37,15 @@ describe('이용 통계의 개인정보 경계 (POL-PRV-09)', () => {
     initAnalytics('GTM-TEST')
 
     const events = window.dataLayer ?? []
-    expect(events[0]).toMatchObject({ page_location: `${window.location.origin}/t/:id` })
-    expect(events[1]).toMatchObject({ event: 'gtm.js' })
+    const masked = `${window.location.origin}/t/:id`
+    // 모든 Google 태그에 적용하는 gtag('set') 명령과 GTM 변수가 gtm.js보다 앞선다
+    expect(Array.from(events[0] as unknown as ArrayLike<unknown>)).toMatchObject([
+      'set',
+      { page_location: masked, send_page_view: false },
+    ])
+    expect(events[1]).toMatchObject({ page_location: masked })
+    expect(events[2]).toMatchObject({ event: 'gtm.js' })
+    // 객체가 아니라 arguments라서 JSON으로 바꿔도 값이 남는다
     expect(JSON.stringify(events)).not.toContain('SECRET')
     document.head.querySelector('script[src*="googletagmanager"]')?.remove()
   })
