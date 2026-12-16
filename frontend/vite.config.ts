@@ -6,6 +6,8 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 
+import { ogPages } from './og-pages.ts'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -14,6 +16,7 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
+    ogPages(),
   ],
   resolve: {
     alias: {

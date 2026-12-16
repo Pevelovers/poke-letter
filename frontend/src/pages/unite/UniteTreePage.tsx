@@ -9,6 +9,7 @@ import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
+import { ShareButton } from '@/components/tree/ShareButton'
 import { UniteLetterDialog } from '@/components/unite/UniteLetterDialog'
 import { STAMP_SLOTS } from '@/components/unite/stamp-slots'
 import { UniteStamp } from '@/components/unite/UniteStamp'
@@ -100,6 +101,13 @@ export function UniteTreePage() {
               {strings.unite.closed(formatCloseDate(data.closeAt))}
             </p>
           )}
+
+          <ShareButton
+            path="/unite-tree"
+            title={strings.unite.shareTitle}
+            targetType="unite"
+            variant="secondary"
+          />
 
           {data.decorations.length === 0 ? (
             <p className="text-center text-muted-foreground">{strings.unite.empty}</p>
