@@ -126,7 +126,7 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
 
 /**
  * "○○에게 편지 쓰기" 입구. 비로그인이면 쓰기 화면이 로그인으로 보낸다(US-14).
- * 로그인했으면 남은 횟수와 답장 예약을 보여 주고, 못 보내면 버튼 대신 이유를 보여 준다
+ * 로그인했으면 남은 횟수를 보여 주고, 못 보내면 버튼 대신 이유를 보여 준다
  */
 function WriteEntry({ dexNo, tree }: { dexNo: number; tree: PokemonTreeResponse }) {
   const blockedReason = writeBlockedReason(tree)
@@ -138,7 +138,6 @@ function WriteEntry({ dexNo, tree }: { dexNo: number; tree: PokemonTreeResponse 
           blockedReason={blockedReason}
           left={tree.me.limit - tree.me.sentInWindow}
           limit={tree.me.limit}
-          replyReserved={tree.me.replyReserved ? name : null}
         />
       ) : (
         blockedReason === null && (

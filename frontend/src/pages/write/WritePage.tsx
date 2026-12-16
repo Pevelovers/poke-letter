@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
@@ -14,20 +15,27 @@ import type { CreateMessageResponse } from '@/api/types'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { PixelButton } from '@/components/common/PixelButton'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
-import { TextAreaField, TextField } from '@/components/common/TextField'
+import { PixelImage } from '@/components/common/PixelImage'
+import { Sparkle } from '@/components/common/Sparkle'
+import { TextField } from '@/components/common/TextField'
+import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
 import {
   PokemonConfirmDialog,
   type PokemonCandidate,
 } from '@/components/message/PokemonConfirmDialog'
-import { SelectionSummary } from '@/components/message/SelectionSummary'
+import { LetterForm } from '@/components/message/LetterForm'
+import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
+import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
+import { useNow } from '@/hooks/useNow'
+import { useRandomInit } from '@/hooks/useRandomInit'
 import { pickRandom, rollShiny } from '@/lib/random'
+import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 import { useDraft, useDraftStore } from '@/stores/messageDraft'
 
 const FORM_ID = 'write-form'
 const NICKNAME_MAX = 10
-const CONTENT_MAX = 500
 
 interface WritePageProps {
   treeId: string
@@ -48,10 +56,10 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   const { data: characters } = useQuery(charactersQuery)
   const { data: balls } = useQuery(ballsQuery)
   const { data: me } = useQuery(meQuery)
+  const now = useNow()
   // 랜덤으로 뽑은 포켓몬. 확인 창에서 "예"를 눌러야 고른 것이 된다 (POL-CHR-11)
   const [candidate, setCandidate] = useState<PokemonCandidate | null>(null)
 
-  const [fieldErrors, setFieldErrors] = useState<{ nickname?: string; content?: string }>({})
   const [formError, setFormError] = useState<string>()
   // 욕설로 한 번 거절된 닉네임·내용. 새로고침하면 사라지는 메모리 값이다 (POL-FLT-07)
   const [rejected, setRejected] = useState<{ nickname: string; content: string } | null>(null)
@@ -76,10 +84,12 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
     mutationFn: ({
       requestId,
       characterId,
+      ballId,
       allowMasking,
     }: {
       requestId: string
       characterId: number
+      ballId: number
       allowMasking: boolean
     }) =>
       createMessage(treeId, {
@@ -88,7 +98,7 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
         content: draft.content,
         characterId,
         shiny: draft.shiny,
-        ballId: draft.ballId,
+        ballId,
         allowMasking,
       }),
     onSuccess: (result) => {
@@ -114,17 +124,25 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
     },
   })
 
-  const pokemonMissing = draft.characterId === null
+  // 포켓몬과 볼은 비워 두지 않고 화면을 열 때 무작위로 채운다
+  const character = characters?.characters.find((item) => item.characterId === draft.characterId)
+  const ball = balls?.balls.find((item) => item.ballId === draft.ballId)
+  // 보내는 중과 보낸 뒤에는 채우지 않는다. 지운 초안이 다시 생기지 않게 한다
+  const canPick = !mutation.isPending && !mutation.isSuccess
+  useRandomInit(canPick ? characters?.characters : undefined, character, (picked) =>
+    update(treeId, { characterId: picked.characterId, shiny: rollShiny() }),
+  )
+  useRandomInit(canPick ? balls?.balls : undefined, ball, (picked) =>
+    update(treeId, { ballId: picked.ballId }),
+  )
+
+  // 모든 칸이 채워져야 보낼 수 있다. 공백만 있는 입력은 빈 것으로 본다
+  const incomplete =
+    draft.nickname.trim() === '' || draft.content.trim() === '' || !character || !ball
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (sending.current) return
-    const errors = {
-      nickname: draft.nickname.trim() === '' ? strings.write.needNickname : undefined,
-      content: draft.content.trim() === '' ? strings.write.needContent : undefined,
-    }
-    setFieldErrors(errors)
-    if (errors.nickname || errors.content || draft.characterId === null) return
+    if (sending.current || incomplete) return
 
     // 거절된 내용을 고치지 않고 다시 누르면 서버에 보내지 않고 막는다
     if (rejected && rejected.nickname === draft.nickname && rejected.content === draft.content) {
@@ -138,78 +156,118 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
     const requestId = draft.requestId ?? crypto.randomUUID()
     if (!draft.requestId) update(treeId, { requestId })
     sending.current = true
-    mutation.mutate({ requestId, characterId: draft.characterId, allowMasking: rejected !== null })
+    mutation.mutate({
+      requestId,
+      characterId: character.characterId,
+      ballId: ball.ballId,
+      allowMasking: rejected !== null,
+    })
   }
 
   return (
     <PageLayout
-      className="gap-5"
-      actions={
-        <>
-          {formError && (
-            <p role="alert" className="text-center text-sm text-destructive">
-              {formError}
-            </p>
-          )}
-          {pokemonMissing && (
-            <p className="text-center text-sm text-muted-foreground">{strings.write.needPokemon}</p>
-          )}
-          <PixelActionButton
-            type="submit"
-            form={FORM_ID}
-            disabled={pokemonMissing}
-            pending={mutation.isPending}
-            pendingLabel={strings.write.sending}
-          >
-            {strings.write.send}
-          </PixelActionButton>
-          <PixelButton border={pixelBorder.dialog} fill={pixelFill} onClick={onBack}>
-            {strings.common.back}
-          </PixelButton>
-          <p className="text-center text-xs text-muted-foreground">{strings.write.autosaved}</p>
-        </>
+      className="gap-4"
+      subtitle={tree ? strings.common.treeSubtitle(tree.ownerNickname) : ''}
+      // 다른 작성 화면처럼 게임 장면(트리·대화상자)을 위에 두고, 작성 칸은 그 아래 배경 밖에 둔다
+      sceneZoom
+      sceneBottomInset={SCENE_DIALOG_INSET}
+      scene={
+        <div className="flex flex-col gap-3">
+          <FittedTreeScene decorations={tree?.decorations ?? []} now={now} />
+          <TypingDialog
+            as="p"
+            className="relative z-40"
+            text={tree ? strings.write.to(strings.common.treeTitle(tree.ownerNickname)) : ''}
+          />
+        </div>
       }
     >
       {/* 헤더에는 서비스 이름과 부제를 두므로 화면 제목은 읽기용으로만 둔다 */}
       <h1 className="sr-only">{strings.write.title}</h1>
-      <div className="flex flex-col gap-4 rounded-2xl bg-background p-4 shadow-sm">
-        {tree && (
-          <p className="text-sm text-muted-foreground">
-            {strings.write.to(strings.common.treeTitle(tree.ownerNickname))}
-          </p>
-        )}
-        <form id={FORM_ID} onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
+      <LetterForm
+        id={FORM_ID}
+        onSubmit={handleSubmit}
+        sender={
           <TextField
             label={strings.write.nickname}
             placeholder={strings.write.nicknamePlaceholder}
             value={draft.nickname}
             onValueChange={(nickname) => update(treeId, { nickname })}
             maxLength={NICKNAME_MAX}
-            error={fieldErrors.nickname}
             autoComplete="off"
           />
-          <TextAreaField
-            label={strings.write.content}
-            placeholder={strings.write.contentPlaceholder}
-            value={draft.content}
-            onValueChange={(content) => update(treeId, { content })}
-            maxLength={CONTENT_MAX}
-            error={fieldErrors.content}
-          />
-
-          <SelectionSummary
-            treeId={treeId}
-            draft={draft}
-            onRandomPokemon={() => {
-              const character = pickRandom(characters?.characters ?? [])
-              if (character) setCandidate({ character, shiny: rollShiny() })
-            }}
-            onRandomBall={() => {
-              const ball = pickRandom(balls?.balls ?? [])
-              if (ball) update(treeId, { ballId: ball.ballId })
-            }}
-          />
-        </form>
+        }
+        contentLabel={strings.write.content}
+        contentPlaceholder={strings.write.contentPlaceholder}
+        content={draft.content}
+        onContentChange={(content) => update(treeId, { content })}
+        picks={[
+          {
+            link: (props) => <Link to="/t/$treeId/write/pokemon" params={{ treeId }} {...props} />,
+            label: strings.write.pokemon,
+            value: character
+              ? `${character.name}${draft.shiny ? ` · ${strings.picker.shinyBadge}` : ''}`
+              : strings.write.choosePokemon,
+            image: character && (
+              <Sparkle active={draft.shiny}>
+                <PixelImage
+                  src={draft.shiny ? character.shinyImageUrl : character.imageUrl}
+                  alt=""
+                  width={spriteSize.pokemon.width}
+                  height={spriteSize.pokemon.height}
+                  scale={1}
+                  className="-my-4"
+                />
+              </Sparkle>
+            ),
+            randomAriaLabel: strings.random.pokemonLabel,
+            randomDisabled: !characters,
+            onRandom: () => {
+              const picked = pickRandom(characters?.characters ?? [])
+              if (picked) setCandidate({ character: picked, shiny: rollShiny() })
+            },
+          },
+          {
+            link: (props) => <Link to="/t/$treeId/write/ball" params={{ treeId }} {...props} />,
+            label: strings.write.ball,
+            value: ball?.name ?? '',
+            image: ball && (
+              <PixelImage
+                src={ball.imageUrl}
+                alt=""
+                width={spriteSize.ball.width}
+                height={spriteSize.ball.height}
+                scale={2}
+              />
+            ),
+            randomAriaLabel: strings.random.ballLabel,
+            randomDisabled: !balls,
+            onRandom: () => {
+              const picked = pickRandom(balls?.balls ?? [])
+              if (picked) update(treeId, { ballId: picked.ballId })
+            },
+          },
+        ]}
+      />
+      <div className="flex flex-col gap-2">
+        {formError && (
+          <p role="alert" className="text-center text-sm text-destructive">
+            {formError}
+          </p>
+        )}
+        <PixelActionButton
+          type="submit"
+          form={FORM_ID}
+          disabled={incomplete}
+          pending={mutation.isPending}
+          pendingLabel={strings.write.sending}
+        >
+          {strings.write.send}
+        </PixelActionButton>
+        <PixelButton border={pixelBorder.dialog} fill={pixelFill} onClick={onBack}>
+          {strings.common.back}
+        </PixelButton>
+        <p className="text-center text-xs text-muted-foreground">{strings.write.autosaved}</p>
       </div>
       <PokemonConfirmDialog
         candidate={candidate}

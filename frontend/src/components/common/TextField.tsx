@@ -1,6 +1,6 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
 
-import { PixelInput } from '@/components/common/PixelInput'
+import { PixelInput, PixelTextarea } from '@/components/common/PixelInput'
 import { Textarea } from '@/components/ui/textarea'
 import { countChars } from '@/lib/text'
 import { cn } from '@/lib/utils'
@@ -100,6 +100,8 @@ type TextAreaFieldProps = Omit<
   onValueChange: (value: string) => void
   maxLength: number
   error?: string
+  /** 도트풍 입력 칸으로 그린다 (편지 작성 칸) */
+  pixel?: boolean
 }
 
 /** 여러 줄 입력. 줄바꿈을 허용한다 (POL-MSG-01) */
@@ -109,19 +111,21 @@ export function TextAreaField({
   onValueChange,
   maxLength,
   error,
+  pixel = false,
   className,
   ...props
 }: TextAreaFieldProps) {
   const id = useId()
+  const Input = pixel ? PixelTextarea : Textarea
   return (
     <FieldShell id={id} label={label} value={value} maxLength={maxLength} error={error}>
-      <Textarea
+      <Input
         id={id}
         value={value}
         onChange={(event) => onValueChange(limitChars(event.target.value, maxLength))}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={cn('min-h-40 rounded-xl bg-card text-base', className)}
+        className={pixel ? className : cn('min-h-40 rounded-xl bg-card text-base', className)}
         {...props}
       />
     </FieldShell>

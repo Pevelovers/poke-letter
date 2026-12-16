@@ -8,19 +8,21 @@ import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { PixelButton } from '@/components/common/PixelButton'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
-import { TextAreaField, TextField } from '@/components/common/TextField'
+import { TextField } from '@/components/common/TextField'
+import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
-import { RandomIconButton } from '@/components/message/RandomButton'
-import { SelectionCard } from '@/components/message/SelectionCard'
+import { LetterForm } from '@/components/message/LetterForm'
+import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { pickRandom } from '@/lib/random'
 import { useNow } from '@/hooks/useNow'
+import { useRandomInit } from '@/hooks/useRandomInit'
 import { appNow } from '@/lib/dev-clock'
+import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 import { formatCooldown, markUniteSent, uniteCooldownLeftMs } from '@/lib/unite-cooldown'
 import { useUniteDraftStore } from '@/stores/uniteDraft'
 
 const NICKNAME_MAX = 10
-const CONTENT_MAX = 500
 const FORM_ID = 'unite-write-form'
 
 /**
@@ -43,7 +45,7 @@ export function UniteWritePage() {
   const now = useNow(1000)
   const cooldownLeft = uniteCooldownLeftMs(now)
 
-  const [fieldErrors, setFieldErrors] = useState<{ nickname?: string; content?: string }>({})
+  const [nicknameError, setNicknameError] = useState<string>()
   const [formError, setFormError] = useState<string>()
   // 욕설로 한 번 거절된 닉네임·내용. 고치면 마스킹을 허용해 보낸다 (POL-FLT-07)
   const [rejected, setRejected] = useState<{ nickname: string; content: string } | null>(null)
@@ -71,7 +73,7 @@ export function UniteWritePage() {
         setFormError(strings.unite.failed)
       } else if (error.code === 'INAPPROPRIATE_NICKNAME') {
         // 운영자 사칭 단어는 가리지 않고 거절한다. 닉네임을 고치게 한다 (TD-30)
-        setFieldErrors({ nickname: strings.unite.badNickname })
+        setNicknameError(strings.unite.badNickname)
       } else if (error.code === 'LETTERS_CLOSED') {
         void queryClient.invalidateQueries({ queryKey: queryKeys.uniteTreeAll })
       } else if (error.code === 'UNITE_CHARACTER_NOT_FOUND') {
@@ -91,21 +93,22 @@ export function UniteWritePage() {
     },
   })
 
+  // 주력 포켓몬은 비워 두지 않고 화면을 열 때 무작위로 채운다
+  // 보내는 중과 보낸 뒤에는 채우지 않는다. 지운 초안이 다시 생기지 않게 한다
+  const canPick = !mutation.isPending && !mutation.isSuccess
+  useRandomInit(canPick ? characters?.characters : undefined, character, (picked) =>
+    update({ uniteCharacterId: picked.uniteCharacterId }),
+  )
+
   const closed = tree.data ? !tree.data.acceptingLetters : false
+
+  // 모든 칸이 채워져야 보낼 수 있다. 공백만 있는 입력은 빈 것으로 본다
+  const incomplete = draft.nickname.trim() === '' || draft.content.trim() === '' || !character
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (sending.current || closed || cooldownLeft > 0) return
-    const errors = {
-      nickname: draft.nickname.trim() === '' ? strings.unite.needNickname : undefined,
-      content: draft.content.trim() === '' ? strings.unite.needContent : undefined,
-    }
-    setFieldErrors(errors)
-    if (errors.nickname || errors.content) return
-    if (draft.uniteCharacterId === null) {
-      setFormError(strings.unite.needPokemon)
-      return
-    }
+    if (sending.current || closed || cooldownLeft > 0 || incomplete) return
+    setNicknameError(undefined)
     // 거절된 내용을 고치지 않고 다시 누르면 서버에 보내지 않는다
     if (rejected && rejected.nickname === draft.nickname && rejected.content === draft.content) {
       setFormError(strings.unite.inappropriate)
@@ -118,49 +121,22 @@ export function UniteWritePage() {
     mutation.mutate({
       requestId,
       allowMasking: rejected !== null,
-      characterId: draft.uniteCharacterId,
+      characterId: character.uniteCharacterId,
     })
   }
 
   return (
     <PageLayout
-      className="gap-5"
-      actions={
-        <>
-          {!closed && (
-            <>
-              {cooldownLeft > 0 && (
-                <p role="status" className="text-center text-sm font-medium text-destructive">
-                  {strings.unite.cooldown(formatCooldown(cooldownLeft))}
-                </p>
-              )}
-              {formError && (
-                <p role="alert" className="text-center text-sm text-destructive">
-                  {formError}
-                </p>
-              )}
-              <PixelActionButton
-                type="submit"
-                form={FORM_ID}
-                disabled={cooldownLeft > 0}
-                pending={mutation.isPending}
-                pendingLabel={strings.unite.sending}
-              >
-                {strings.unite.send}
-              </PixelActionButton>
-            </>
-          )}
-          <PixelButton
-            border={pixelBorder.dialog}
-            fill={pixelFill}
-            onClick={() => void navigate({ to: '/unite-tree' })}
-          >
-            {strings.common.back}
-          </PixelButton>
-          {!closed && (
-            <p className="text-center text-xs text-muted-foreground">{strings.unite.autosaved}</p>
-          )}
-        </>
+      subtitle={strings.unite.headerSubtitle}
+      className="gap-4"
+      // 다른 작성 화면처럼 게임 장면(트리·대화상자)을 위에 두고, 작성 칸은 그 아래 배경 밖에 둔다
+      sceneZoom
+      sceneBottomInset={SCENE_DIALOG_INSET}
+      scene={
+        <div className="flex flex-col gap-3">
+          <FittedTreeScene decorations={[]} now={now} />
+          <TypingDialog as="p" className="relative z-40" text={strings.unite.description} />
+        </div>
       }
     >
       {/* 헤더에는 서비스 이름과 부제를 두므로 화면 제목은 읽기용으로만 둔다 */}
@@ -170,39 +146,33 @@ export function UniteWritePage() {
           {strings.unite.closedShort}
         </p>
       ) : (
-        <form
+        <LetterForm
           id={FORM_ID}
           onSubmit={handleSubmit}
-          className="flex flex-col gap-4 rounded-2xl bg-background p-4 shadow-sm"
-          noValidate
-        >
-          <TextField
-            label={strings.unite.nickname}
-            placeholder={strings.unite.nicknamePlaceholder}
-            value={draft.nickname}
-            onValueChange={(nickname) => {
-              update({ nickname })
-              setFieldErrors((prev) => ({ ...prev, nickname: undefined }))
-            }}
-            maxLength={NICKNAME_MAX}
-            error={fieldErrors.nickname}
-            autoComplete="off"
-          />
-          <TextAreaField
-            label={strings.unite.content}
-            placeholder={strings.unite.contentPlaceholder}
-            value={draft.content}
-            onValueChange={(content) => update({ content })}
-            maxLength={CONTENT_MAX}
-            error={fieldErrors.content}
-          />
-
-          <SelectionCard
-            link={(props) => <Link to="/unite-tree/write/pokemon" {...props} />}
-            label={strings.unite.pokemon}
-            value={character?.name ?? strings.unite.choosePokemon}
-            image={
-              character && (
+          sender={
+            <TextField
+              label={strings.unite.nickname}
+              placeholder={strings.unite.nicknamePlaceholder}
+              value={draft.nickname}
+              onValueChange={(nickname) => {
+                update({ nickname })
+                setNicknameError(undefined)
+              }}
+              maxLength={NICKNAME_MAX}
+              error={nicknameError}
+              autoComplete="off"
+            />
+          }
+          contentLabel={strings.unite.content}
+          contentPlaceholder={strings.unite.contentPlaceholder}
+          content={draft.content}
+          onContentChange={(content) => update({ content })}
+          picks={[
+            {
+              link: (props) => <Link to="/unite-tree/write/pokemon" {...props} />,
+              label: strings.unite.pokemon,
+              value: character?.name ?? strings.unite.choosePokemon,
+              image: character && (
                 <PixelImage
                   src={character.stampImageUrl}
                   alt=""
@@ -212,21 +182,52 @@ export function UniteWritePage() {
                   smooth
                   className="size-12 object-cover"
                 />
-              )
-            }
-            random={
-              <RandomIconButton
-                ariaLabel={strings.random.pokemonLabel}
-                disabled={!characters}
-                onClick={() => {
-                  const picked = pickRandom(characters?.characters ?? [])
-                  if (picked) update({ uniteCharacterId: picked.uniteCharacterId })
-                }}
-              />
-            }
-          />
-        </form>
+              ),
+              randomAriaLabel: strings.random.pokemonLabel,
+              randomDisabled: !characters,
+              onRandom: () => {
+                const picked = pickRandom(characters?.characters ?? [])
+                if (picked) update({ uniteCharacterId: picked.uniteCharacterId })
+              },
+            },
+          ]}
+        />
       )}
+      <div className="flex flex-col gap-2">
+        {!closed && (
+          <>
+            {cooldownLeft > 0 && (
+              <p role="status" className="text-center text-sm font-medium text-destructive">
+                {strings.unite.cooldown(formatCooldown(cooldownLeft))}
+              </p>
+            )}
+            {formError && (
+              <p role="alert" className="text-center text-sm text-destructive">
+                {formError}
+              </p>
+            )}
+            <PixelActionButton
+              type="submit"
+              form={FORM_ID}
+              disabled={cooldownLeft > 0 || incomplete}
+              pending={mutation.isPending}
+              pendingLabel={strings.unite.sending}
+            >
+              {strings.unite.send}
+            </PixelActionButton>
+          </>
+        )}
+        <PixelButton
+          border={pixelBorder.dialog}
+          fill={pixelFill}
+          onClick={() => void navigate({ to: '/unite-tree' })}
+        >
+          {strings.common.back}
+        </PixelButton>
+        {!closed && (
+          <p className="text-center text-xs text-muted-foreground">{strings.unite.autosaved}</p>
+        )}
+      </div>
     </PageLayout>
   )
 }
