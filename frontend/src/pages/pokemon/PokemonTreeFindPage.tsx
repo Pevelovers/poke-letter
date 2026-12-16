@@ -4,8 +4,9 @@ import { useDeferredValue, useMemo, useRef, useState } from 'react'
 
 import { charactersQuery, pokemonTreesQuery } from '@/api/queries'
 import type { Character } from '@/api/types'
+import { PixelButton } from '@/components/common/PixelButton'
 import { PixelImage } from '@/components/common/PixelImage'
-import { pixelBorder } from '@/components/common/pixel-border'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { pixelFrameStyle } from '@/components/common/pixel-frame'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { PixelSearchInput } from '@/components/common/PixelSearchInput'
@@ -116,7 +117,7 @@ export function PokemonTreeFindPage() {
             )
           ) : (
             // 목록은 장면 아래에서 따로 스크롤된다
-            <ul className="no-scrollbar flex max-h-[60svh] flex-col gap-2 overflow-y-auto overscroll-contain">
+            <ul className="no-scrollbar flex max-h-[40svh] flex-col gap-2 overflow-y-auto overscroll-contain">
               {results.slice(0, MAX_RESULTS).map((character) => (
                 <PokemonTreeRow
                   key={character.dexNo}
@@ -133,6 +134,13 @@ export function PokemonTreeFindPage() {
           )}
         </>
       )}
+
+      {/* 랜딩의 "누구에게 보낼까?" 단계로 돌아간다. 브라우저 기록을 따라가면 방금 보던 트리로 갈 수 있어 주소로 간다 */}
+      <PixelButton border={pixelBorder.dialog} fill={pixelFill} asChild>
+        <Link to="/" search={{ step: 'send' }} state={{ backToParent: true }}>
+          {strings.common.back}
+        </Link>
+      </PixelButton>
     </PageLayout>
   )
 }
