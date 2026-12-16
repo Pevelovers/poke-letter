@@ -56,6 +56,16 @@ export function LetterForm({
   contentError,
   picks,
 }: LetterFormProps) {
+  // 쓰다가 나간 것과 한 글자도 안 쓰고 나간 것을 구분한다. 내용은 보내지 않는다 (POL-PRV-09)
+  const typed = useRef(false)
+  const handleContentChange = (value: string) => {
+    if (!typed.current && value.trim() !== '') {
+      typed.current = true
+      track('letter_input')
+    }
+    onContentChange(value)
+  }
+
   return (
     <form
       id={id}
@@ -69,7 +79,7 @@ export function LetterForm({
         label={contentLabel}
         placeholder={contentPlaceholder}
         value={content}
-        onValueChange={onContentChange}
+        onValueChange={handleContentChange}
         maxLength={CONTENT_MAX}
         error={contentError}
       />
