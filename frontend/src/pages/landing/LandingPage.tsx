@@ -8,6 +8,7 @@ import { SplitLabel } from '@/components/common/SplitLabel'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { DelibirdSnow } from '@/components/landing/DelibirdSnow'
+import { RevealCountdown } from '@/components/landing/RevealCountdown'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { SceneTreeIntro } from '@/components/layout/SceneTreeIntro'
 import { TreeScene } from '@/components/tree/TreeScene'
@@ -77,6 +78,7 @@ export function LandingPage({ step }: { step?: LandingStep }) {
         </div>
       }
     >
+      {config && <RevealCountdown revealAt={config.revealAt} />}
       <LandingButtons
         step={current}
         uniteClosed={uniteClosed}
