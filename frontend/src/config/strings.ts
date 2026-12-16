@@ -177,8 +177,8 @@ export const strings = {
     ],
   },
   login: {
-    title: '로그인',
-    description: '편지를 받으려면 로그인이 필요해요.',
+    /** 장면 하단 대화상자 문구 */
+    prompt: '로그인 방식을 선택해주세요',
     privacyNotice: '로그인 전에 개인정보 처리방침을 확인해 주세요.',
     /** 마지막으로 쓴 제공자 버튼 아래 작은 글씨 */
     recentlyUsed: '최근 로그인',
