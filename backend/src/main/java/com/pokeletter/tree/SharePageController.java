@@ -1,13 +1,9 @@
 package com.pokeletter.tree;
 
-import com.pokeletter.appconfig.AppProperties;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.nio.charset.StandardCharsets;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,10 +22,6 @@ import org.springframework.web.util.HtmlUtils;
 @Tag(name = "트리")
 @RestController
 class SharePageController {
-
-	private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-
-	private static final DateTimeFormatter REVEAL_DATE = DateTimeFormatter.ofPattern("M월 d일", Locale.KOREAN);
 
 	/** FE {@code index.html}을 한 번도 받지 못했을 때 쓰는 최소 HTML. */
 	static final String DEFAULT_TEMPLATE = """
@@ -74,13 +66,10 @@ class SharePageController {
 
 	private final TreeService treeService;
 
-	private final AppProperties appProperties;
-
 	private final FeIndexHtml feIndexHtml;
 
-	SharePageController(TreeService treeService, AppProperties appProperties, FeIndexHtml feIndexHtml) {
+	SharePageController(TreeService treeService, FeIndexHtml feIndexHtml) {
 		this.treeService = treeService;
-		this.appProperties = appProperties;
 		this.feIndexHtml = feIndexHtml;
 	}
 
@@ -93,8 +82,8 @@ class SharePageController {
 		String title = treeService.ownerNickname(treeId)
 			.map(nickname -> nickname + " 의 트리에 메시지를 남겨 주세요")
 			.orElse(DEFAULT_TITLE);
-		String description = DEFAULT_TITLE + " · "
-				+ appProperties.revealAt().atZoneSameInstant(KST).format(REVEAL_DATE) + "에 열려요";
+		// 설명은 서비스 이름과 부제만 쓴다. 날짜까지 붙이면 미리보기에서 "12…" 뒤가 잘린다
+		String description = DEFAULT_TITLE;
 		String baseUrl = ServletUriComponentsBuilder.fromCurrentContextPath().toUriString();
 		return render(feIndexHtml.get(), title, description, baseUrl + IMAGE_PATH);
 	}

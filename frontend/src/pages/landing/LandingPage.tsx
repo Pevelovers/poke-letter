@@ -78,7 +78,8 @@ export function LandingPage({ step }: { step?: LandingStep }) {
         </div>
       }
     >
-      {config && <RevealCountdown revealAt={config.revealAt} />}
+      {/* 남은 시간은 "누구에게 보낼까?" 단계(?step=send)에서는 보이지 않는다 */}
+      {config && current !== 'send' && <RevealCountdown revealAt={config.revealAt} />}
       <LandingButtons
         step={current}
         uniteClosed={uniteClosed}
@@ -206,7 +207,7 @@ function latestPage<T>(newestFirst: T[], letterCount: number): T[] {
 }
 
 /**
- * 지금 인기 있는 포켓몬 트리 (F-LND-01, POL-LND-01·02, #117). 서버가 6시간 구간마다 고른 트리의 장식을 달고,
+ * 지금 인기 있는 포켓몬 트리 (F-LND-01, POL-LND-01·02, #117). 서버가 3시간 구간마다 고른 트리의 장식을 달고,
  * 그 포켓몬이 트리 바닥을 걸어 다녀 어떤 포켓몬의 트리인지 바로 보이게 한다.
  * 트리가 하나도 없으면 빈 트리만 보여 준다 (안내 문구 없음, #204)
  */

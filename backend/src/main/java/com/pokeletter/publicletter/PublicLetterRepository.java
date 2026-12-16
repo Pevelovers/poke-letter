@@ -59,7 +59,7 @@ public interface PublicLetterRepository extends JpaRepository<PublicLetter, Long
 	@Query("select l from PublicLetter l where l.id = :id")
 	Optional<PublicLetter> findByIdForUpdate(Long id);
 
-	/** 6시간 구간 한도용. 숨긴 편지도 센다 (한도는 보낸 횟수다). */
+	/** 3시간 구간 한도용. 숨긴 편지도 센다 (한도는 보낸 횟수다). */
 	long countByAuthorIdAndCreatedAtGreaterThanEqual(Long authorId, Instant since);
 
 	boolean existsByAuthorIdAndDexNoAndCreatedAtGreaterThanEqual(Long authorId, Integer dexNo, Instant since);

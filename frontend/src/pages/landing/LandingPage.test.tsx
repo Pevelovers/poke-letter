@@ -111,7 +111,7 @@ describe('LandingPage', () => {
     ).not.toBeInTheDocument()
   })
 
-  // 목 공용 편지는 12/15 09시부터 한 시간 간격의 고정 시각이다. 목 `/landing`은 "방금 끝난 6시간 구간"의 편지 수를 쓰므로
+  // 목 공용 편지는 12/15 09시부터 한 시간 간격의 고정 시각이다. 목 `/landing`은 "방금 끝난 3시간 구간"의 편지 수를 쓰므로
   // 실행 시각에 따라 결과가 달라진다. 시각(Date만)을 고정해 어느 때 돌려도 같은 결과가 나오게 한다 (#208)
   const atKst = (time: string) => {
     vi.useFakeTimers({ toFake: ['Date'] })
@@ -119,7 +119,7 @@ describe('LandingPage', () => {
   }
 
   it('인기 트리에는 가장 최근 편지 묶음(오래된 순 마지막 쪽)만 단다', async () => {
-    // 08시: 방금 끝난 구간(00~06시)에 편지가 없어 누적 1등 → 피카츄 10통이라 10개가 꽉 차게 달린다
+    // 08시: 방금 끝난 구간(03~06시)에 편지가 없어 누적 1등 → 피카츄 10통이라 10개가 꽉 차게 달린다
     atKst('08:00')
     renderRoute('/')
 
@@ -127,13 +127,13 @@ describe('LandingPage', () => {
     await waitFor(() => expect(screen.getAllByRole('img', { name: /볼$/ }).length).toBe(10))
   })
 
-  it('방금 끝난 6시간 구간에 편지가 있으면 그 구간의 편지 수로 묶음을 정한다', async () => {
-    // 19시: 방금 끝난 구간(12~18시)의 피카츄 편지는 6통(12~17시) → 6통이라 6개가 달린다
+  it('방금 끝난 3시간 구간에 편지가 있으면 그 구간의 편지 수로 묶음을 정한다', async () => {
+    // 19시: 방금 끝난 구간(15~18시)의 피카츄 편지는 3통(15~17시) → 3통이라 3개가 달린다
     atKst('19:00')
     renderRoute('/')
 
     await screen.findByRole('img', { name: '피카츄' })
-    await waitFor(() => expect(screen.getAllByRole('img', { name: /볼$/ }).length).toBe(6))
+    await waitFor(() => expect(screen.getAllByRole('img', { name: /볼$/ }).length).toBe(3))
   })
 
   it('딜리버드를 누르면 2초 뒤 눈이 내리고 문구가 5초 보이며, 눈은 30초 동안 내린다', async () => {
@@ -206,6 +206,14 @@ describe('LandingPage 카운트다운 (#262)', () => {
     // 버튼들보다 위에 있다
     const send = await screen.findByRole('link', { name: '편지 보내기' })
     expect(timer.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('누구에게 보낼까? 단계(?step=send)에서는 보이지 않는다', async () => {
+    renderRoute('/?step=send')
+
+    await screen.findByRole('link', { name: '포켓몬' })
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    expect(screen.queryByText('편지 오픈까지')).not.toBeInTheDocument()
   })
 
   it('편지가 열린 뒤에는 보이지 않는다', async () => {

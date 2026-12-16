@@ -175,7 +175,7 @@ export const ownerMessageQuery = (treeId: string, messageId: number) =>
     staleTime: Infinity,
   })
 
-/** 랜딩 인기 트리. 서버가 6시간 구간마다 한 번 세어 고정한다 (POL-LND-01) */
+/** 랜딩 인기 트리. 서버가 3시간 구간마다 한 번 세어 고정한다 (POL-LND-01) */
 export const landingQuery = queryOptions({
   queryKey: queryKeys.landing,
   queryFn: () => apiRequest<LandingResponse>('/landing'),

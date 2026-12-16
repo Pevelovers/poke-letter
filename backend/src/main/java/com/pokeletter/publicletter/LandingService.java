@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * 랜딩 인기 트리 (POL-LND-01·02, F-LND-01, #111).
  *
- * <p>방금 끝난 6시간 구간({@link LetterWindow#previous()})에서 보이는 편지를 가장 많이 받은 포켓몬 트리를 고른다. 그 구간에
+ * <p>방금 끝난 3시간 구간({@link LetterWindow#previous()})에서 보이는 편지를 가장 많이 받은 포켓몬 트리를 고른다. 그 구간에
  * 편지가 없으면 누적 1등이다. 공동 1등이면 누적 편지 수로 가르고, 그래도 같으면 요청마다 무작위로 하나를 준다.
  *
  * <p>결과는 구간마다 한 번 세어 다음 구간까지 고정한다. 스케줄러 없이, 새 구간의 첫 요청이 세고 메모리에 둔다(서버가 한 대).

@@ -10,6 +10,8 @@ export const pixelBorder = {
   unite: 'linear-gradient(to right, #FB7A24 50%, #8346E5 50%)',
   /** 대화상자(`DialogFrame`)의 외곽선 색. 뒤로 버튼처럼 밝은 바탕 버튼의 테두리에 쓴다 */
   dialog: '#606868',
+  /** 글 입력 칸(`PixelInput`)의 테두리 */
+  input: '#5F6868',
 } as const
 
 /** 밝은 바탕 도트 버튼(뒤로)의 바탕색. 대화상자 글상자와 같다 */

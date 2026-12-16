@@ -4,8 +4,7 @@ import { DEV_SAMPLE_DAYS_AGO, seedMockLetters } from '@/api/mock/sample-letters'
 import { configQuery } from '@/api/queries'
 import { strings } from '@/config/strings'
 import { appNow, useDevClock } from '@/lib/dev-clock'
-
-const SIX_HOURS_MS = 6 * 3_600_000
+import { LETTER_WINDOW_MS } from '@/lib/time'
 
 /** 임시 시각을 "12/25 00:00"처럼 서울 기준으로 보여 준다 */
 function formatNow(date: Date): string {
@@ -20,7 +19,7 @@ function formatNow(date: Date): string {
 }
 
 /**
- * 테스트용 임시 시계 (목 모드 전용, 운영에서는 그리지 않는다). 12/25로 건너뛰거나 6시간씩 앞으로 보낸다.
+ * 테스트용 임시 시계 (목 모드 전용, 운영에서는 그리지 않는다). 12/25로 건너뛰거나 편지 구간(3시간)씩 앞으로 보낸다.
  * "샘플 편지"는 가짜 편지가 없는 목에 샘플 편지를 채운다 (#240).
  * 시각 값은 메모리에만 있어 새로고침하면 오늘로 돌아온다. 서버가 공개 여부와 편지 한도를 정하는 실서버에서는
  * 시각을 바꿀 수 없다 — 그쪽은 BE 테스트의 가짜 시계나 DB 시각 조정으로 확인한다
@@ -56,7 +55,7 @@ export function DevClockToolbar() {
       <button
         type="button"
         className="rounded-full bg-background/20 px-2 py-0.5"
-        onClick={() => change(offsetMs + SIX_HOURS_MS)}
+        onClick={() => change(offsetMs + LETTER_WINDOW_MS)}
       >
         {text.advance}
       </button>
@@ -64,7 +63,7 @@ export function DevClockToolbar() {
         type="button"
         className="rounded-full bg-background/20 px-2 py-0.5"
         onClick={() => {
-          // 날짜를 앞당겨 채워 랜딩이 최근 6시간 구간에 걸린 편지만 달지 않게 한다 (#260)
+          // 날짜를 앞당겨 채워 랜딩이 방금 끝난 3시간 구간에 걸린 편지만 달지 않게 한다 (#260)
           seedMockLetters(DEV_SAMPLE_DAYS_AGO)
           // 채운 편지가 바로 보이도록 받아 둔 데이터를 모두 새로 받는다
           void queryClient.invalidateQueries()

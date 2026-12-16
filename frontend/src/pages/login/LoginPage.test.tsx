@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import { setLastLoginProvider } from '@/lib/last-login-provider'
@@ -56,28 +56,39 @@ describe('LoginPage', () => {
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
   })
 
-  it('로그인 UI는 #F8F8F8 둥근 카드에 담겨 게임 배경 위에 올라온다', async () => {
+  it('게임 배경 하단에 "로그인 방식을 선택해주세요" 대화상자를 보여 주고, 하얀 카드는 없다', async () => {
     renderRoute('/login')
 
-    const card = (await screen.findByRole('heading', { level: 1, name: '로그인' })).closest(
-      'section',
-    )!
-    expect(card).toHaveClass('bg-[#F8F8F8]', 'relative', 'z-10')
-    // 모서리 반지름 = 안쪽 버튼 반지름(rounded-xl) + 카드 패딩(p-4 = 1rem)
-    expect(card).toHaveClass('rounded-[calc(var(--radius-xl)+1rem)]', 'p-4')
-    expect(
-      await within(card).findByRole('button', { name: '카카오로 시작하기' }),
-    ).toBeInTheDocument()
-    expect(
-      within(card).getByRole('link', { name: '로그인 전에 개인정보 처리방침을 확인해 주세요.' }),
-    ).toBeInTheDocument()
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: '로그인 방식을 선택해주세요',
+    })
+    // 대화상자는 배경 장면 안에 있다
+    expect(heading.closest('section[data-time]')).not.toBeNull()
+    expect(document.querySelector('.bg-\\[\\#F8F8F8\\]')).toBeNull()
+  })
+
+  it('로그인 버튼과 처리방침 링크는 배경 장면 아래에 놓인다', async () => {
+    renderRoute('/login')
+
+    const scene = (
+      await screen.findByRole('heading', { level: 1, name: '로그인 방식을 선택해주세요' })
+    ).closest('section[data-time]')!
+    const button = await screen.findByRole('button', { name: '카카오로 시작하기' })
+    const link = screen.getByRole('link', {
+      name: '로그인 전에 개인정보 처리방침을 확인해 주세요.',
+    })
+    expect(scene).not.toContainElement(button)
+    expect(scene).not.toContainElement(link)
+    // 문서 순서도 장면 → 버튼
+    expect(scene.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('게임 배경 장면은 랜딩과 같은 비율(높이)이다', async () => {
     const sceneRatio = () =>
       document.querySelector<HTMLElement>('section[data-time]')?.style.aspectRatio
     const login = renderRoute('/login')
-    await screen.findByRole('heading', { level: 1, name: '로그인' })
+    await screen.findByRole('heading', { level: 1, name: '로그인 방식을 선택해주세요' })
     const loginRatio = sceneRatio()
     login.unmount()
     renderRoute('/')

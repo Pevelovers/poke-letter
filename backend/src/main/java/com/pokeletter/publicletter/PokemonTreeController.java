@@ -81,7 +81,7 @@ class PokemonTreeController {
 			description = "로그인과 CSRF 필요. 닉네임은 계정 닉네임, 포켓몬은 트리가 정한다 (MR-01, 02). "
 					+ "처리 순서: 읽기 전용 확인 → 입력 검증 → 닉네임 확인 → 볼·포켓몬 확인 → 욕설 필터 → "
 					+ "같은 requestId면 200으로 처음 편지(한도를 세지 않음) → 구간 한도 → 저장 (TD-16). "
-					+ "한도는 KST 0·6·12·18시에 시작하는 6시간 구간마다 1인 3통, 같은 포켓몬 1통이고 숨긴 편지도 센다 "
+					+ "한도는 KST 0·3·6·9·12·15·18·21시에 시작하는 3시간 구간마다 1인 3통, 같은 포켓몬 1통이고 숨긴 편지도 센다 "
 					+ "(POL-PUB-05, #174)")
 	@ApiResponse(responseCode = "201", description = "저장됨")
 	@ApiResponse(responseCode = "200", description = "같은 requestId로 이미 저장된 편지")

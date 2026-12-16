@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
 import type { TreeResponse } from '@/api/types'
+import { strings } from '@/config/strings'
 import { renderRoute } from '@/test/render'
 
 describe('TreeViewPage', () => {
@@ -22,6 +23,14 @@ describe('TreeViewPage', () => {
       '/t/demoTree01/write',
     )
     expect(screen.queryByText(/12월 25일에 열려요/)).not.toBeInTheDocument()
+  })
+
+  it('헤더 부제 자리에 트리 주인 닉네임을 보여 준다', async () => {
+    renderRoute('/t/demoTree01')
+
+    await screen.findByRole('heading', { name: '지우 의 트리' })
+    expect(screen.getByRole('banner')).toHaveTextContent('지우')
+    expect(screen.getByRole('banner')).not.toHaveTextContent(strings.subtitle)
   })
 
   it('공개 전에는 볼만 달고, 이로치가 든 볼은 반짝인다', async () => {
