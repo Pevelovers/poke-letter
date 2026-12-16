@@ -12,7 +12,7 @@ interface CountdownProps {
 
 /**
  * 남은 시간 (`DD:HH:MM:SS`, 가운데 정렬). 1초마다 갱신하고, 시각이 지나면 보이지 않는다 (#262).
- * 랜딩의 편지 공개와 유나이트 서비스 종료가 함께 쓴다. 화면 전체가 매초 다시 그려지지 않도록 따로 시계를 가진다
+ * 랜딩의 편지 공개와 포켓몬 유나이트 서비스 종료가 함께 쓴다. 화면 전체가 매초 다시 그려지지 않도록 따로 시계를 가진다
  */
 export function Countdown({ until, caption, label }: CountdownProps) {
   const now = useNow(1000)
