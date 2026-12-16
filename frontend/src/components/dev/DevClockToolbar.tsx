@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { seedMockLetters } from '@/api/mock/sample-letters'
+import { DEV_SAMPLE_DAYS_AGO, seedMockLetters } from '@/api/mock/sample-letters'
 import { configQuery } from '@/api/queries'
 import { strings } from '@/config/strings'
 import { appNow, useDevClock } from '@/lib/dev-clock'
@@ -64,7 +64,8 @@ export function DevClockToolbar() {
         type="button"
         className="rounded-full bg-background/20 px-2 py-0.5"
         onClick={() => {
-          seedMockLetters()
+          // 날짜를 앞당겨 채워 랜딩이 최근 6시간 구간에 걸린 편지만 달지 않게 한다 (#260)
+          seedMockLetters(DEV_SAMPLE_DAYS_AGO)
           // 채운 편지가 바로 보이도록 받아 둔 데이터를 모두 새로 받는다
           void queryClient.invalidateQueries()
         }}

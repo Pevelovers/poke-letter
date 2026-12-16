@@ -8,15 +8,12 @@ import { configQuery, pokemonTreeQuery, reportPublicLetter } from '@/api/queries
 import type { PokemonTreeResponse } from '@/api/types'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { NoIndex } from '@/components/common/NoIndex'
-import { PixelImage } from '@/components/common/PixelImage'
-import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
 import { DecorationPager } from '@/components/tree/DecorationPager'
-import { TreeScene } from '@/components/tree/TreeScene'
+import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { Button } from '@/components/ui/button'
-import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
@@ -44,43 +41,32 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
   const decorations = data?.decorations.map(toPublicDecoration) ?? []
 
   return (
-    <PageLayout headerLeft={<BackLink />} className="gap-5">
+    <PageLayout
+      headerLeft={<BackLink />}
+      className="gap-5"
+      // 친구 트리처럼 게임 배경 장면에 트리를 넣고, 들어올 때 배경을 트리 크기만큼 확대한다 (#234, #260).
+      // 그 포켓몬이 트리 바닥을 걸어 다닌다 (랜딩과 같다). 포켓몬 그림·디데이·편지 수는 두지 않는다
+      {...(data && {
+        sceneZoom: true,
+        scene: (
+          <FittedTreeScene
+            decorations={decorations}
+            now={now}
+            walker={{ imageUrl: data.pokemon.imageUrl, name: data.pokemon.name }}
+            // 공개 전에도 누르면 닉네임만 보고 신고할 수 있는 창이 열린다 (US-16 E3)
+            onDecorationClick={(decoration) =>
+              setOpenLetter({ letterId: decoration.messageId, nickname: decoration.nickname })
+            }
+          />
+        ),
+      })}
+    >
       {tree.isPending && <p className="py-20 text-center">{strings.common.loading}</p>}
       {tree.isError && !data && <p className="py-20 text-center">{strings.common.networkError}</p>}
       {data && (
         <>
-          <section className="flex flex-col items-center gap-1 text-center">
-            <span className="relative -my-2 size-20 overflow-hidden">
-              <PixelImage
-                src={data.pokemon.imageUrl}
-                alt=""
-                width={spriteSize.pokemon.width}
-                height={spriteSize.pokemon.height}
-                scale={1}
-                smooth
-                className="absolute top-1/2 left-1/2 max-w-none -translate-1/2"
-              />
-            </span>
-            <h1 className="text-2xl">{strings.pokemonTree.treeTitle(data.pokemon.name)}</h1>
-            {config && (
-              <RevealBadge revealAt={config.revealAt} revealed={data.revealed} now={now} />
-            )}
-            <p className="text-sm text-muted-foreground">
-              {strings.pokemonTree.letterCount(data.letterCount)}
-            </p>
-          </section>
-
-          <div className="relative">
-            <TreeScene
-              decorations={decorations}
-              now={now}
-              // 공개 전에도 누르면 닉네임만 보고 신고할 수 있는 창이 열린다 (US-16 E3)
-              onDecorationClick={(decoration) =>
-                setOpenLetter({ letterId: decoration.messageId, nickname: decoration.nickname })
-              }
-            />
-          </div>
-
+          {/* 화면 읽기용 제목. 친구 트리처럼 눈에 보이는 제목은 두지 않는다 (#260) */}
+          <h1 className="sr-only">{strings.pokemonTree.treeTitle(data.pokemon.name)}</h1>
           {data.letterCount === 0 ? (
             <p className="text-center whitespace-pre-line text-muted-foreground">
               {strings.pokemonTree.emptyTree(data.pokemon.name)}

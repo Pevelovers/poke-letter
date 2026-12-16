@@ -79,7 +79,7 @@ describe('LandingPage', () => {
     expect(screen.queryByText('지금 인기 있는 포켓몬 트리')).not.toBeInTheDocument()
     expect(screen.queryByText(/편지 \d+통/)).not.toBeInTheDocument()
     expect(walker.closest('.pokemon-walker')).not.toBeNull()
-    expect((await screen.findAllByRole('img', { name: '몬스터볼' })).length).toBeGreaterThan(0)
+    expect((await screen.findAllByRole('img', { name: '다이브볼' })).length).toBeGreaterThan(0)
     // 인기 트리로 가는 버튼은 없다 (그림 속 걷는 포켓몬으로만 보인다)
     expect(screen.queryByRole('link', { name: /트리 보러 가기/ })).not.toBeInTheDocument()
   })
@@ -118,12 +118,12 @@ describe('LandingPage', () => {
   }
 
   it('인기 트리에는 가장 최근 편지 묶음(오래된 순 마지막 쪽)만 단다', async () => {
-    // 08시: 방금 끝난 구간(00~06시)에 편지가 없어 누적 1등 → 피카츄 14통이라 최근 4통만 달린다
+    // 08시: 방금 끝난 구간(00~06시)에 편지가 없어 누적 1등 → 피카츄 10통이라 10개가 꽉 차게 달린다
     atKst('08:00')
     renderRoute('/')
 
     await screen.findByRole('img', { name: '피카츄' })
-    await waitFor(() => expect(screen.getAllByRole('img', { name: /볼$/ }).length).toBe(4))
+    await waitFor(() => expect(screen.getAllByRole('img', { name: /볼$/ }).length).toBe(10))
   })
 
   it('방금 끝난 6시간 구간에 편지가 있으면 그 구간의 편지 수로 묶음을 정한다', async () => {

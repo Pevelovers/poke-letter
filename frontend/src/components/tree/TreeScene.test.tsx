@@ -50,11 +50,13 @@ describe('TreeScene', () => {
       <TreeScene
         now={new Date('2026-12-20T12:00:00+09:00')}
         decorations={[]}
+        // 랜딩 트리 배율(0.5)이면 걷는 포켓몬은 기본 크기·속도다
+        treeScale={0.5}
         walker={{ imageUrl: 'https://img/pokemon/25.png', name: '피카츄' }}
       />,
     )
     const walker = container.querySelector<HTMLElement>('.pokemon-walker')!
-    const step = walker.firstElementChild!
+    const step = walker.querySelector('.relative')!
 
     act(() => vi.advanceTimersByTime(1000))
     // 오른쪽으로 걷는 중: 좌우 반전, 걸음 애니메이션
@@ -65,6 +67,39 @@ describe('TreeScene', () => {
     act(() => vi.advanceTimersByTime(1500))
     expect(walker.style.transform).toContain('translateX(55px)')
     expect(step).not.toHaveClass('pokemon-hop')
+  })
+
+  it('걷는 포켓몬은 트리가 랜딩보다 커진 만큼의 절반만 커지고 그만큼 빨리 걷는다 (#260)', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-20T12:00:00+09:00') })
+    vi.spyOn(Math, 'random').mockReturnValue(0.75).mockReturnValueOnce(0.75).mockReturnValueOnce(1)
+    const { container } = render(
+      <TreeScene
+        now={new Date('2026-12-20T12:00:00+09:00')}
+        decorations={[]}
+        treeScale={1}
+        walker={{ imageUrl: 'https://img/pokemon/25.png', name: '피카츄' }}
+      />,
+    )
+    const walker = container.querySelector<HTMLElement>('.pokemon-walker')!
+
+    // 트리 배율 1은 랜딩(0.5)의 2배라 커진 폭(+1배)의 절반만 키워 포켓몬은 1.5배다
+    expect((walker.firstElementChild as HTMLElement).style.transform).toBe('scale(1.5)')
+    // 목적지가 +82.5px(랜딩 55px의 1.5배)이고 속도도 1.5배(42px/초)라 같은 시간에 도착한다
+    act(() => vi.advanceTimersByTime(2500))
+    expect(walker.style.transform).toContain('translateX(82.5px)')
+  })
+
+  it('랜딩 트리 배율에서는 포켓몬 크기를 바꾸지 않는다', () => {
+    const { container } = render(
+      <TreeScene
+        now={new Date('2026-12-20T12:00:00+09:00')}
+        decorations={[]}
+        treeScale={0.5}
+        walker={{ imageUrl: 'https://img/pokemon/25.png', name: '피카츄' }}
+      />,
+    )
+    const walker = container.querySelector<HTMLElement>('.pokemon-walker')!
+    expect((walker.firstElementChild as HTMLElement).style.transform).toBe('')
   })
 
   it('걷는 포켓몬을 누르면 점프하고, 0.5초 안에 다시 누르면 무시한다', () => {
