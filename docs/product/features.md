@@ -64,7 +64,10 @@
 | 이벤트 | 보내는 때 | 매개변수 |
 |---|---|---|
 | `page_view` | 화면이 바뀜 | `pokemon_dex_no`(포켓몬 트리 화면) |
-| `pokemon_tap` | 그림 속 포켓몬을 누름 | `pokemon_name` |
+| `pokemon_tap` | 그림 속 포켓몬을 누름 | `pokemon_name`, `place`: `landing` / `pokemon_tree` / `write` / `sent`, `pokemon_dex_no`(포켓몬 화면) |
+| `search_use` | 포켓몬 검색 칸에 입력함 (화면마다 한 번, 검색어는 보내지 않음) | (없음) |
+| `shiny_win` | 색이 다른 포켓몬이 나옴 | `pokemon_dex_no`, `pokemon_name`, `source`: `auto` / `choose` |
+| `error_view` | 없는 화면이나 못 보내는 안내를 봄 | `error_code`: `PAGE_NOT_FOUND` / `TREE_NOT_FOUND` / `POKEMON_NOT_FOUND` / `TREE_FULL` / `LETTER_LIMIT` / `LETTER_BLOCKED` / `UNITE_COOLDOWN` |
 | `ornament_click` | 트리의 볼·우표를 누름 | `ball_id` 또는 `pokemon_dex_no` |
 | `pokemon_tree_select` | 트리 찾기에서 포켓몬을 고름 | `pokemon_dex_no`, `pokemon_name`, `source`: `popular` / `search` |
 | `character_select` | 작성 화면에서 포켓몬을 고름 | `target_type`, `pokemon_dex_no`, `pokemon_name` |
@@ -78,7 +81,7 @@
 | `logout`, `withdraw` | 로그아웃, 탈퇴 | (없음) |
 | `button_click` | 주요 버튼·링크를 누름 | `button_id` (코드의 `data-track` 값) |
 
-`letter_send`에는 고른 포켓몬 도감 번호(`pokemon_dex_no`)와 볼(`ball_id`)도 보낸다. 이탈률은 GA4 기본 수집(참여 세션)으로 본다.
+`letter_send`에는 고른 포켓몬 도감 번호(`pokemon_dex_no`)와 볼(`ball_id`)도, 포켓몬·유나이트 편지에는 `pokemon_name`도 보낸다. 트리 삭제 기능은 없고 탈퇴(`withdraw`)가 트리를 지운다. 이탈률은 GA4 기본 수집(참여 세션)으로 본다.
 
 **규칙**
 

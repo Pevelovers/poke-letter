@@ -209,7 +209,7 @@ FE는 이벤트를 `dataLayer`에 넣기만 한다(기능 정의서 F-ANL). GA4�
    - 데이터 보관 기간: **2개월**
    - 데이터 스트림의 **향상된 측정은 끈다.** 켜 두면 GA가 트리 ID가 든 주소를 직접 읽는다
 2. [Google Tag Manager](https://tagmanager.google.com)에서 웹 컨테이너를 만들고 ID(`GTM-...`)를 적는다
-3. 변수 → 새 "데이터 영역 변수"를 만든다. 이름과 키를 같게 한다: `page_location`, `page_path`, `page_referrer`, `page_title`, `target_type`, `letter_kind`, `pokemon_dex_no`, `pokemon_name`, `ball_id`, `provider`, `method`, `pick`, `source`, `page_number`, `error_code`, `button_id`
+3. 변수 → 새 "데이터 영역 변수"를 만든다. 이름과 키를 같게 한다: `page_location`, `page_path`, `page_referrer`, `page_title`, `target_type`, `letter_kind`, `pokemon_dex_no`, `pokemon_name`, `ball_id`, `provider`, `method`, `pick`, `source`, `place`, `page_number`, `error_code`, `button_id`
 4. 태그 "Google 태그": 태그 ID는 측정 ID. 구성 설정에 `send_page_view`=`false`, `page_location`·`page_referrer`·`page_title`은 3의 변수를 넣는다. 트리거는 Initialization - All Pages
 5. 트리거 "맞춤 이벤트": 이벤트 이름 `.+`, **정규 표현식 사용**. "일부 맞춤 이벤트"를 골라 조건을 `Event` "정규 표현식과 일치하지 않음" `^gtm\.`로 둔다
 6. 태그 "Google 애널리틱스: GA4 이벤트": 측정 ID, 이벤트 이름 `{{Event}}`, 이벤트 매개변수에 3의 변수를 모두 넣는다. 트리거는 5
