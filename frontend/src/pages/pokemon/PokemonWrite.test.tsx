@@ -73,7 +73,8 @@ describe('포켓몬에게 편지 쓰기', () => {
     const { router } = renderRoute('/pokemon/7/write')
 
     expect(await screen.findByText(/이번 시간대에 3\/3통 더 보낼 수 있어요/)).toBeInTheDocument()
-    expect(screen.getByText('보내는 사람: 지우')).toBeInTheDocument()
+    // 닉네임은 /me 응답에서 오고, 위의 한도 안내(트리 응답)보다 늦게 올 수 있다
+    expect(await screen.findByText('보내는 사람: 지우')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('편지'), '꼬부기야 메리 크리스마스!')
     await userEvent.click(screen.getByRole('button', { name: '보내기' }))
 
