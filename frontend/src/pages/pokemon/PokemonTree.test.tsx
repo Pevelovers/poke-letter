@@ -90,6 +90,18 @@ describe('포켓몬 트리 찾기', () => {
     expect(input).toHaveValue('피카')
   })
 
+  it('목록 아래 뒤로 버튼은 "누구에게 보낼까?"로 가고, 거기서 뒤로를 눌러도 되돌아오지 않는다', async () => {
+    const { router } = renderRoute('/pokemon')
+    const list = (await screen.findByRole('link', { name: /피카츄/ })).closest('ul')
+    expect(list).toHaveClass('max-h-[40svh]')
+
+    await userEvent.click(screen.getByRole('link', { name: '뒤로' }))
+    await userEvent.click(await screen.findByRole('button', { name: '뒤로' }))
+
+    await waitFor(() => expect(router.state.location.search).toEqual({}))
+    expect(router.state.location.pathname).toBe('/')
+  })
+
   it('확인을 누르면 검색 결과가 잘 보이게 검색 칸까지 내린다', async () => {
     const scrollIntoView = vi.fn()
     Element.prototype.scrollIntoView = scrollIntoView

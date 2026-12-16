@@ -20,6 +20,13 @@ import { LANDING_TREE_ANCHOR, LANDING_TREE_SCALE } from '@/lib/tree-geometry'
 
 import type { LandingStep } from './landing-step'
 
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** 아래 화면의 "뒤로"로 올라온 방문. 랜딩의 "뒤로"가 그 화면으로 되돌아가지 않게 한다 (#296) */
+    backToParent?: boolean
+  }
+}
+
 /** 친구 안내 문구가 다 나온 뒤 질문("누구에게 보낼까?")으로 돌아가기까지(ms) */
 export const FRIEND_GUIDE_MS = 5000
 
@@ -178,13 +185,14 @@ function UniteButton({ closed, compact = false }: { closed: boolean; compact?: b
 
 /**
  * 뒤로. 앞 단계에서 눌러 왔다면 폰의 뒤로가기와 똑같이 한 단계 돌아간다.
- * 주소로 바로 들어와 돌아갈 곳이 없으면 `parent` 단계(없으면 처음 화면)로 간다
+ * 주소로 바로 들어와 돌아갈 곳이 없으면 `parent` 단계(없으면 처음 화면)로 간다.
+ * 아래 화면(트리 찾기)의 "뒤로"로 올라왔으면(`backToParent`) 기록을 따라가면 그 화면으로 되돌아가므로 `parent`로 간다
  */
 function BackButton({ parent }: { parent?: LandingStep }) {
   const router = useRouter()
   const navigate = useNavigate()
   const goBack = () => {
-    if (router.history.canGoBack()) {
+    if (router.history.canGoBack() && !router.state.location.state.backToParent) {
       router.history.back()
     } else {
       void navigate({ to: '/', search: { step: parent }, replace: true })
