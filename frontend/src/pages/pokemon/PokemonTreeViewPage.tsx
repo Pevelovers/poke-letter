@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 
 import { ApiError } from '@/api/client'
@@ -8,17 +7,21 @@ import { configQuery, pokemonTreeQuery, reportPublicLetter } from '@/api/queries
 import type { PokemonTreeResponse } from '@/api/types'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { NoIndex } from '@/components/common/NoIndex'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
+import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
 import { DecorationPager } from '@/components/tree/DecorationPager'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
-import { Button } from '@/components/ui/button'
 import { strings } from '@/config/strings'
+import { useIdleLine } from '@/hooks/useIdleLine'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 import { toPublicDecoration } from '@/lib/public-letter-decoration'
 import { writeBlockedReason } from '@/lib/public-letter-quota'
+import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 import { QuotaNotice } from '@/components/pokemon/QuotaNotice'
 
 /**
@@ -29,6 +32,7 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
   const [page, setPage] = useState(0)
   const [openLetter, setOpenLetter] = useState<{ letterId: number; nickname: string } | null>(null)
   const now = useNow()
+  const { line, nextLine } = useIdleLine()
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...pokemonTreeQuery(dexNo, page), placeholderData: keepPreviousData })
   useRevealRefetch(config?.revealAt, tree.data?.revealed)
@@ -42,36 +46,43 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
 
   return (
     <PageLayout
-      headerLeft={<BackLink />}
+      // 불러오는 동안에는 부제를 비워 둔다 (기본 부제가 잠깐 보였다 바뀌지 않게)
+      subtitle={data ? strings.pokemonTree.headerSubtitle(data.pokemon.name) : ''}
       className="gap-5"
       // 친구 트리처럼 게임 배경 장면에 트리를 넣고, 들어올 때 배경을 트리 크기만큼 확대한다 (#234, #260).
-      // 그 포켓몬이 트리 바닥을 걸어 다닌다 (랜딩과 같다). 포켓몬 그림·디데이·편지 수는 두지 않는다
-      {...(data && {
-        sceneZoom: true,
-        scene: (
+      // 그 포켓몬이 트리 바닥을 걸어 다닌다 (랜딩과 같다). 포켓몬 그림·디데이·편지 수는 두지 않는다.
+      // 트리 아래에는 그 포켓몬의 행동을 알리는 대화상자를 둔다 (#289)
+      // 불러오는 문구 대신 장면과 줌인을 먼저 보여 주고, 볼·포켓몬·대사는 받는 대로 채운다
+      sceneZoom
+      sceneBottomInset={SCENE_DIALOG_INSET}
+      scene={
+        <div className="flex flex-col gap-3">
           <FittedTreeScene
             decorations={decorations}
             now={now}
-            walker={{ imageUrl: data.pokemon.imageUrl, name: data.pokemon.name }}
+            // 걷는 포켓몬을 누를 때마다 대사가 바뀐다
+            walker={
+              data && {
+                imageUrl: data.pokemon.imageUrl,
+                name: data.pokemon.name,
+                onPress: nextLine,
+              }
+            }
             // 공개 전에도 누르면 닉네임만 보고 신고할 수 있는 창이 열린다 (US-16 E3)
             onDecorationClick={(decoration) =>
               setOpenLetter({ letterId: decoration.messageId, nickname: decoration.nickname })
             }
           />
-        ),
-      })}
+          <PokemonIdleDialog name={data?.pokemon.name} line={line} />
+        </div>
+      }
     >
-      {tree.isPending && <p className="py-20 text-center">{strings.common.loading}</p>}
       {tree.isError && !data && <p className="py-20 text-center">{strings.common.networkError}</p>}
       {data && (
         <>
           {/* 화면 읽기용 제목. 친구 트리처럼 눈에 보이는 제목은 두지 않는다 (#260) */}
           <h1 className="sr-only">{strings.pokemonTree.treeTitle(data.pokemon.name)}</h1>
-          {data.letterCount === 0 ? (
-            <p className="text-center whitespace-pre-line text-muted-foreground">
-              {strings.pokemonTree.emptyTree(data.pokemon.name)}
-            </p>
-          ) : (
+          {data.letterCount > 0 && (
             <>
               {data.decorations.some((letter) => letter.mine) && (
                 <p className="text-center text-sm text-muted-foreground">
@@ -81,8 +92,6 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
               <DecorationPager page={data.page} onPageChange={setPage} />
             </>
           )}
-
-          <WriteEntry dexNo={dexNo} tree={data} />
 
           {openLetter &&
             (data.revealed ? (
@@ -103,6 +112,14 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
             ))}
         </>
       )}
+
+      <div className="flex flex-col gap-2">
+        {data && <WriteEntry dexNo={dexNo} tree={data} />}
+        {/* 트리 찾기로 돌아간다. 공유 링크로 바로 들어와도 갈 곳이 있게 브라우저 기록 대신 주소로 간다 */}
+        <PixelButton border={pixelBorder.dialog} fill={pixelFill} asChild>
+          <Link to="/pokemon">{strings.common.back}</Link>
+        </PixelButton>
+      </div>
     </PageLayout>
   )
 }
@@ -147,18 +164,6 @@ function WriteEntry({ dexNo, tree }: { dexNo: number; tree: PokemonTreeResponse 
         </p>
       )}
     </div>
-  )
-}
-
-/** 트리 찾기로 돌아가기. 공유 링크로 바로 들어와도 갈 곳이 있게 브라우저 기록 대신 주소로 간다 */
-function BackLink() {
-  return (
-    <Button variant="ghost" size="sm" asChild>
-      <Link to="/pokemon">
-        <ChevronLeft aria-hidden />
-        {strings.pokemonTree.backToFind}
-      </Link>
-    </Button>
   )
 }
 
