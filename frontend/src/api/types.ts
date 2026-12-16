@@ -204,7 +204,7 @@ export interface PublicLetterDecoration {
 
 /** 로그인했을 때만 온다. 쓰기 전에 한도를 알려 주기 위한 칸 */
 export interface PublicLetterQuota {
-  /** 6시간 구간(KST 0·6·12·18시 시작)마다 보낼 수 있는 수 (#174) */
+  /** 3시간 구간(KST 0·3·6·9·12·15·18·21시 시작)마다 보낼 수 있는 수 (#272) */
   limit: number
   /** 이번 구간에 보낸 수. 숨긴 편지도 센다 */
   sentInWindow: number
@@ -304,7 +304,7 @@ export interface OwnerMessageResponse {
 /** 랜딩 인기 트리 (명세 6장 GET /landing, POL-LND-01·02) */
 export interface LandingPopular {
   pokemon: PokemonView
-  /** RECENT면 그 6시간 구간의 편지 수, ALL_TIME이면 누적 편지 수 */
+  /** RECENT면 그 3시간 구간의 편지 수, ALL_TIME이면 누적 편지 수 */
   letterCount: number
   basis: 'RECENT' | 'ALL_TIME'
   from: string | null

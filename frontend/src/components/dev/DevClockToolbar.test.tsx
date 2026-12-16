@@ -32,7 +32,7 @@ describe('임시 시계 (목 모드 테스트 도구)', () => {
     )
   })
 
-  it('"+6시간"을 누르면 6시간 구간이 넘어가 같은 포켓몬에게 다시 보낼 수 있다', async () => {
+  it('"+3시간"을 누르면 3시간 구간이 넘어가 같은 포켓몬에게 다시 보낼 수 있다', async () => {
     await loginWithNickname()
     renderRoute('/pokemon/7/write')
 
@@ -43,7 +43,7 @@ describe('임시 시계 (목 모드 테스트 도구)', () => {
     await userEvent.click(screen.getByRole('link', { name: '꼬부기 트리 보기' }))
     expect(await screen.findByRole('button', { name: '꼬부기에게 편지 쓰기' })).toBeDisabled()
 
-    await userEvent.click(screen.getByRole('button', { name: '+6시간' }))
+    await userEvent.click(screen.getByRole('button', { name: '+3시간' }))
     await waitFor(() =>
       expect(screen.getByRole('link', { name: '꼬부기에게 편지 쓰기' })).toBeInTheDocument(),
     )
@@ -72,10 +72,11 @@ describe('임시 시계 (목 모드 테스트 도구)', () => {
 describe('샘플 편지 날짜 (#260)', () => {
   afterEach(() => useDevClock.getState().setOffset(0))
 
-  it('개발 화면의 샘플은 날짜를 앞당겨, 방금 끝난 6시간 구간에 걸리지 않고 랜딩이 10개를 꽉 채워 단다', async () => {
+  it('개발 화면의 샘플은 날짜를 앞당겨, 방금 끝난 3시간 구간에 걸리지 않고 랜딩이 10개를 꽉 채워 단다', async () => {
     // 테스트 시계(12/17 12시)에서 32시간 앞서 12/16 04시로 간다. 이때 방금 끝난 구간(12/15 18~24시)에
     // 날짜를 앞당기지 않은 샘플의 피카츄 편지가 걸려, 랜딩이 그 구간의 1통만 달았다
-    useDevClock.getState().setOffset(-32 * 3_600_000)
+    // 12/15 22시: 방금 끝난 구간(18~21시)에는 피카츄 18시 편지 1통만 있다
+    useDevClock.getState().setOffset(-38 * 3_600_000)
     resetMockState()
     renderRoute('/')
     await userEvent.click(await screen.findByRole('button', { name: '샘플 편지' }))
@@ -85,7 +86,8 @@ describe('샘플 편지 날짜 (#260)', () => {
   })
 
   it('날짜를 앞당기지 않으면 그 구간의 편지 수만 달린다 (앞당기는 이유)', async () => {
-    useDevClock.getState().setOffset(-32 * 3_600_000)
+    // 12/15 22시: 방금 끝난 구간(18~21시)에는 피카츄 18시 편지 1통만 있다
+    useDevClock.getState().setOffset(-38 * 3_600_000)
     // 테스트 준비 코드가 채운 날짜 그대로의 샘플
     renderRoute('/')
 

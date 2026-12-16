@@ -36,7 +36,7 @@ export const strings = {
     headline: '마음을 전하세요\n친구에게, 모험을 함께한 동료에게',
     popularTitle: '지금 인기 있는 포켓몬 트리',
     popularTree: (name: string) => `${name} 트리`,
-    popularRecent: (count: number) => `최근 6시간 동안 편지 ${count}통`,
+    popularRecent: (count: number) => `최근 3시간 동안 편지 ${count}통`,
     popularAllTime: (count: number) => `지금까지 편지 ${count}통`,
     jumpWalker: (name: string) => `${name} 점프시키기`,
     /** 편지가 열리기까지 남은 시간(일:시:분:초) 안내. 화면 읽기용 이름이다 */
@@ -279,7 +279,7 @@ export const strings = {
   devClock: {
     now: (time: string) => `임시 시각 ${time}`,
     skipToReveal: '12/25로',
-    advance: '+6시간',
+    advance: '+3시간',
     reset: '오늘로',
     sampleLetters: '샘플 편지',
   },

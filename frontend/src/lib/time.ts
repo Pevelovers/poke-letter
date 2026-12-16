@@ -53,16 +53,18 @@ export function formatDateTime(iso: string): string {
 }
 
 const SEOUL_OFFSET_MS = 9 * 3_600_000
-const WINDOW_MS = 6 * 3_600_000
+/** 편지 한도·인기 순위 구간 길이 (3시간, #272) */
+export const LETTER_WINDOW_MS = 3 * 3_600_000
 
 /**
- * 지금이 든 6시간 구간(KST 0·6·12·18시 시작)의 시작과 끝 (POL-PUB-05, #174).
+ * 지금이 든 3시간 구간(KST 0·3·6·9·12·15·18·21시 시작)의 시작과 끝 (POL-PUB-05, #272, 이전: 6시간 #174).
  * 서버가 `windowEndsAt`을 주므로 화면은 쓰지 않고, 목 API가 한도를 셀 때 쓴다
  */
 export function letterWindow(now: Date): { start: Date; end: Date } {
   const start =
-    Math.floor((now.getTime() + SEOUL_OFFSET_MS) / WINDOW_MS) * WINDOW_MS - SEOUL_OFFSET_MS
-  return { start: new Date(start), end: new Date(start + WINDOW_MS) }
+    Math.floor((now.getTime() + SEOUL_OFFSET_MS) / LETTER_WINDOW_MS) * LETTER_WINDOW_MS -
+    SEOUL_OFFSET_MS
+  return { start: new Date(start), end: new Date(start + LETTER_WINDOW_MS) }
 }
 
 /** 한도가 다시 채워지는 시각을 서울 기준 "18시"처럼 보여 준다. 0시는 "자정" */
