@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useRef, type ComponentProps } from 'react'
 
+import { track } from '@/lib/analytics'
 import { strings } from '@/config/strings'
 import { cn } from '@/lib/utils'
 
@@ -28,6 +29,8 @@ export function PixelSearchInput({
   ...props
 }: PixelSearchInputProps) {
   const inputRef = useRef<HTMLInputElement>(null)
+  // 검색어는 보내지 않고, 검색을 썼다는 것만 화면마다 한 번 센다
+  const searched = useRef(false)
   const done = () => {
     inputRef.current?.blur()
     onConfirm?.()
@@ -41,7 +44,13 @@ export function PixelSearchInput({
           type="search"
           enterKeyHint="done"
           value={value}
-          onChange={(event) => onValueChange(event.target.value)}
+          onChange={(event) => {
+            if (!searched.current && event.target.value.trim() !== '') {
+              searched.current = true
+              track('search_use')
+            }
+            onValueChange(event.target.value)
+          }}
           onKeyDown={(event) => {
             onKeyDown?.(event)
             if (event.key === 'Enter') done()

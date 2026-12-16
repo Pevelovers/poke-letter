@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ApiError } from '@/api/client'
 import { configQuery, treeQuery } from '@/api/queries'
 import type { Decoration } from '@/api/types'
@@ -25,6 +26,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...treeQuery(treeId, page), placeholderData: keepPreviousData })
   useRevealRefetch(config?.revealAt, tree.data?.revealed)
+  useTrackOnce('error_view', { error_code: 'TREE_FULL' }, tree.data?.full === true)
 
   if (tree.error instanceof ApiError && tree.error.status === 404) {
     return <TreeNotFound />
@@ -96,6 +98,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
 
 /** 없는 트리 (오타, 탈퇴한 트리). US-03 E6 */
 function TreeNotFound() {
+  useTrackOnce('error_view', { error_code: 'TREE_NOT_FOUND' })
   return (
     <PageLayout className="items-center justify-center gap-3 text-center">
       <NoIndex />

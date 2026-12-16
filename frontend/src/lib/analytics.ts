@@ -16,7 +16,8 @@ export interface TrackParams {
   provider?: string
   method?: 'copy_link' | 'web_share'
   pick?: string
-  source?: 'popular' | 'search'
+  source?: 'popular' | 'search' | 'auto' | 'random' | 'choose'
+  place?: 'landing' | 'pokemon_tree' | 'write' | 'sent'
   page_number?: number
   error_code?: string
   button_id?: string
@@ -33,6 +34,7 @@ const PARAM_KEYS: ReadonlyArray<keyof TrackParams> = [
   'method',
   'pick',
   'source',
+  'place',
   'page_number',
   'error_code',
   'button_id',
@@ -91,6 +93,16 @@ export function trackPageView() {
   pageLocation = location
   const dexNo = /\/pokemon\/(\d+)/.exec(location)?.[1]
   track('page_view', { pokemon_dex_no: dexNo ? Number(dexNo) : undefined })
+}
+
+/** 지금 주소로 그림 속 포켓몬을 누른 화면과, 포켓몬 화면이면 도감 번호를 알아낸다 */
+export function walkerPlace(pathname: string): Pick<TrackParams, 'place' | 'pokemon_dex_no'> {
+  const match = /^\/pokemon\/(\d+)(?:\/(write|sent))?/.exec(pathname)
+  if (!match) return { place: 'landing' }
+  return {
+    place: (match[2] as 'write' | 'sent' | undefined) ?? 'pokemon_tree',
+    pokemon_dex_no: Number(match[1]),
+  }
 }
 
 /** `data-track="이름"`을 붙인 버튼·링크를 누르면 `button_click`을 보낸다 */

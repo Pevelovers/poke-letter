@@ -145,9 +145,17 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   const ball = balls?.balls.find((item) => item.ballId === draft.ballId)
   // 보내는 중과 보낸 뒤에는 채우지 않는다. 지운 초안이 다시 생기지 않게 한다
   const canPick = !mutation.isPending && !mutation.isSuccess
-  useRandomInit(canPick ? characters?.characters : undefined, character, (picked) =>
-    update(treeId, { characterId: picked.characterId, shiny: rollShiny() }),
-  )
+  useRandomInit(canPick ? characters?.characters : undefined, character, (picked) => {
+    const shiny = rollShiny()
+    if (shiny) {
+      track('shiny_win', {
+        pokemon_dex_no: picked.dexNo,
+        pokemon_name: picked.name,
+        source: 'auto',
+      })
+    }
+    update(treeId, { characterId: picked.characterId, shiny })
+  })
   useRandomInit(canPick ? balls?.balls : undefined, ball, (picked) =>
     update(treeId, { ballId: picked.ballId }),
   )

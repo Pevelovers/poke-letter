@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
-import { track } from '@/lib/analytics'
+import { track, walkerPlace } from '@/lib/analytics'
 import type { Decoration } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
 import { assets, spriteSize, treeSprite } from '@/config/assets'
@@ -269,7 +269,7 @@ function Walker({
 
   const jump = () => {
     // 점프를 쉬는 동안에 눌러도 누른 것은 알린다
-    track('pokemon_tap', { pokemon_name: name })
+    track('pokemon_tap', { pokemon_name: name, ...walkerPlace(window.location.pathname) })
     onPress?.()
     if (jumpInPlace) return
     const now = Date.now()

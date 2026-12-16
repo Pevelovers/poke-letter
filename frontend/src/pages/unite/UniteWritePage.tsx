@@ -57,6 +57,7 @@ export function UniteWritePage() {
   const sending = useRef(false)
 
   useTrackOnce('letter_start', { target_type: 'unite' })
+  useTrackOnce('error_view', { error_code: 'UNITE_COOLDOWN' }, cooldownLeft > 0)
 
   const mutation = useMutation({
     mutationFn: (variables: { requestId: string; allowMasking: boolean; characterId: number }) =>
@@ -68,7 +69,11 @@ export function UniteWritePage() {
         allowMasking: variables.allowMasking,
       }),
     onSuccess: () => {
-      track('letter_send', { target_type: 'unite', pokemon_dex_no: character?.dexNo })
+      track('letter_send', {
+        target_type: 'unite',
+        pokemon_dex_no: character?.dexNo,
+        pokemon_name: character?.name,
+      })
       markUniteSent(appNow())
       clear()
       void queryClient.invalidateQueries({ queryKey: queryKeys.uniteTreeAll })

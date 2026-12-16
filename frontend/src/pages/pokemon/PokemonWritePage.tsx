@@ -95,7 +95,12 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
         allowMasking: variables.allowMasking,
       }),
     onSuccess: (result, sent) => {
-      track('letter_send', { target_type: 'pokemon', pokemon_dex_no: dexNo, ball_id: sent.ballId })
+      track('letter_send', {
+        target_type: 'pokemon',
+        pokemon_dex_no: dexNo,
+        pokemon_name: tree.data?.pokemon.name,
+        ball_id: sent.ballId,
+      })
       const reservedBefore = tree.data?.me?.replyReserved ?? false
       clear(key)
       void queryClient.invalidateQueries({ queryKey: queryKeys.pokemonTrees })

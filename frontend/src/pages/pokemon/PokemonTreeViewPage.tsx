@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ApiError } from '@/api/client'
 import { configQuery, pokemonTreeQuery, reportPublicLetter } from '@/api/queries'
 import type { PokemonTreeResponse } from '@/api/types'
@@ -167,6 +168,7 @@ function WriteEntry({ dexNo, tree }: { dexNo: number; tree: PokemonTreeResponse 
 
 /** 없는 도감 번호 (404 POKEMON_NOT_FOUND) */
 function PokemonNotFound() {
+  useTrackOnce('error_view', { error_code: 'POKEMON_NOT_FOUND' })
   return (
     <PageLayout className="items-center justify-center gap-3 text-center">
       <NoIndex />
