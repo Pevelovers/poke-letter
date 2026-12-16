@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 
-import { charactersQuery, pokemonTreesQuery } from '@/api/queries'
+import { charactersQuery, pokemonTreesQuery, popularTreesQuery } from '@/api/queries'
 import type { Character } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
 import { pixelBorder } from '@/components/common/pixel-border'
@@ -23,12 +23,14 @@ const MAX_RESULTS = 60
 
 /**
  * `/pokemon` 포켓몬 트리 찾기 (US-13). 캐릭터 목록을 한 번 받아 이름·초성·도감 번호로 찾고,
- * 트리 목록으로 "편지 N통"을 붙인다(편지가 없으면 비워 둔다). 리전폼·이로치는 기본 종 트리 하나로 묶는다 (POL-PUB-01)
+ * 트리 목록으로 "편지 N통"을 붙인다(편지가 없으면 비워 둔다). 리전폼·이로치는 기본 종 트리 하나로 묶는다 (POL-PUB-01).
+ * 검색 전에는 인기 포켓몬(랜딩과 같은 기준, 1·1·2·3위 방식 3위까지, 많아야 5개)만 보여 준다 (POL-PUB-13, #271)
  */
 export function PokemonTreeFindPage() {
   const now = useNow()
   const characters = useQuery(charactersQuery)
   const trees = useQuery(pokemonTreesQuery)
+  const popular = useQuery(popularTreesQuery)
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLDivElement>(null)
   // 확인을 누르면 게임 장면을 지나 검색 칸이 화면 맨 위에 오도록 내려, 검색 결과가 잘 보이게 한다.
@@ -54,15 +56,20 @@ export function PokemonTreeFindPage() {
   const searching = deferredQuery.trim() !== ''
   const results = useMemo(() => {
     if (searching) {
-      return filterCharacters(indexed, { query: deferredQuery, generations: [], types: [] })
+      return filterCharacters(indexed, { query: deferredQuery, generations: [], types: [] }).map(
+        (character) => ({ character, letterCount: counts.get(character.dexNo) ?? 0 }),
+      )
     }
-    // 검색 전에는 편지가 많은 트리부터 보여 준다
+    // 검색 전에는 인기 포켓몬만 보여 준다. 편지 수는 응답의 누적 편지 수다
     const byDex = new Map(indexed.map(({ character }) => [character.dexNo, character]))
-    return (trees.data?.trees ?? []).flatMap((tree) => byDex.get(tree.dexNo) ?? [])
-  }, [indexed, searching, deferredQuery, trees.data])
+    return (popular.data?.trees ?? []).flatMap((tree) => {
+      const character = byDex.get(tree.dexNo)
+      return character ? [{ character, letterCount: tree.letterCount }] : []
+    })
+  }, [indexed, searching, deferredQuery, counts, popular.data])
 
-  const loading = characters.isPending || trees.isPending
-  const failed = characters.isError || trees.isError
+  const loading = characters.isPending || trees.isPending || popular.isPending
+  const failed = characters.isError || trees.isError || popular.isError
 
   return (
     <PageLayout
@@ -113,11 +120,11 @@ export function PokemonTreeFindPage() {
           ) : (
             // 목록은 장면 아래에서 따로 스크롤된다
             <ul className="no-scrollbar flex max-h-[60svh] flex-col gap-2 overflow-y-auto overscroll-contain">
-              {results.slice(0, MAX_RESULTS).map((character) => (
+              {results.slice(0, MAX_RESULTS).map(({ character, letterCount }) => (
                 <PokemonTreeRow
                   key={character.dexNo}
                   character={character}
-                  letterCount={counts.get(character.dexNo) ?? 0}
+                  letterCount={letterCount}
                 />
               ))}
             </ul>

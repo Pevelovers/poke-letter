@@ -193,6 +193,16 @@ export interface PokemonTreesResponse {
   trees: Array<{ dexNo: number; letterCount: number }>
 }
 
+/** 포켓몬 트리 찾기의 인기 포켓몬 (명세 6장 GET /pokemon-trees/popular, POL-PUB-13, #271) */
+export interface PopularTreesResponse {
+  /** RECENT: 방금 끝난 3시간 구간 기준, ALL_TIME: 그 구간에 편지가 없어 누적 기준 */
+  basis: 'RECENT' | 'ALL_TIME'
+  from: string | null
+  to: string | null
+  /** 순위 순, 많아야 5개. 같은 편지 수는 같은 순위(1·1·2·3위). letterCount는 누적 편지 수 */
+  trees: Array<{ rank: number; dexNo: number; letterCount: number }>
+}
+
 export interface PublicLetterDecoration {
   letterId: number
   nickname: string
