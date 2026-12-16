@@ -374,7 +374,7 @@ class TreeApiTests {
 			.getContentAsString();
 
 		assertThat(html)
-			.contains("<meta property=\"og:title\" content=\"&lt;b&gt;&quot;&amp;&#39;&lt;/b&gt; 의 트리에 메시지를 남겨 주세요\" />")
+			.contains("<meta property=\"og:title\" content=\"&lt;b&gt;&quot;&amp;&#39;&lt;/b&gt; 의 트리에 마음을 남겨주세요\" />")
 			.contains("<meta property=\"og:description\" content=\"PokéLetter — 키우미집에서 맞이하는 크리스마스\" />")
 			.contains("<meta property=\"og:image\" content=\"http://localhost/art-temp/og-image.jpg\" />")
 			.doesNotContain("<b>");
@@ -389,7 +389,7 @@ class TreeApiTests {
 			.getResponse()
 			.getContentAsString();
 
-		assertThat(html).contains("<title>지우 의 트리에 메시지를 남겨 주세요</title>")
+		assertThat(html).contains("<title>지우 의 트리에 마음을 남겨주세요</title>")
 			.doesNotContain("<title>poke-letter</title>")
 			.contains("<script type=\"module\" crossorigin src=\"/assets/index-abc123.js\"></script>")
 			.contains("<div id=\"root\"></div>");
