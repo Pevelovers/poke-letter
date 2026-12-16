@@ -14,7 +14,7 @@ React + Spring Boot 모노레포입니다. 협업 규칙은 [AGENTS.md](AGENTS.m
 
 - **Node.js 24** (`.nvmrc`) — `nvm use` 또는 `fnm use`
 - **pnpm** — `corepack enable` (버전은 `frontend/package.json`의 `packageManager`로 고정)
-- **JDK** — 없어도 됩니다. Gradle이 JDK 25를 자동으로 내려받습니다
+- **JDK 17 이상** — Gradle(`./gradlew`)을 실행하는 데 필요합니다 (25 권장). 컴파일에 쓰는 JDK 25는 Gradle이 자동으로 내려받습니다
 - **Docker Desktop** — 로컬 DB와 백엔드 테스트(Testcontainers)에 필요합니다
 
 ## 실행
@@ -82,7 +82,7 @@ MCP 서버는 루트 `.mcp.json`에 있다 (처음 쓸 때 Claude Code가 사용
 
 백엔드 없이 프론트엔드만 `pnpm dev`로 띄우면 브라우저 안의 목 API로 동작한다. 별도 미리보기 사이트는 두지 않는다 (Netlify는 2026-12-14에 삭제했다, #193).
 
-- **데이터는 브라우저 로컬스토리지에만 저장된다.** 로그인 버튼은 바로 `/me`로 간다. `frontend/.env.local`에 `VITE_API_MOCK=false`를 넣으면 실제 서버에 붙는다
+- **데이터는 브라우저 로컬스토리지에만 저장된다.** 로그인 버튼은 바로 `/me`로 간다. `frontend/.env.local`에 `VITE_API_MOCK=false`를 넣으면 실제 서버에 붙는다 (로그인 방법은 [백엔드 개발 환경 세팅](docs/backend-setup.md) 2-6)
 - **테스트용 임시 시계:** 화면 아래쪽 가운데 막대에서 "12/25로", "+3시간"으로 공개 후 화면과 3시간 구간 한도를 확인한다. 새로고침하면 오늘로 돌아온다. 운영 빌드(`VITE_API_MOCK=false`)에는 들어가지 않는다
 - **샘플 편지:** 목에는 기본으로 편지가 없다(#209). 같은 막대의 "샘플 편지"를 누르면 포켓몬 트리(피카츄·파이리·이브이), 유나이트 작별 편지, 데모 트리(`/t/demoTree01`)에 샘플 편지가 채워져 장식이 달린 트리와 공개 후 화면, 쪽 넘김을 볼 수 있다. 채운 편지는 로컬스토리지에 남는다. 운영 빌드에는 들어가지 않는다
 - **포켓몬·볼 이미지와 PokéAPI는 그대로 쓸 수 있다.** 이미지는 `raw.githubusercontent.com`의 PokéAPI 스프라이트를 직접 불러오고, 에디터(`/editor`)는 브라우저에서 `pokeapi.co`를 호출한다
@@ -108,8 +108,3 @@ poke-letter/
 ├── compose.yaml
 └── .github/
 ```
-
-## 기획 단계에서 결정할 것
-
-- 인증 방식 (세션 / JWT / 소셜 로그인) — 현재 `SecurityConfig`는 헬스 체크·API 문서만 공개하고 나머지는 차단
-- 배포 대상
