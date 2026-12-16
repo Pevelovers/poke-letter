@@ -190,7 +190,7 @@ APP_IMAGE=pokeletter-app:prev WEB_IMAGE=pokeletter-web:prev docker compose up -d
 배포한 뒤 아래를 확인한다. `<트리ID>`는 실제 트리의 공유 링크에서 가져온다.
 
 ```bash
-# og:title이 "<닉네임> 의 트리에 메시지를 남겨 주세요"이고, FE 스크립트(/assets/...)가 들어 있어야 한다
+# og:title이 "<닉네임> 의 트리에 마음을 남겨주세요"이고, FE 스크립트(/assets/...)가 들어 있어야 한다
 curl -s https://<사이트 주소>/t/<트리ID> | grep -E 'og:title|/assets/'
 # 검색 제외 헤더가 있어야 한다: x-robots-tag: noindex, nofollow
 curl -sI https://<사이트 주소>/t/<트리ID> | grep -i x-robots-tag
