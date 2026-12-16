@@ -104,6 +104,24 @@ docker compose up -d --build
 
 바뀐 이미지의 컨테이너만 다시 뜬다. 앱이 다시 뜨는 몇 초 동안 접속이 끊기고, 로그인 세션은 서버 메모리에 있어 **모두 다시 로그인해야 한다**. 스키마 변경은 앱이 시작할 때 Flyway가 적용한다.
 
+**배포할 때 하는 일:** DB 백업(`$HOME/pokeletter-backup/predeploy`에 최근 5개) → 지금 이미지에 `prev` 이름표 → 코드 받기 → 빌드·재시작 → API와 첫 화면(JS 파일까지) 확인. 백업이 실패하면 아무것도 바꾸지 않고 끝낸다. `--rollback`은 백업하지 않는다.
+
+### 출시 버전 태그
+
+확인을 마친 커밋에 태그를 달아 두면, 뒤의 배포가 꼬여도 그 버전으로 돌아갈 수 있다. `prev`는 한 단계만 되돌린다.
+
+```bash
+# 내 컴퓨터에서. 운영에 배포돼 확인한 커밋에 단다
+git switch main && git pull
+git tag -a v2026.12.18 -m "출시 버전" && git push origin v2026.12.18
+```
+
+되돌릴 때는 서버에서 `./deploy.sh v2026.12.18`, 또는 Actions의 "Deploy → Run workflow"에 태그를 넣는다. DB 마이그레이션은 되돌아가지 않는다.
+
+### 배포 승인
+
+GitHub **Settings → Environments → production → Required reviewers**에 사람을 넣으면, 병합해도 승인 전까지 배포가 기다린다. 여러 명을 넣어도 **한 명의 승인**으로 배포된다.
+
 ## 자동 배포 (GitHub Actions)
 
 `main`에 병합되고 CI(`ci.yml`)가 통과하면 `.github/workflows/deploy.yml`이 **그 커밋**을 운영 서버에 배포한다. 서버에서는 `deploy.sh`가 실행된다. Actions 탭에서 "Deploy → Run workflow"로 수동 배포(커밋·태그 지정, `--rollback`)도 할 수 있다.

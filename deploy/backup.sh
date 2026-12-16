@@ -44,7 +44,7 @@ echo "백업 완료: $BACKUP_DIR/$name"
 ls -1 "$BACKUP_DIR" | grep -E '^pokeletter-[0-9]{8}-[0-9]{6}\.sql\.gz$' | sort -r |
   tail -n +"$((BACKUP_KEEP + 1))" | while read -r old; do rm -f "$BACKUP_DIR/$old"; done
 
-if [[ -n "$BACKUP_UPLOAD_URL" ]]; then
+if [[ -n "$BACKUP_UPLOAD_URL" && -z "${BACKUP_SKIP_UPLOAD:-}" ]]; then
   # URL 자체가 쓰기 권한이므로 화면에 찍지 않는다
   curl --fail --silent --show-error --upload-file "$BACKUP_DIR/$name" "${BACKUP_UPLOAD_URL%/}/$name"
   echo "오브젝트 스토리지에 올렸다"
