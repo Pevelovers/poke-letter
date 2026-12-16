@@ -183,6 +183,52 @@ APP_IMAGE=pokeletter-app:prev WEB_IMAGE=pokeletter-web:prev docker compose up -d
 - **DB 마이그레이션은 되돌아가지 않는다.** 새 버전이 Flyway 마이그레이션을 적용했다면, 이전 앱이 새 스키마에서 시작하는지(`ddl-auto: validate`) 로그로 확인한다. 실패하면 백업에서 복구해야 하므로 마이그레이션이 든 배포는 직전에 백업을 받는다
 - 쓰지 않는 이미지가 쌓이면 `docker image prune`으로 지운다. `prev`처럼 이름이 붙은 이미지는 지워지지 않는다
 
+## 백업과 복구
+
+스크립트는 서버의 `deploy/`에서 실행한다. 백업 파일에는 개인정보가 들어 있어 소유자만 읽게 만든다.
+
+### 백업
+
+```bash
+./backup.sh                  # $HOME/pokeletter-backup 에 저장하고 최근 7개만 남긴다
+```
+
+매일 새벽 4시 30분(KST, 탈퇴 계정 삭제가 끝난 뒤)에 돌린다. 서버 시간대를 `timedatectl`로 먼저 확인한다. 아래는 서버가 UTC일 때다. `crontab -e`(vim)에 넣는다.
+
+```
+30 19 * * * cd $HOME/poke-letter/deploy && ./backup.sh >> $HOME/pokeletter-backup.log 2>&1
+```
+
+**VM 밖 보관 (IN-4):** VM을 잃으면 VM 안의 백업도 잃는다. OCI 콘솔에서 비공개 버킷을 만들고, **쓰기 전용** 사전 인증 요청(대상: 버킷, "객체 쓰기 허용", 만료 2027-03-31)을 만들어 그 URL(`/o/`로 끝남)을 `.env`의 `BACKUP_UPLOAD_URL`에 넣는다. 버킷에는 7일 뒤 삭제하는 수명 주기 규칙을 건다. URL은 비밀이다.
+
+VM 밖 보관을 아직 못 했으면 적어도 출시 전후에 Mac으로 내려받는다.
+
+```bash
+scp -i ~/.ssh/pokeletter.key "ubuntu@<VM IP>:pokeletter-backup/*.sql.gz" ~/Documents/pokeletter-backup/
+```
+
+### 복구
+
+```bash
+./restore.sh ~/pokeletter-backup/<파일>.sql.gz   # 확인 문구 restore 를 입력한다
+```
+
+지금 상태를 먼저 백업한 뒤, 앱을 내리고 DB를 새로 만들어 파일을 넣고 앱을 다시 띄운다. **백업 뒤에 쓰인 편지는 사라진다.** 앱이 다시 떠서 로그인 세션도 모두 끊긴다. 백업보다 새 마이그레이션이 있으면 앱이 시작할 때 다시 적용한다.
+
+### 출시 전 테스트 데이터 삭제
+
+QA가 끝난 뒤 출시 직전에 한 번 한다. 계정, 트리, 모든 편지, 신고, 답장을 연 기록을 지우고 시드 데이터는 남긴다. 2026-12-18이 지나면 실행되지 않는다.
+
+1. 친구들에게 QA가 끝났고 데이터를 지운다고 알린다
+2. `./reset-test-data.sh` → 지금 개수를 확인하고 `delete all`을 입력한다. 지우기 전에 백업을 만든다
+3. 지운 뒤 개수가 0이고 시드 데이터(캐릭터, 볼, 유나이트, 답장 문구)가 남았는지 본다
+4. 사이트에서 유나이트 트리가 비어 있고, 로그인하면 닉네임부터 다시 정하는지 확인한다
+5. 테스트 데이터가 든 백업(이 단계까지의 파일)은 출시 뒤 지운다
+
+### 서비스 종료 때
+
+3/23 종료 뒤 DB와 함께 VM의 백업 폴더, Mac에 내려받은 파일, 버킷의 객체를 모두 지운다 (PV-4).
+
 ## 공유 링크 미리보기 확인
 
 `/t/*`는 app이 FE `index.html`에 트리별 메타 태그를 끼워 돌려준다 (#87). app과 web은 같은 커밋에서 함께 빌드되므로 따로 순서를 맞출 필요는 없다. app만 #87 이전 버전으로 되돌리면 공유 링크가 빈 화면이 되니, 되돌릴 때는 Caddyfile의 `handle /t/*` 블록도 함께 지운다.
@@ -212,7 +258,7 @@ FE는 이벤트를 `dataLayer`에 넣기만 한다(기능 정의서 F-ANL). GA4�
 3. 변수 → 새 "데이터 영역 변수"를 만든다. 이름과 키를 같게 한다: `page_location`, `page_path`, `page_referrer`, `page_title`, `target_type`, `letter_kind`, `pokemon_dex_no`, `pokemon_name`, `ball_id`, `provider`, `method`, `pick`, `source`, `place`, `page_number`, `error_code`, `button_id`
 4. 태그 "Google 태그": 태그 ID는 측정 ID. 구성 설정에 `send_page_view`=`false`, `page_location`·`page_referrer`·`page_title`은 3의 변수를 넣는다. 트리거는 Initialization - All Pages
 5. 트리거 "맞춤 이벤트": 이벤트 이름 `.+`, **정규 표현식 사용**. "일부 맞춤 이벤트"를 골라 조건을 `Event` "정규 표현식과 일치하지 않음" `^gtm\.`로 둔다
-6. 태그 "Google 애널리틱스: GA4 이벤트": 측정 ID, 이벤트 이름 `{{Event}}`, 이벤트 매개변수에 3의 변수를 모두 넣는다. 트리거는 5
+6. 태그 "Google 애널리틱스: GA4 이벤트": 측정 ID, 이벤트 이름 `{{Event}}`, 이벤트 매개변수에 3의 변수를 모두 넣는다. 단, `source`는 매개변수 이름을 `select_source`로 바꿔 넣는다(값은 `{{source}}`). GA4가 `source`를 유입 경로로 해석하기 때문이다. 트리거는 5
 7. "미리보기"로 확인한 뒤 **제출(게시)** 한다
 8. 서버 `deploy/.env`에 `GTM_ID=GTM-...`를 넣고 web을 다시 빌드한다: `docker compose up -d --build web`
 9. GA4 관리 → 맞춤 정의에서 `pokemon_name`, `pokemon_dex_no`, `target_type`, `button_id`, `error_code` 등을 **맞춤 측정기준(이벤트 범위)**으로 등록한다. 등록하기 전의 값은 보고서에 나오지 않는다
