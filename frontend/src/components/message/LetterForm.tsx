@@ -1,4 +1,5 @@
-import type { FormEventHandler, ReactNode } from 'react'
+import { Collapsible } from 'radix-ui'
+import { useEffect, useRef, type FormEventHandler, type ReactNode } from 'react'
 
 import { PixelButton } from '@/components/common/PixelButton'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
@@ -10,8 +11,12 @@ const CONTENT_MAX = 500
 
 /** 편지와 함께 고르는 것 하나 (장식 볼, 포켓몬, 주력 포켓몬) */
 interface LetterPick {
-  /** 그림과 이름을 감싸 선택기로 가는 링크. 모양과 안 내용을 받아 `<Link>`로 그려 준다 */
-  link: (props: { className: string; children: ReactNode }) => ReactNode
+  /** 그림과 이름을 눌렀을 때 선택 칸을 펼치거나 접는다 */
+  onToggle: () => void
+  /** 선택기를 펼쳤는지 */
+  open: boolean
+  /** 줄 아래에 펼쳐 보여 줄 선택기. 접혀 있으면 그리지 않는다 */
+  panel: ReactNode
   label: string
   value: string
   image: ReactNode
@@ -68,39 +73,74 @@ export function LetterForm({
         error={contentError}
       />
       {picks.map((pick) => (
-        <div
-          key={pick.label}
-          className="flex items-center gap-2 p-3"
-          style={pixelFrameStyle(pixelBorder.input, '#FFFFFF')}
-        >
-          {pick.link({
-            className:
-              'flex min-w-0 flex-1 items-center gap-2 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            children: (
-              <>
-                <span className="flex size-14 shrink-0 items-center justify-center">
-                  {pick.image}
-                </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-xs text-muted-foreground">{pick.label}</span>
-                  <span className="font-game text-base break-keep">{pick.value}</span>
-                </span>
-              </>
-            ),
-          })}
-          <PixelButton
-            type="button"
-            border={pixelBorder.dialog}
-            fill={pixelFill}
-            className="w-auto shrink-0 px-4"
-            aria-label={pick.randomAriaLabel}
-            disabled={pick.randomDisabled}
-            onClick={pick.onRandom}
-          >
-            {strings.random.button}
-          </PixelButton>
-        </div>
+        <PickBlock key={pick.label} pick={pick} />
       ))}
     </form>
+  )
+}
+
+/** 펼치는 애니메이션(0.2초)이 끝나 높이가 정해진 뒤에 스크롤한다 */
+const SCROLL_DELAY_MS = 220
+
+/** 선택 줄 하나와 그 아래 펼치는 선택기. 펼치면 이 자리가 보이도록 화면을 내린다 */
+function PickBlock({ pick }: { pick: LetterPick }) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!pick.open) return
+    const timer = setTimeout(
+      () => ref.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }),
+      SCROLL_DELAY_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [pick.open])
+
+  return (
+    // 선택 줄과 펼친 선택기를 도트 테두리 하나로 묶어, 선택기가 이 줄에 딸린 것임을 보여 준다
+    <Collapsible.Root
+      ref={ref}
+      open={pick.open}
+      className="flex flex-col"
+      style={pixelFrameStyle(pixelBorder.input, '#FFFFFF')}
+    >
+      <div className="flex items-center gap-2 p-3">
+        <button
+          type="button"
+          aria-expanded={pick.open}
+          onClick={pick.onToggle}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="flex size-14 shrink-0 items-center justify-center">{pick.image}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-xs text-muted-foreground">{pick.label}</span>
+            <span className="font-game text-base break-keep">{pick.value}</span>
+          </span>
+        </button>
+        <PixelButton
+          type="button"
+          border={pixelBorder.dialog}
+          fill={pixelFill}
+          className="w-auto shrink-0 px-4"
+          aria-label={pick.randomAriaLabel}
+          disabled={pick.randomDisabled}
+          onClick={() => {
+            // 랜덤으로 고르면 펼쳐 둔 선택기는 접는다
+            if (pick.open) pick.onToggle()
+            pick.onRandom()
+          }}
+        >
+          {strings.random.button}
+        </PixelButton>
+      </div>
+      {/* 접을 때도 애니메이션이 끝날 때까지 내용을 남긴다 */}
+      <Collapsible.Content className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down motion-reduce:animate-none">
+        <section
+          aria-label={pick.label}
+          className="mx-3 border-t-[3px] border-dotted border-[#5F6868] py-3"
+        >
+          {pick.panel}
+        </section>
+      </Collapsible.Content>
+    </Collapsible.Root>
   )
 }
