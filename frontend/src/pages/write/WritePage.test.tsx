@@ -84,13 +84,13 @@ describe('WritePage', () => {
 
     const send = await screen.findByRole('button', { name: '보내기' })
     await userEvent.type(screen.getByLabelText('닉네임'), '  ')
-    await userEvent.type(screen.getByLabelText('메시지'), '안녕')
+    await userEvent.type(screen.getByLabelText('편지'), '안녕')
     expect(send).toBeDisabled()
 
     await userEvent.type(screen.getByLabelText('닉네임'), '지우')
     await waitFor(() => expect(send).toBeEnabled())
 
-    await userEvent.clear(screen.getByLabelText('메시지'))
+    await userEvent.clear(screen.getByLabelText('편지'))
     expect(send).toBeDisabled()
   })
 
@@ -120,7 +120,7 @@ describe('WritePage', () => {
     await userEvent.click(send)
     expect(bodies).toHaveLength(1)
 
-    await userEvent.type(screen.getByLabelText('메시지'), '!')
+    await userEvent.type(screen.getByLabelText('편지'), '!')
     await userEvent.click(send)
     await waitFor(() => expect(bodies).toHaveLength(2))
     expect(bodies[1]).toEqual(expect.objectContaining({ allowMasking: true, content: '나쁜 말!' }))
@@ -136,7 +136,7 @@ describe('WritePage', () => {
     await userEvent.click(await findSendButton())
 
     expect(await screen.findByRole('alert')).toHaveTextContent('잠시 후 다시 보내 주세요 (42초)')
-    expect(screen.getByLabelText('메시지')).toHaveValue('또 보냄')
+    expect(screen.getByLabelText('편지')).toHaveValue('또 보냄')
     expect(useDraftStore.getState().drafts[TREE_ID]?.content).toBe('또 보냄')
     expect(screen.getByRole('button', { name: '보내기' })).toBeEnabled()
   })

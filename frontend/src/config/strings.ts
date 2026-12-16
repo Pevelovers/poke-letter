@@ -16,7 +16,7 @@ export const strings = {
     networkError: '연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
     revealDate: '12월 25일에 열려요',
     dDay: (days: number) => (days > 0 ? `D-${days}` : 'D-DAY'),
-    revealed: '메시지가 열렸어요!',
+    revealed: '편지가 열렸어요!',
     revealing: '곧 열려요…',
     /** 트리 제목. 닉네임과 '의' 사이를 띄운다 (POL-TRE-02) */
     treeTitle: (nickname: string) => `${nickname} 의 트리`,
@@ -304,7 +304,7 @@ export const strings = {
   },
   messageDelete: {
     open: '삭제하기',
-    title: '이 메시지를 삭제할까요?',
+    title: '이 편지를 삭제할까요?',
     description: '삭제하면 되돌릴 수 없어요.',
     confirm: '삭제하기',
     cancel: '취소',
@@ -312,8 +312,8 @@ export const strings = {
     failed: '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   message: {
-    from: (nickname: string) => `${nickname}의 메시지`,
-    loadFailed: '메시지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+    from: (nickname: string) => `${nickname}의 편지`,
+    loadFailed: '편지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   notFound: {
     title: '페이지를 찾을 수 없어요',
@@ -373,7 +373,7 @@ export const strings = {
       open: '탈퇴하기',
       title: '정말 탈퇴할까요?',
       description:
-        '7일 뒤 트리와 받은 메시지가\n모두 지워지고 되돌릴 수 없어요.\n7일 안에 다시 로그인하면 탈퇴가 취소돼요.',
+        '7일 뒤 트리와 받은 편지가\n모두 지워지고 되돌릴 수 없어요.\n7일 안에 다시 로그인하면 탈퇴가 취소돼요.',
       confirm: '탈퇴하기',
       cancel: '취소',
       pending: '탈퇴하는 중',
@@ -394,7 +394,7 @@ export const strings = {
     privacyView: '보기',
     inappropriateNickname: '사용할 수 없는 표현이 있어요. 다른 닉네임을 입력해 주세요.',
     share: '공유하기',
-    shareTitle: (name: string) => `${name}에 메시지를 남겨 주세요`,
+    shareTitle: (name: string) => `${name}에 마음을 남겨주세요`,
     copied: '링크를 복사했어요',
     copyFailed: '복사하지 못했어요. 아래 링크를 직접 복사해 주세요.',
     shareLink: '공유 링크',
@@ -402,7 +402,7 @@ export const strings = {
     lockedMessage: '12월 25일에 열려요',
   },
   treeView: {
-    leaveMessage: '메시지 남기기',
+    leaveMessage: '편지 남기기',
     full: '이 트리는 장식이 가득 찼어요',
     manageMyTree: '내 트리 관리',
     home: '메인으로',
@@ -419,11 +419,11 @@ export const strings = {
     ballLabel: '볼을 랜덤으로 고르기',
   },
   write: {
-    title: '메시지 남기기',
-    to: (treeName: string) => `${treeName}에 남기는 메시지`,
+    title: '편지 남기기',
+    to: (treeName: string) => `${treeName}에 남기는 편지`,
     nickname: '닉네임',
     nicknamePlaceholder: '트리 주인에게 보일 이름',
-    content: '메시지',
+    content: '편지',
     contentPlaceholder: (nickname: string) => `${nickname} 에게 마음을 전해 보세요.`,
     pokemon: '포켓몬',
     choosePokemon: '포켓몬을 골라 주세요',
@@ -440,7 +440,7 @@ export const strings = {
   sent: {
     chosen: (pokemon: string) =>
       `${pokemon}${hasFinalConsonant(pokemon) ? '과' : '와'} 함께 보냈어요`,
-    done: '메시지를 보냈어요',
+    done: '편지를 보냈어요',
     dialog: (owner: string) => `${owner} 에게 편지를 보냈어!`,
     description: '12월 25일에 트리 주인이 열어 볼 수 있어요.',
     backToTree: '트리 보러 가기',

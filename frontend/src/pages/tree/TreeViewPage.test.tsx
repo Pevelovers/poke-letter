@@ -10,7 +10,7 @@ import { renderRoute } from '@/test/render'
 describe('TreeViewPage', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('장식과 메시지 남기기 버튼을 보여 주고, 제목·장식 수·디데이는 화면에 두지 않는다 (#234)', async () => {
+  it('장식과 편지 남기기 버튼을 보여 주고, 제목·장식 수·디데이는 화면에 두지 않는다 (#234)', async () => {
     renderRoute('/t/demoTree01')
 
     // 화면 읽기용 제목만 남긴다 (sr-only)
@@ -19,7 +19,7 @@ describe('TreeViewPage', () => {
     expect(title).toHaveClass('sr-only')
     expect(screen.queryByText(/장식 \d+개/)).not.toBeInTheDocument()
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(10)
-    expect(screen.getByRole('link', { name: '메시지 남기기' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '편지 남기기' })).toHaveAttribute(
       'href',
       '/t/demoTree01/write',
     )
@@ -87,7 +87,7 @@ describe('TreeViewPage', () => {
     renderRoute('/t/demoTree01')
 
     expect(await screen.findByText('이 트리는 장식이 가득 찼어요')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: '메시지 남기기' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '편지 남기기' })).not.toBeInTheDocument()
   })
 
   it('없는 트리면 안내와 내 트리 만들기 버튼을 보여 준다', async () => {
