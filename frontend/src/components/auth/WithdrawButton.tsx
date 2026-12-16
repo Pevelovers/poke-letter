@@ -1,19 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
 import { useState } from 'react'
 
 import { withdraw } from '@/api/queries'
 import {
   AlertDialog,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { PixelActionButton } from '@/components/common/PixelActionButton'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { strings } from '@/config/strings'
 import { clearLastLoginProvider } from '@/lib/last-login-provider'
 
@@ -36,21 +37,22 @@ export function WithdrawButton() {
   })
   const { withdraw: text } = strings.me
 
+  // 탈퇴를 요청하는 중에는 닫지 않는다
+  const changeOpen = (next: boolean) => {
+    if (mutation.isPending) return
+    setOpen(next)
+    if (!next) mutation.reset()
+  }
+
   return (
-    <AlertDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (mutation.isPending) return
-        setOpen(next)
-        if (!next) mutation.reset()
-      }}
-    >
+    <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogTrigger asChild>
         <button type="button" className="self-center text-xs text-muted-foreground underline">
           {text.open}
         </button>
       </AlertDialogTrigger>
-      <AlertDialogContent>
+      {/* 작은 크기는 화면 폭과 상관없이 글자가 가운데 정렬된다 */}
+      <AlertDialogContent size="sm" onOverlayClick={() => changeOpen(false)}>
         <AlertDialogHeader>
           <AlertDialogTitle>{text.title}</AlertDialogTitle>
           <AlertDialogDescription className="whitespace-pre-line">
@@ -58,21 +60,27 @@ export function WithdrawButton() {
           </AlertDialogDescription>
         </AlertDialogHeader>
         {mutation.isError && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-center text-sm text-destructive">
             {text.failed}
           </p>
         )}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={mutation.isPending}>{text.cancel}</AlertDialogCancel>
+        <div className="grid grid-cols-2 gap-2">
+          <AlertDialogPrimitive.Cancel asChild>
+            <PixelButton border={pixelBorder.dialog} fill={pixelFill} disabled={mutation.isPending}>
+              {text.cancel}
+            </PixelButton>
+          </AlertDialogPrimitive.Cancel>
           {/* AlertDialogAction은 누르면 창을 닫으므로, 결과를 기다리도록 일반 버튼을 쓴다 */}
-          <Button
-            variant="destructive"
+          <PixelActionButton
+            type="button"
+            border={pixelBorder.red}
             onClick={() => mutation.mutate()}
-            disabled={mutation.isPending}
+            pending={mutation.isPending}
+            pendingLabel={text.pending}
           >
-            {mutation.isPending ? text.pending : text.confirm}
-          </Button>
-        </AlertDialogFooter>
+            {text.confirm}
+          </PixelActionButton>
+        </div>
       </AlertDialogContent>
     </AlertDialog>
   )
