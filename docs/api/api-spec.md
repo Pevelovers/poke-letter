@@ -1,6 +1,6 @@
 # API 명세
 
-> 버전 1.12 · 2026-12-15 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.13 · 2026-12-16 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
@@ -15,6 +15,7 @@
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 > 2026-12-10 개정 (#152): 공통에 제어 문자 제거 규칙 추가(POL-MSG-07, 구현 #148). 3장에 남아 있던 "답장 열기 API는 별도 이슈" 문장을 6장 확정 내용으로 바꿈
+> 2026-12-16 개정 (#300, **API 형태 변경 없음**): 코드와 대조. 공유 링크 미리보기 태그를 구현대로 고침(설명은 서비스 이름과 부제만 #275, 이미지·태그 목록), `companions`의 지금 DTO가 옛 형태라는 점(#110), 모아보기·내보내기 미구현 표시(#149, #151), 랜딩 공동 1등 규칙, "하루 한도" → 구간 한도, `permitAll` 목록에 API 문서 경로 추가
 > 2026-12-16 개정 (#288, 신규 API): 포켓몬 트리 찾기의 인기 포켓몬 `GET /pokemon-trees/popular` 추가 (#271, 6장)
 > 2026-12-16 개정 (#274, **API 형태 변경 없음**): 편지 한도와 랜딩 인기 순위 구간을 0·3·6·9·12·15·18·21시 KST 3시간 구간으로 줄임 (#272). `windowEndsAt`, `popular.from`·`to`의 간격만 3시간이 된다 (6장)
 > 2026-12-14 개정 (#174, 출시 전이라 하위 호환 없이 바꿈): 공용 편지 한도와 랜딩 인기 순위를 0·6·12·18시 KST 6시간 구간으로 통일하고 `me` 필드·에러 코드 이름을 바꿈 (6장)
@@ -208,6 +209,7 @@ OAuth 앱 등록 결과 (2026-11-18)
   - `slot`과 `shiny`는 없앴다. 이로치는 저장하지 않으므로 FE가 뽑은 결과에 따라 `imageUrl` 또는 `shinyImageUrl`을 쓴다
   - 숨겨진 답장(POL-PUB-07)의 포켓몬은 넣지 않는다. 숨김을 되돌리면 다시 들어간다
   - 항목 형태는 [6장](#6-포켓몬-공용-트리) `pokemon` 객체로 확정했다 (2026-12-04 #96). 지금 구현은 항상 빈 배열이다
+  - **주의 (2026-12-16 대조):** 지금 BE DTO(`TreeDtos.Companion`)는 옛 형태(`slot`, `shiny`, `character`)로 남아 있어, OpenAPI와 FE 생성 타입도 옛 형태다. 항상 빈 배열이라 실제 응답에는 영향이 없다. #110에서 위 확정 형태로 바꾼다
 - `replies`: **포켓몬 답장 장식. 트리 주인(`isOwner = true`)에게만 넣고, 방문자 응답에는 필드째 넣지 않는다** (POL-PUB-08, 2026-12-03 TD-05)
   - 친구 편지 `decorations`와 섞지 않고 따로 **페이지 없이 전부** 준다. `messageCount`, `full`, `page`는 친구 편지만 센다 (답장은 200개 제한 밖, POL-PUB-07)
   - 답장 1통 = 트리 주인이 숨기지 않은 공용 편지를 1통 이상 보낸 포켓몬 하나. 공개 전에는 빈 배열이다
@@ -225,13 +227,23 @@ OAuth 앱 등록 결과 (2026-11-18)
 JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘기고, 백엔드는 FE의 `index.html`에 트리별 Open Graph 메타 태그를 채워 돌려준다 (F-TRE-08). 그 뒤 화면은 SPA가 그린다.
 
 ```html
-<meta property="og:title" content="지우 의 트리에 메시지를 남겨 주세요">
-<meta property="og:description" content="PokéLetter · 12월 25일에 열려요">
-<meta property="og:image" content="https://pokeletter.duckdns.org/og/default.png">
+<title>지우 의 트리에 메시지를 남겨 주세요</title>
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="PokéLetter" />
+<meta property="og:title" content="지우 의 트리에 메시지를 남겨 주세요" />
+<meta property="og:description" content="PokéLetter — 키우미집에서 맞이하는 크리스마스" />
+<meta property="og:image" content="https://pokeletter.duckdns.org/art-temp/og-image.jpg" />
+<meta property="og:image:width" content="800" />
+<meta property="og:image:height" content="400" />
+<meta property="og:locale" content="ko_KR" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="description" content="PokéLetter — 키우미집에서 맞이하는 크리스마스" />
 ```
-- 트리 주인 닉네임은 HTML 이스케이프해서 넣는다 (XSS 방지)
-- 없는 트리면 공통 메타 태그로 돌려주고 화면에서 "트리를 찾을 수 없어요"를 보여 준다. 탈퇴 유예 중인 트리 주인의 트리도 같다 (POL-PRV-03)
-- `og:image`는 [가정 아님, 제안] 공통 이미지 1장으로 시작한다. 트리별 이미지 생성은 하지 않는다
+- 제목만 트리마다 다르다. **설명은 서비스 이름과 부제만 쓴다** (2026-12-16 #275, 이전: "PokéLetter · 12월 25일에 열려요". 날짜까지 붙이면 미리보기에서 "12…" 뒤가 잘렸다)
+- FE `index.html`에 이미 있는 미리보기 태그는 지우고 위 태그 한 벌만 넣는다. `index.html`은 `FE_INDEX_URL`에서 받아 5분 동안 쓰고, 받지 못하면 대체 HTML을 쓴다 (#269)
+- 트리 주인 닉네임과 모든 값은 HTML 이스케이프해서 넣는다 (XSS 방지)
+- 없는 트리면 제목도 공통 문구(`PokéLetter — 키우미집에서 맞이하는 크리스마스`)로 돌려주고 화면에서 "트리를 찾을 수 없어요"를 보여 준다. 탈퇴 유예 중인 트리 주인의 트리도 같다 (POL-PRV-03)
+- `og:image`는 공통 이미지 1장이다. 트리별 이미지 생성은 하지 않는다
 
 ## 4. 메시지
 
@@ -313,7 +325,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 `204 No Content` · 영구 삭제 (POL-MSG-06) · 공개 전에도 가능 · 친구 편지만 대상이다. 포켓몬 답장은 삭제할 수 없다 (POL-PUB-07)
 
-### `GET /trees/{treeId}/messages/export` — 내보내기 (트리 주인) · P2 (3/9까지 구현, 2026-12-15)
+### `GET /trees/{treeId}/messages/export` — 내보내기 (트리 주인) · P2 (3/9까지 구현, 2026-12-15) · **미구현** (#151)
 
 공개 후에만 가능. `text/plain; charset=utf-8`, `Content-Disposition: attachment` (A-12)
 
@@ -361,7 +373,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - `Cache-Control: public, max-age=86400` + `ETag`
 - 활성 팩이 `ornament`면 일반 크리스마스 볼 M종을 같은 형식으로 돌려준다 (POL-IP-02). **#74 전까지는 `"pack": "ornament"`와 빈 `balls`를 준다**
 
-### `GET /trees/{treeId}/collection` — 받은 포켓몬 모아보기 (트리 주인) · P1
+### `GET /trees/{treeId}/collection` — 받은 포켓몬 모아보기 (트리 주인) · P1 · **미구현** (#149)
 
 공개 전 `403 NOT_REVEALED`
 
@@ -493,7 +505,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - **처리 순서** (TD-16)
   1. 로그인·CSRF → 입력 검증 → 닉네임 확인 → 볼·포켓몬 확인 → 욕설 필터
   2. **같은 사람의 같은 `requestId`가 이미 있으면 `200 OK`로 처음 저장한 편지를 돌려준다** (한도를 세지 않는다)
-  3. 하루 한도 확인 → 저장
+  3. 구간 한도 확인 → 저장
 - 같은 사람이 동시에 두 통을 보내 한도를 넘지 않도록, 한도 확인과 저장은 그 사용자 행을 잠근 뒤(`SELECT ... FOR UPDATE`) 한다
 - 에러
   | HTTP | code | 상황 |
@@ -563,7 +575,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 ```
 - `basis`: `RECENT`(방금 끝난 3시간 구간에서 가장 많이 받음, `letterCount`는 그 구간 편지 수) 또는 `ALL_TIME`(3시간 동안 편지가 없어 누적 1등, `from`·`to`는 `null`) (POL-LND-01, 02)
 - 트리가 하나도 없으면 `{ "popular": null }` → FE가 **빈 트리만** 보여 주고 안내 문구는 두지 않는다 (2026-12-15 #204, 이전: "아직 포켓몬 트리가 없어요…" 문구, MR-14 폐지)
-- 3시간마다(0·3·6·9·12·15·18·21시 KST, 편지 한도와 같은 구간) 한 번 세어 다음 구간까지 고정한다. 집계 뒤 숨김은 다음 집계에 반영한다. 공동 1등이면 요청마다 무작위로 하나
+- 3시간마다(0·3·6·9·12·15·18·21시 KST, 편지 한도와 같은 구간) 한 번 세어 다음 구간까지 고정한다. 집계 뒤 숨김은 다음 집계에 반영한다. 편지 수가 같으면 누적 편지 수가 많은 쪽, 그래도 같으면(공동 1등) 요청마다 무작위로 하나. 집계는 서버 메모리에 두고 구간이 바뀐 뒤 첫 요청 때 한다
 - **구현했다** (#117, #199). FE는 이 응답의 포켓몬을 트리 바닥을 걷는 그림으로, 그 포켓몬 트리의 가장 최근 편지 묶음(`letterCount % 10`통, 10의 배수면 10통)을 볼 장식으로 보여 준다. **트리로 이동하는 버튼은 없다** (2026-12-15 #203, 이전: "○○ 트리 보러 가기")
 
 ## 7. 유나이트 작별 트리
@@ -686,7 +698,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 ## 보안 구현 메모
 
-- `SecurityConfig`: `/api/v1/config`, `GET /api/v1/trees/*`, `POST /api/v1/trees/*/messages`, `GET /api/v1/characters`, `GET /api/v1/balls`, `GET /api/v1/pokemon-trees/**`, `GET /api/v1/landing`, `GET /api/v1/unite-characters`, `GET /api/v1/unite-tree/**`, `POST /api/v1/unite-tree/letters`, `GET /t/*`, OAuth 경로, 헬스 체크만 `permitAll`. 나머지는 인증 필요
+- `SecurityConfig`: API 문서(`/v3/api-docs/**`, `/swagger-ui.html`, `/swagger-ui/**`, 운영에서는 꺼져 있음), `/error`, `/api/v1/config`, `GET /api/v1/trees/*`, `POST /api/v1/trees/*/messages`, `GET /api/v1/characters`, `GET /api/v1/balls`, `GET /api/v1/pokemon-trees/**`, `GET /api/v1/landing`, `GET /api/v1/unite-characters`, `GET /api/v1/unite-tree/**`, `POST /api/v1/unite-tree/letters`, `GET /t/*`, OAuth 경로, 헬스 체크만 `permitAll`. 나머지는 인증 필요
 - 트리 주인 확인은 컨트롤러가 아니라 서비스 계층에서 `tree.owner_id == 로그인 사용자`로 한다
 - 공개 여부 확인(`now >= revealAt`)도 서비스 계층에서 하고, 테스트에서 시각을 바꿀 수 있도록 `Clock`을 주입한다
 - `SecurityConfig`는 CSRF를 켠 상태다(`csrf.spa()`). SPA는 `XSRF-TOKEN` 쿠키 값을 `X-XSRF-TOKEN` 헤더로 보낸다. 익명 작성(`POST /api/v1/trees/*/messages`, `POST /api/v1/unite-tree/letters`)만 CSRF 대상에서 뺀다 (POL-ABU-04)

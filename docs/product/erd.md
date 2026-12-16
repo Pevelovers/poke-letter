@@ -1,6 +1,6 @@
 # ERD
 
-> 버전 1.10 · 2026-12-04 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.11 · 2026-12-16 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%)
 > 2026-12-02 개정 (#80): 이로치 주소는 저장하지 않고 일반 스프라이트 주소에서 만든다(`shinyImageUrl`은 항상 문자열). 이로치 그림이 없는 폼은 0개(2026-12-02 확인). `characters.shiny_image_url` 계획을 없애고 마이그레이션 번호를 실제 파일에 맞춤
@@ -13,6 +13,7 @@
 > 2026-12-04 개정 (#102): V4 마이그레이션 적용(`users.withdrawn_at`, `public_letters`, `reply_openings`, `reply_texts`와 공통 문구, `public_letter_reports`). 유나이트 표(`unite_*`)는 V5에서
 > 2026-12-04 개정 (#103): V5 마이그레이션 적용(`unite_characters`, `unite_letters`, `unite_letter_reports`). `slug` 형식 CHECK 추가. 유나이트 서버 IP 제한(TD-29) 반영
 > 2026-12-04 개정: 다이어그램 칸 설명에 남아 있던 "계획" 표기 제거 (V4·V5 적용 완료)
+> 2026-12-16 개정 (#300, **스키마 변경 없음**): 마이그레이션 V1~V5·코드와 대조. 표·칸·제약·인덱스는 모두 일치했다. 한도 용어를 "하루"에서 "3시간 구간"으로(#272), 유나이트 목록은 이미지 폴더의 파일 이름으로 정해졌음(#118), 시드는 `seed` 프로필(`SeedRunner`), 랜딩 순위는 서버 메모리에 구간마다 고정(#286 인기 포켓몬 포함), 피카츄는 암컷 그림(#264)을 반영
 > 근거: [기능 정의서](features.md), [정책 정의서](policies.md) · DBMS: **MySQL 8.0.16 이상** (운영은 배포 인프라 제공, 로컬·테스트는 MySQL 8.4 LTS). 2026-11-19 PostgreSQL에서 전환 (#33)
 
 ## 다이어그램
@@ -191,7 +192,7 @@ erDiagram
 
 ### public_letters — 포켓몬 공용 트리 편지 (TD-02, V4)
 
-개인 트리 메시지(`messages`)와 따로 둔다. 작성자(로그인 필수), 포켓몬(받는 쪽), 읽기 권한(누구나), 제한(1인 하루 한도), 신고 유무가 모두 달라서다.
+개인 트리 메시지(`messages`)와 따로 둔다. 작성자(로그인 필수), 포켓몬(받는 쪽), 읽기 권한(누구나), 제한(1인 3시간 구간 한도), 신고 유무가 모두 달라서다.
 
 | 컬럼 | 타입 | 제약 | 설명 |
 |---|---|---|---|
@@ -205,10 +206,10 @@ erDiagram
 | reviewed_at | `datetime(6)` | NULL | (TD-18) 운영자가 내용을 확인한 시각. 숨김을 되돌릴 때 함께 채운다. 값이 있으면 신고가 더 쌓여도 자동으로 숨기지 않는다. 편지는 고칠 수 없어 한 번 확인이면 충분하다 |
 | created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | |
 
-- UNIQUE (`author_id`, `request_id`) — 같은 편지 재전송 방지. 하루 한도 확인보다 먼저 이 키로 찾는다 (TD-16)
+- UNIQUE (`author_id`, `request_id`) — 같은 편지 재전송 방지. 구간 한도 확인보다 먼저 이 키로 찾는다 (TD-16)
 - INDEX (`dex_no`, `created_at`) — 트리 보기
 - INDEX (`created_at`) — 랜딩 3시간 집계
-- INDEX (`author_id`, `dex_no`) — 하루 한도, 답장 계산
+- INDEX (`author_id`, `dex_no`) — 구간 한도, 답장 계산
 - CHECK: `dex_no > 0`, 내용 공백만 불가
 - 인덱스는 기능 구현 때 EXPLAIN으로 다시 본다 (예: 집계용 `(hidden, created_at, dex_no)`)
 - 작성자 닉네임은 저장하지 않고 계정 닉네임(`users.nickname`)을 쓴다 (MR-01)
@@ -298,7 +299,7 @@ erDiagram
 
 - UNIQUE (`dex_no`, `form`)
 - CHECK: `dex_no > 0`, `slug`는 소문자·숫자와 단어 사이 `-` 하나만 (`^[a-z0-9]+(-[a-z0-9]+)*$`). 이미지 파일 이름이라 오타를 DB에서 막는다
-- 데이터는 시드로 넣는다. 목록을 어디에 둘지(이미지 폴더의 목록 파일 등)는 시드 이슈에서 정한다 [미정]
+- 데이터는 시드(`SEED_TARGETS=unite`)로 넣는다. **목록 = 유나이트 이미지 폴더의 파일 이름**이다: `full/`과 `stamp/`에 둘 다 있는 `{slug}.webp`만 넣고, 도감 번호와 한국어 이름은 PokéAPI에서 받는다. 저장소에 목록 파일을 두지 않는다 (#118, POL-IP-04). 폴더에서 빠진 포켓몬은 지우지 않고 `active = false`로 끈다 (편지가 참조)
 - **이미지는 포켓몬마다 2장**이고 주소는 저장하지 않고 `slug`로 만든다 (이로치 주소를 일반 주소에서 만드는 것과 같은 방식, #80) (TD-22)
   - 전신 `/unite/full/{slug}.webp` — 포켓몬 선택 화면, 열린 편지
   - 얼굴 확대 `/unite/stamp/{slug}.webp` — 유나이트 트리의 장식. FE가 우표 모양으로 가공한다
@@ -313,7 +314,7 @@ erDiagram
 | dex_no | `integer` | NOT NULL | 전국도감 번호 |
 | form | `varchar(20)` | NOT NULL, default `base` | `base`, `alola`, `galar`, `hisui`, `paldea` (POL-CHR-01). 한 지역에 폼이 여럿이면 접미사로 구분한다: 팔데아 켄타로스 `paldea-combat`, `paldea-blaze`, `paldea-aqua` |
 | name_ko | `varchar(50)` | NOT NULL | 화면 이름. **리전폼도 원래 이름 그대로** (알로라 라이츄 → `라이츄`, 팔데아 켄타로스 3종 → `켄타로스`). 구분은 `form`으로만 한다 (POL-CHR-06) |
-| image_url | `varchar(500)` | NOT NULL | 외부 스프라이트 URL (A-09) |
+| image_url | `varchar(500)` | NOT NULL | 외부 스프라이트 URL (A-09). PokéAPI `front_default`. **피카츄(25) 기본 폼만 암컷 그림 `front_female`**을 쓴다 (#264). 이로치 주소도 이 주소에서 만든다 |
 | generation | `smallint` | NOT NULL, CHECK 1~9 | 폼이 처음 나온 세대 (POL-CHR-07). 알로라 라이츄 = 7 |
 | type1 | `varchar(10)` | NOT NULL | 첫 번째 타입. PokéAPI 영문 이름 (`electric` 등) |
 | type2 | `varchar(10)` | NULL | 두 번째 타입. 단일 타입이면 NULL |
@@ -350,7 +351,7 @@ erDiagram
 | 포켓몬 공용 트리 | 표 없음. 트리가 있는지와 편지 수는 `public_letters`를 세서 안다 (TD-03) | POL-PUB-02 |
 | 유나이트 작별 트리 | 표 없음. 트리가 전체에 하나라 구분할 번호·주인·`tree_id`가 필요 없고, `unite_letters`의 편지는 모두 이 트리의 편지다. 공개 시각은 `REVEAL_AT`을 같이 쓰고, 접수 마감(2027-03-23 09:00 KST)은 서버 설정(예: `UNITE_CLOSE_AT`), 제목·소개 문구는 FE 문구 설정에 둔다. 작별 트리가 더 생기면 그때 표를 만든다 (2026-12-03 TD-23) | POL-UNI-01, 04 |
 | 포켓몬 답장 | 표 없음. 트리 주인이 숨기지 않은 공용 편지를 보낸 포켓몬을 `public_letters`에서 묶어 계산한다. 문구는 볼 때 현재 문구를 쓴다 (TD-04) | POL-PUB-07, 09 |
-| 랜딩 3시간 순위 | 3시간마다 한 번 세어 고정. 서버 메모리에 둘지 작은 결과 표에 둘지는 구현 때 정한다 | POL-LND-01 |
+| 랜딩 3시간 순위, 트리 찾기 인기 포켓몬 | 표 없음. **서버 메모리**(`LandingService`)에 구간마다 한 번 센 결과를 두고 다음 구간까지 고정한다. 구간이 바뀐 뒤 첫 요청 때 센다. 랜딩 인기 트리와 인기 포켓몬 top 3(#286)가 같은 집계를 쓴다. 서버를 재시작하면 다시 센다 | POL-LND-01, POL-PUB-13 |
 | 트리 옆 포켓몬 6마리 선택, 이로치 | FE가 새로고침마다 뽑는다. 저장하지 않음 | POL-CMP-10, 11 |
 | 일일 서버 지표 | DB 표 없이 서버의 `metrics.csv` 파일 (TD-14) | POL-OPS-07 |
 | 포켓몬 답장 장식의 볼 | 저장하지 않음. 항상 몬스터볼 (2026-12-04 TD-25) | POL-PUB-08 |
@@ -393,6 +394,8 @@ WHERE p.created_at >= :from AND p.created_at < :to
 GROUP BY p.dex_no ORDER BY letters DESC;
 ```
 
+- 이 집계 결과로 랜딩 1등(공동 1등이면 누적 편지 수, 그래도 같으면 요청마다 무작위)과 트리 찾기 인기 포켓몬(1·1·2·3위 방식 3위까지 많아야 5개, 순위 → 누적 → 도감 번호)을 함께 만든다. 구간에 편지가 없으면 누적 편지 수로 센다 (POL-LND-02, POL-PUB-13)
+
 - 답장이 달리는 시각 = max(공개 시각, `first_letter_at`) (POL-PUB-07)
 - 랜덤 선택은 FE가 하므로 서버의 랜덤 후보 쿼리는 없다 (POL-CHR-03, 2026-11-20)
 
@@ -416,7 +419,7 @@ UPDATE public_letters SET hidden = false, reviewed_at = NOW(6) WHERE id = :id;
 | ~~(계획) 이후 버전 `tree_companions`~~ | 2026-12-03 계획 삭제. 함께 지낼 포켓몬을 없앴다 (TD-06) |
 | `V4__add_withdrawal_public_letters_replies_reports.sql` | `users.withdrawn_at` 추가, `public_letters`·`reply_openings`·`reply_texts`(공통 문구 한 줄)·`public_letter_reports` 표와 위 제약·인덱스 (TD-02·09·10·17·18·24, #102) |
 | `V5__add_unite_characters_letters_reports.sql` | `unite_characters`·`unite_letters`·`unite_letter_reports` 표와 위 제약·인덱스 (TD-17·19·20·22, #103). 데이터는 시드 #118 |
-| (시드) `scripts/seed-characters` | PokéAPI → characters, balls. 배포 환경에서 1회 실행, 다시 실행해도 같은 결과(idempotent). 세대는 `pokemon-form` → `version_group` → `generation`, 타입은 `pokemon.types`에서 받는다 (POL-CHR-07) |
+| (시드) `seed` 프로필 (`SeedRunner`) | PokéAPI → characters, balls, 유나이트 이미지 폴더 + PokéAPI → unite_characters. 실행: `./gradlew bootRun --args='--spring.profiles.active=seed'`, 배포는 `java -jar backend.jar --spring.profiles.active=seed`. 배포 환경에서 1회 실행, 다시 실행해도 같은 결과(idempotent). 끝나도 프로세스가 종료되지 않는 문제가 있다(#160). 세대는 `pokemon-form` → `version_group` → `generation`, 타입은 `pokemon.types`에서 받는다 (POL-CHR-07) |
 
 ## 용량 추정
 
