@@ -44,7 +44,7 @@ describe('작성 화면의 랜덤 버튼 (#236)', () => {
     expect(useDraftStore.getState().drafts.demoTree01?.characterId).toBe(initial)
     await userEvent.click(within(dialog).getByRole('button', { name: '예' }))
 
-    expect(await screen.findByText('이상해씨 · 이로치')).toBeInTheDocument()
+    expect(await screen.findByText('색이 다른 이상해씨')).toBeInTheDocument()
     expect(useDraftStore.getState().drafts.demoTree01).toMatchObject({
       characterId: 100,
       shiny: true,

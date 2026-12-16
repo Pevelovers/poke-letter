@@ -3,15 +3,8 @@ import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { deleteMessage, queryKeys } from '@/api/queries'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/config/strings'
 
@@ -58,36 +51,23 @@ export function DeleteMessageButton({ treeId, messageId, onDeleted }: DeleteMess
         <Trash2 aria-hidden />
         {text.open}
       </Button>
-      <AlertDialog
+      <ConfirmDialog
         open={open}
-        onOpenChange={(next) => {
-          if (mutation.isPending) return
-          setOpen(next)
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
+        onClose={() => setOpen(false)}
+        header={
+          <>
             <AlertDialogTitle>{text.title}</AlertDialogTitle>
             <AlertDialogDescription>{text.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          {mutation.isError && (
-            <p role="alert" className="text-sm text-destructive">
-              {text.failed}
-            </p>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={mutation.isPending}>{text.cancel}</AlertDialogCancel>
-            {/* AlertDialogAction은 누르면 창을 닫으므로, 결과를 기다리도록 일반 버튼을 쓴다 */}
-            <Button
-              variant="destructive"
-              onClick={() => mutation.mutate()}
-              disabled={mutation.isPending}
-            >
-              {mutation.isPending ? text.pending : text.confirm}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          </>
+        }
+        error={mutation.isError ? text.failed : null}
+        cancelLabel={text.cancel}
+        confirmLabel={text.confirm}
+        onConfirm={() => mutation.mutate()}
+        danger
+        pending={mutation.isPending}
+        pendingLabel={text.pending}
+      />
     </>
   )
 }

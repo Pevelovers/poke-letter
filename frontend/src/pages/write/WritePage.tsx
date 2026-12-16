@@ -219,7 +219,9 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
             ),
             label: strings.write.pokemon,
             value: character
-              ? `${character.name}${draft.shiny ? ` · ${strings.picker.shinyBadge}` : ''}`
+              ? draft.shiny
+                ? strings.picker.shinyName(character.name)
+                : character.name
               : strings.write.choosePokemon,
             image: character && (
               <Sparkle active={draft.shiny}>

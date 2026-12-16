@@ -427,7 +427,6 @@ export const strings = {
     chosen: (pokemon: string) =>
       `${pokemon}${hasFinalConsonant(pokemon) ? '과' : '와'} 함께 보냈어요`,
     done: '메시지를 보냈어요',
-    shiny: '반짝이는 이로치와 함께예요!',
     description: '12월 25일에 트리 주인이 열어 볼 수 있어요.',
     backToTree: '트리 보러 가기',
     createMine: '나도 트리 만들기',
@@ -446,7 +445,8 @@ export const strings = {
     confirmTitle: '이 아이를 맡길까?',
     yes: '예',
     no: '아니오',
-    shinyBadge: '이로치',
+    /** 어떤 포켓몬인지 아직 모르는 장식(공개 전)의 화면 읽기 설명 */
+    shinyUnknown: '색이 다른 포켓몬',
     /** 이로치면 확인 창에서 이름 앞에 붙인다. 게임 속 표현을 따른다 */
     shinyName: (name: string) => `색이 다른 ${name}`,
     loadError: '목록을 불러오지 못했어요.',
