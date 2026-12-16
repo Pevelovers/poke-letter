@@ -56,6 +56,17 @@ describe('포켓몬에게 편지 쓰기', () => {
     expect(sessionStorage.getItem('pokeletter:returnTo')).toBe('/pokemon/7/write')
   })
 
+  it('부제와 트리 장면을 보여 주고, 랜덤 버튼으로 볼을 고른다', async () => {
+    await loginWithNickname()
+    renderRoute('/pokemon/7/write')
+
+    await screen.findByLabelText('편지')
+    expect(screen.getByRole('banner')).toHaveTextContent('— 꼬부기 의 트리')
+    expect(screen.getByTestId('scene-background')).toBeInTheDocument()
+    const random = screen.getByRole('button', { name: '볼을 랜덤으로 고르기' })
+    await waitFor(() => expect(random).toBeEnabled())
+  })
+
   it('보내면 답장이 언제 어디로 오는지 알려 주고, 같은 포켓몬에게는 다음 시간대까지 막는다', async () => {
     await loginWithNickname()
     const { router } = renderRoute('/pokemon/7/write')

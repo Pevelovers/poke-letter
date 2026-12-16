@@ -402,6 +402,7 @@ export const strings = {
   },
   /** 작성 화면의 랜덤 버튼 */
   random: {
+    button: '랜덤',
     pokemon: '포켓몬 랜덤',
     pokemonLabel: '전체 포켓몬 중 랜덤으로 고르기',
     ball: '볼 랜덤',
