@@ -134,6 +134,17 @@ describe('유나이트 작별 편지 쓰기', () => {
     expect(screen.getByRole('button', { name: '보내기' })).toBeDisabled()
   })
 
+  it('편지를 쓰기 시작하면 한 번만 세고, 내용은 보내지 않는다', async () => {
+    window.dataLayer = []
+    renderRoute('/unite-tree/write')
+
+    await userEvent.type(await screen.findByLabelText('편지'), '고마웠어')
+
+    const inputs = (window.dataLayer ?? []).filter((entry) => entry.event === 'letter_input')
+    expect(inputs).toHaveLength(1)
+    expect(JSON.stringify(window.dataLayer)).not.toContain('고마')
+  })
+
   it('이미 대기 중이면 남은 시간을 보여 주고 보내기를 막는다', async () => {
     markUniteSent(new Date())
     renderRoute('/unite-tree/write')
