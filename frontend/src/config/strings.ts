@@ -209,7 +209,20 @@ export const strings = {
     tooManyResults: (shown: number) => `${shown}마리까지 보여 줘요. 더 자세히 검색해 보세요.`,
     letterCount: (count: number) => `편지 ${count}통`,
     treeTitle: (name: string) => `${name} 트리`,
-    emptyTree: (name: string) => `아직 ${name} 트리가 없어요.\n첫 편지를 보내 보세요!`,
+    /** 헤더의 서비스 이름 옆 부제 */
+    headerSubtitle: (name: string) => `— ${name} 의 트리`,
+    /** 장면 아래 대화상자의 대사. 들어올 때마다 하나를 무작위로 보여 준다 (#289) */
+    idleLines: [
+      (name: string) => `${name}은(는) 땅을 콕콕 찌르고 있다...`,
+      (name: string) => `${name}은(는) 기뻐서 덩실거리고 있다!`,
+      (name: string) => `${name}은(는) 살포시 다가왔다!`,
+      (name: string) => `${name}은(는) 기분 좋게 하품했다!`,
+      (name: string) => `${name}은(는) 풀 냄새를 맡고 있다!`,
+      (name: string) => `${name}은(는) 주변의 냄새를 맡고 있다`,
+      (name: string) => `${name}은(는) 땅의 냄새를 킁킁거리며 맡고 있다`,
+      (name: string) => `${name}은(는) 매우 기뻐하고 있다!`,
+      (name: string) => `${name}은(는) 배를 콕콕 찌르기 시작했다!`,
+    ],
     mine: '내 편지',
     mineHint: '★ 표시는 내가 보낸 편지예요.',
     lockedMessage: '편지는 12월 25일에 열 수 있어요.',
