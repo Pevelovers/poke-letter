@@ -34,7 +34,7 @@ class SharePageRenderTests {
 			""";
 
 	private static String render(String indexHtml) {
-		return SharePageController.render(indexHtml, "지우 의 트리에 마음을 남겨주세요",
+		return SharePageController.render(indexHtml, "지우의 트리에 마음을 남겨주세요",
 				"PokéLetter — 키우미집에서 맞이하는 크리스마스 · 12월 25일에 열려요", "https://site.test/art-temp/og-image.jpg");
 	}
 
@@ -54,12 +54,12 @@ class SharePageRenderTests {
 			assertThat(count(html, key)).as(key).isEqualTo(1);
 		}
 		assertThat(html)
-			.contains("<meta property=\"og:title\" content=\"지우 의 트리에 마음을 남겨주세요\" />")
+			.contains("<meta property=\"og:title\" content=\"지우의 트리에 마음을 남겨주세요\" />")
 			.contains("<meta property=\"og:image\" content=\"https://site.test/art-temp/og-image.jpg\" />")
 			.contains("<meta property=\"og:image:width\" content=\"800\" />")
 			.contains("<meta property=\"og:image:height\" content=\"400\" />")
 			.contains("<meta name=\"twitter:card\" content=\"summary_large_image\" />")
-			.contains("<title>지우 의 트리에 마음을 남겨주세요</title>")
+			.contains("<title>지우의 트리에 마음을 남겨주세요</title>")
 			.contains("<div id=\"root\"></div>");
 		assertThat(html.indexOf("og:title")).isLessThan(html.indexOf("</head>"));
 	}
@@ -105,7 +105,7 @@ class SharePageRenderTests {
 				"property=\"og:image\"", "name=\"twitter:card\"", "name=\"description\"" }) {
 			assertThat(count(html, key)).as(key).isEqualTo(1);
 		}
-		assertThat(html).contains("지우 의 트리에 마음을 남겨주세요").contains("<div id=\"root\"></div>");
+		assertThat(html).contains("지우의 트리에 마음을 남겨주세요").contains("<div id=\"root\"></div>");
 	}
 
 }

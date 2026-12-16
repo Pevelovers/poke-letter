@@ -13,7 +13,7 @@ public record MeResponse(String provider, String nickname, TreeSummary tree, boo
 
 	/**
 	 * @param treeId 공유 ID ({@code trees.public_id})
-	 * @param ownerNickname 트리 주인 닉네임. 화면에는 "{닉네임} 의 트리"로 보인다
+	 * @param ownerNickname 트리 주인 닉네임. 화면에는 "{닉네임}의 트리"로 보인다
 	 */
 	public record TreeSummary(String treeId, String ownerNickname, long messageCount) {
 	}
