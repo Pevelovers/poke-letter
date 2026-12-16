@@ -58,8 +58,6 @@ app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동�
    docker compose run --rm app --spring.profiles.active=seed
    ```
 
-   완료 로그가 나와도 명령이 끝나지 않으면 `Ctrl+C`로 빠져나온다. 데이터는 이미 저장됐다 (예약 작업 스레드 때문에 프로세스가 남는 문제)
-
    유나이트 포켓몬 목록은 이미지 폴더가 있어야 들어간다. 이미지는 저장소에 넣지 않으므로 Mac에서 서버로 올린 뒤 따로 넣는다
 
    ```bash
