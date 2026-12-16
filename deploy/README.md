@@ -201,6 +201,22 @@ curl -m 5 http://<사이트 주소>:8081/
 
 브라우저로 같은 링크를 열면 트리 화면이 떠야 한다. app 로그에 `FE index.html을 받지 못해`가 계속 남으면 web의 8081 블록이나 `FE_INDEX_URL`(기본 `http://web:8081/index.html`)을 확인한다. FE를 다시 배포하면 app은 5분 안에 새 index.html을 받는다.
 
+## 이용 통계 (GTM → GA4)
+
+FE는 이벤트를 `dataLayer`에 넣기만 한다(기능 정의서 F-ANL). GA4로 보내는 설정은 GTM에서 한 번 한다. 계정에는 2단계 인증을 켠다.
+
+1. [Google Analytics](https://analytics.google.com)에서 속성과 웹 데이터 스트림을 만들고 측정 ID(`G-...`)를 적는다
+   - 데이터 보관 기간: **2개월**
+   - 데이터 스트림의 **향상된 측정은 끈다.** 켜 두면 GA가 트리 ID가 든 주소를 직접 읽는다
+2. [Google Tag Manager](https://tagmanager.google.com)에서 웹 컨테이너를 만들고 ID(`GTM-...`)를 적는다
+3. 변수 → 새 "데이터 영역 변수"를 만든다. 이름과 키를 같게 한다: `page_location`, `page_path`, `page_referrer`, `page_title`, `target_type`, `letter_kind`, `pokemon_dex_no`, `pokemon_name`, `ball_id`, `provider`, `method`, `pick`, `source`, `page_number`, `error_code`, `button_id`
+4. 태그 "Google 태그": 태그 ID는 측정 ID. 구성 설정에 `send_page_view`=`false`, `page_location`·`page_referrer`·`page_title`은 3의 변수를 넣는다. 트리거는 Initialization - All Pages
+5. 트리거 "맞춤 이벤트": 이벤트 이름 `.+`, **정규 표현식 사용**. "일부 맞춤 이벤트"를 골라 조건을 `Event` "정규 표현식과 일치하지 않음" `^gtm\.`로 둔다
+6. 태그 "Google 애널리틱스: GA4 이벤트": 측정 ID, 이벤트 이름 `{{Event}}`, 이벤트 매개변수에 3의 변수를 모두 넣는다. 트리거는 5
+7. "미리보기"로 확인한 뒤 **제출(게시)** 한다
+8. 서버 `deploy/.env`에 `GTM_ID=GTM-...`를 넣고 web을 다시 빌드한다: `docker compose up -d --build web`
+9. GA4 관리 → 맞춤 정의에서 `pokemon_name`, `pokemon_dex_no`, `target_type`, `button_id`, `error_code` 등을 **맞춤 측정기준(이벤트 범위)**으로 등록한다. 등록하기 전의 값은 보고서에 나오지 않는다
+
 ## 로컬에서 시험
 
 `.env`에서 아래처럼 바꾸면 HTTP로 뜬다. OAuth 앱에 등록된 로컬 콜백 주소(`http://localhost:8080/login/oauth2/code/{provider}`)에 맞춰 8080 포트를 쓴다. 개발용 `bootRun`이 8080을 쓰고 있으면 먼저 끈다.
