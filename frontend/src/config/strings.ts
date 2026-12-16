@@ -20,6 +20,10 @@ export const strings = {
     revealing: '곧 열려요…',
     /** 트리 제목. 닉네임과 '의' 사이를 띄운다 (POL-TRE-02) */
     treeTitle: (nickname: string) => `${nickname} 의 트리`,
+    /** 검색 칸 오른쪽 버튼. 누르면 모바일 키패드를 내린다 */
+    confirm: '확인',
+    /** 검색 칸의 지우기(X) 버튼 */
+    clearInput: '지우기',
   },
   notice: {
     title: '비공식 팬 프로젝트',
@@ -177,8 +181,8 @@ export const strings = {
     ],
   },
   login: {
-    title: '로그인',
-    description: '편지를 받으려면 로그인이 필요해요.',
+    /** 장면 하단 대화상자 문구 */
+    prompt: '로그인 방식을 선택해주세요',
     privacyNotice: '로그인 전에 개인정보 처리방침을 확인해 주세요.',
     /** 마지막으로 쓴 제공자 버튼 아래 작은 글씨 */
     recentlyUsed: '최근 로그인',
@@ -198,14 +202,12 @@ export const strings = {
   pokemonTree: {
     findTitle: '포켓몬 트리 찾기',
     findEntry: '포켓몬 트리 찾기',
-    findDescription: '좋아하는 포켓몬에게 편지를 보내 보세요. 12월 25일에 포켓몬이 답장해요.',
-    searchLabel: '포켓몬 이름이나 도감 번호',
-    searchPlaceholder: '이름, 초성, 도감 번호',
-    popular: '편지가 많은 트리',
+    searchLabel: '포켓몬 이름, 도감 번호',
+    searchPlaceholder: '포켓몬 이름, 초성, 도감 번호',
+    popular: '인기 포켓몬',
     noResults: '찾는 포켓몬이 없어요.',
     tooManyResults: (shown: number) => `${shown}마리까지 보여 줘요. 더 자세히 검색해 보세요.`,
     letterCount: (count: number) => `편지 ${count}통`,
-    noTree: '트리 없음',
     treeTitle: (name: string) => `${name} 트리`,
     emptyTree: (name: string) => `아직 ${name} 트리가 없어요.\n첫 편지를 보내 보세요!`,
     mine: '내 편지',
@@ -264,7 +266,7 @@ export const strings = {
     failed: '전송하지 못했어요. 다시 시도해 주세요.',
     pickerTitle: '주력 포켓몬 고르기',
     pickerSearchLabel: '포켓몬 이름 검색',
-    pickerSearchPlaceholder: '이름, 초성, 도감 번호',
+    pickerSearchPlaceholder: '포켓몬 이름, 초성, 도감 번호',
     pickerEmpty: '찾는 포켓몬이 없어요.',
     sentTitle: '작별 편지를 보냈어요',
     sentDescription: '12월 25일에 모두가 읽을 수 있어요.',

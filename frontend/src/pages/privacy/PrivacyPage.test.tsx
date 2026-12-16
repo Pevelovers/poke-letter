@@ -29,7 +29,7 @@ describe('PrivacyPage', () => {
 
     // 다른 화면(로그인)에는 있다
     renderRoute('/login')
-    await screen.findByRole('heading', { name: '로그인' })
+    await screen.findByRole('heading', { name: '로그인 방식을 선택해주세요' })
     expect(document.querySelector('.bg-scene-grass')).not.toBeNull()
   })
 

@@ -11,8 +11,8 @@ import {
   PokemonConfirmDialog,
   type PokemonCandidate,
 } from '@/components/message/PokemonConfirmDialog'
+import { PixelSearchInput } from '@/components/common/PixelSearchInput'
 import { PageLayout } from '@/components/layout/PageLayout'
-import { Input } from '@/components/ui/input'
 import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 import {
@@ -71,14 +71,12 @@ export function PokemonPickerPage({ selectedId, onSelect, onBack }: PokemonPicke
       <label className="sr-only" htmlFor="pokemon-search">
         {strings.picker.searchLabel}
       </label>
-      <Input
+      <PixelSearchInput
         id="pokemon-search"
-        type="search"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onValueChange={setQuery}
         placeholder={strings.picker.searchPlaceholder}
         autoComplete="off"
-        className="h-11 rounded-xl bg-card text-base"
       />
 
       {showFilters && (

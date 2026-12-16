@@ -258,6 +258,16 @@
 }
 
 @layer utilities {
+  /*
+    스크롤은 되지만 시스템 스크롤바는 그리지 않는다 (검색 결과 목록).
+    scrollbar-width: Firefox·Chrome 121+·Edge, ::-webkit-scrollbar: Safari·iOS·이전 Chrome
+  */
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
   /* 도트 이미지는 정수 배율로만 키우고 픽셀이 번지지 않게 한다 (design.md §1) */
   .pixelated {
     image-rendering: pixelated;

@@ -208,6 +208,14 @@ describe('LandingPage 카운트다운 (#262)', () => {
     expect(timer.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('누구에게 보낼까? 단계(?step=send)에서는 보이지 않는다', async () => {
+    renderRoute('/?step=send')
+
+    await screen.findByRole('link', { name: '포켓몬' })
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    expect(screen.queryByText('편지 오픈까지')).not.toBeInTheDocument()
+  })
+
   it('편지가 열린 뒤에는 보이지 않는다', async () => {
     useDevClock.getState().setOffset(8 * 86_400_000)
     renderRoute('/')

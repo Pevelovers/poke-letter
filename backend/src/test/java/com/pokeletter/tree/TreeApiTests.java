@@ -375,7 +375,7 @@ class TreeApiTests {
 
 		assertThat(html)
 			.contains("<meta property=\"og:title\" content=\"&lt;b&gt;&quot;&amp;&#39;&lt;/b&gt; 의 트리에 메시지를 남겨 주세요\" />")
-			.contains("<meta property=\"og:description\" content=\"PokéLetter — 키우미집에서 맞이하는 크리스마스 · 12월 25일에 열려요\" />")
+			.contains("<meta property=\"og:description\" content=\"PokéLetter — 키우미집에서 맞이하는 크리스마스\" />")
 			.contains("<meta property=\"og:image\" content=\"http://localhost/art-temp/og-image.jpg\" />")
 			.doesNotContain("<b>");
 	}
