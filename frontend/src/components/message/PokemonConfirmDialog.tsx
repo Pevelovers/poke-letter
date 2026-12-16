@@ -1,13 +1,14 @@
+import { AlertDialog as AlertDialogPrimitive } from 'radix-ui'
+
 import type { Character } from '@/api/types'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
 import { Sparkle } from '@/components/common/Sparkle'
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
@@ -62,17 +63,22 @@ export function PokemonConfirmDialog({
                 {strings.picker.confirmTitle}
               </AlertDialogTitle>
             </AlertDialogHeader>
-            <AlertDialogFooter className="grid grid-cols-2 gap-2">
-              <AlertDialogCancel className="h-11 font-game text-base">
-                {strings.picker.no}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                className="h-11 font-game text-base"
-                onClick={() => onConfirm(candidate)}
-              >
-                {strings.picker.yes}
-              </AlertDialogAction>
-            </AlertDialogFooter>
+            <div className="grid grid-cols-2 gap-2">
+              <AlertDialogPrimitive.Cancel asChild>
+                <PixelButton border={pixelBorder.dialog} fill={pixelFill}>
+                  {strings.picker.no}
+                </PixelButton>
+              </AlertDialogPrimitive.Cancel>
+              <AlertDialogPrimitive.Action asChild>
+                <PixelButton
+                  type="button"
+                  border={pixelBorder.primary}
+                  onClick={() => onConfirm(candidate)}
+                >
+                  {strings.picker.yes}
+                </PixelButton>
+              </AlertDialogPrimitive.Action>
+            </div>
           </>
         )}
       </AlertDialogContent>

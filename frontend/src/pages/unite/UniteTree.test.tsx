@@ -98,7 +98,7 @@ describe('유나이트 작별 편지 쓰기', () => {
   async function fillAndSend(content = '고마웠어') {
     await userEvent.type(await screen.findByLabelText('닉네임'), '지우')
     await userEvent.type(screen.getByLabelText('편지'), content)
-    await userEvent.click(screen.getByRole('link', { name: /주력 포켓몬/ }))
+    await userEvent.click(screen.getByRole('button', { name: /^주력 포켓몬/ }))
     await userEvent.click((await screen.findAllByRole('button', { name: /No\./ }))[0])
     await userEvent.click(await screen.findByRole('button', { name: '보내기' }))
   }

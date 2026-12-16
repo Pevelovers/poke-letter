@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
@@ -12,6 +12,7 @@ import { TextField } from '@/components/common/TextField'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { LetterForm } from '@/components/message/LetterForm'
+import { UnitePicker } from '@/components/picker/UnitePicker'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { pickRandom } from '@/lib/random'
@@ -47,6 +48,7 @@ export function UniteWritePage() {
 
   const [nicknameError, setNicknameError] = useState<string>()
   const [formError, setFormError] = useState<string>()
+  const [picking, setPicking] = useState(false)
   // 욕설로 한 번 거절된 닉네임·내용. 고치면 마스킹을 허용해 보낸다 (POL-FLT-07)
   const [rejected, setRejected] = useState<{ nickname: string; content: string } | null>(null)
   // 두 번 눌러도 한 번만 보낸다. 상태 갱신을 기다리지 않는 동기 플래그다
@@ -169,7 +171,17 @@ export function UniteWritePage() {
           onContentChange={(content) => update({ content })}
           picks={[
             {
-              link: (props) => <Link to="/unite-tree/write/pokemon" {...props} />,
+              onToggle: () => setPicking((open) => !open),
+              open: picking,
+              panel: (
+                <UnitePicker
+                  selectedId={draft.uniteCharacterId}
+                  onSelect={(picked) => {
+                    update({ uniteCharacterId: picked.uniteCharacterId })
+                    setPicking(false)
+                  }}
+                />
+              ),
               label: strings.unite.pokemon,
               value: character?.name ?? strings.unite.choosePokemon,
               image: character && (

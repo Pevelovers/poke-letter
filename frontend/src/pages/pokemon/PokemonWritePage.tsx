@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useNavigate } from '@tanstack/react-router'
+import { Navigate, useNavigate } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { ApiError } from '@/api/client'
@@ -18,6 +18,7 @@ import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { LetterForm } from '@/components/message/LetterForm'
+import { BallPicker } from '@/components/picker/BallPicker'
 import { spriteSize } from '@/config/assets'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
@@ -64,6 +65,7 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
   const ball = balls?.balls.find((item) => item.ballId === draft.ballId)
 
   const [formError, setFormError] = useState<string>()
+  const [pickingBall, setPickingBall] = useState(false)
   // 욕설로 한 번 거절된 내용. 고치지 않고 다시 누르면 막고, 고치면 마스킹을 허용해 보낸다 (POL-FLT-07)
   const [rejected, setRejected] = useState<string | null>(null)
   // 두 번 눌러도 한 번만 보낸다. 상태 갱신을 기다리지 않는 동기 플래그다
@@ -212,16 +214,20 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
             )
           }
           contentLabel={strings.pokemonWrite.content}
-          contentPlaceholder={strings.pokemonWrite.contentPlaceholder}
+          contentPlaceholder={name ? strings.pokemonWrite.contentPlaceholder(name) : ''}
           content={draft.content}
           onContentChange={(content) => update(key, { content })}
           picks={[
             {
-              link: (props) => (
-                <Link
-                  to="/pokemon/$dexNo/write/ball"
-                  params={{ dexNo: String(dexNo) }}
-                  {...props}
+              onToggle: () => setPickingBall((open) => !open),
+              open: pickingBall,
+              panel: (
+                <BallPicker
+                  selectedId={draft.ballId}
+                  onSelect={(picked) => {
+                    update(key, { ballId: picked.ballId })
+                    setPickingBall(false)
+                  }}
                 />
               ),
               label: strings.pokemonWrite.ball,

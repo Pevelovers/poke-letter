@@ -4,7 +4,6 @@ import {
   filterCharacters,
   indexCharacters,
   isEmptyFilter,
-  starterCharacters,
   type CharacterFilter,
 } from './character-filter'
 
@@ -40,19 +39,9 @@ describe('filterCharacters (POL-CHR-08)', () => {
   })
 })
 
-describe('스타팅 포켓몬', () => {
-  it('검색어와 필터가 없을 때만 첫 화면으로 본다', () => {
+describe('isEmptyFilter', () => {
+  it('검색어와 필터가 없을 때만 빈 검색으로 본다', () => {
     expect(isEmptyFilter({ query: ' ', generations: [], types: [] })).toBe(true)
     expect(isEmptyFilter({ query: '', generations: [1], types: [] })).toBe(false)
-  })
-
-  it('세대마다 3마리씩, 도감 번호순으로 고른다', () => {
-    const starters = starterCharacters(indexed)
-    expect(starters).toHaveLength(27)
-    expect(starters.slice(0, 3).map((character) => character.name)).toEqual([
-      '이상해씨',
-      '파이리',
-      '꼬부기',
-    ])
   })
 })

@@ -1,3 +1,5 @@
+import type { PokemonType } from '@/api/types'
+
 /**
  * 화면에 쓰는 이미지 경로를 한곳에 모은다. 디자인을 바꿀 때 이 파일만 고친다.
  *
@@ -29,6 +31,34 @@ export const assets = {
  * 밤 이미지는 해상도가 달라도(1050×1498) 같은 비율이라 폭에 맞추면 같은 자리에 놓인다
  */
 export const pageBackground = { width: 290, height: 414 } as const
+
+/** PokéAPI의 타입 번호 순서 (1 노말 … 18 페어리) */
+const TYPE_ICON_ORDER: PokemonType[] = [
+  'normal',
+  'fighting',
+  'flying',
+  'poison',
+  'ground',
+  'rock',
+  'bug',
+  'ghost',
+  'steel',
+  'fire',
+  'water',
+  'grass',
+  'electric',
+  'psychic',
+  'ice',
+  'dragon',
+  'dark',
+  'fairy',
+]
+
+/** 타입 아이콘(스칼렛·바이올렛, 60×60). 포켓몬 이미지처럼 저장소에 넣지 않고 PokéAPI 주소를 그대로 쓴다 (POL-IP-03) */
+export function typeIconUrl(type: PokemonType): string {
+  const id = TYPE_ICON_ORDER.indexOf(type) + 1
+  return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/${id}.png`
+}
 
 /** 출처 표기가 필요한 에셋. 글꼴은 개인정보 처리방침(/privacy) 맨 아래에 보여 준다 (#50, #207) */
 export const credits = {
