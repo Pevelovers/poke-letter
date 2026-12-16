@@ -121,6 +121,12 @@ function trackMarkedClicks() {
 export function initAnalytics(gtmId: string | undefined = import.meta.env.VITE_GTM_ID) {
   trackMarkedClicks()
   if (!gtmId) return
+  // Google 태그는 GTM이 시작하는 순간의 값을 읽는다. 값이 없으면 GA가 실제 주소(트리 ID 포함)를 읽으므로 먼저 넣는다
+  push({
+    page_location: maskUrl(window.location.href),
+    page_referrer: maskReferrer(document.referrer),
+    page_title: 'PokéLetter',
+  })
   push({ 'gtm.start': Date.now(), event: 'gtm.js' })
   const script = document.createElement('script')
   script.async = true
