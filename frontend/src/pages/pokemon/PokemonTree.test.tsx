@@ -32,28 +32,63 @@ describe('포켓몬 트리 찾기', () => {
     // 목록 응답이 반영될 때까지 기다린다 (불러오는 중 문구가 사라짐)
     await waitFor(() => expect(screen.queryByText('불러오는 중이에요')).not.toBeInTheDocument())
     expect(screen.queryByText(/아직 포켓몬 트리가 없어요/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: '편지가 많은 트리' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '인기 트리' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /편지 \d+통/ })).not.toBeInTheDocument()
   })
 
-  it('이름·초성·도감 번호로 찾고, 트리가 없는 포켓몬은 "트리 없음"으로 보여 준다', async () => {
+  it('이름·초성·도감 번호로 찾고, 트리가 없는 포켓몬은 편지 수를 비워 둔다', async () => {
     renderRoute('/pokemon')
-    const input = await screen.findByLabelText('포켓몬 이름이나 도감 번호')
+    const input = await screen.findByLabelText('포켓몬 이름, 도감 번호')
 
     await userEvent.type(input, 'ㅍㅋㅊ')
     expect(await screen.findByRole('link', { name: /피카츄.*편지 10통/ })).toBeInTheDocument()
 
     await userEvent.clear(input)
     await userEvent.type(input, '7')
-    expect(await screen.findByRole('link', { name: /꼬부기.*트리 없음/ })).toBeInTheDocument()
+    const squirtle = await screen.findByRole('link', { name: /꼬부기/ })
+    expect(squirtle).not.toHaveTextContent(/편지|트리 없음/)
 
     await userEvent.clear(input)
     await userEvent.type(input, '지라치')
-    expect(await screen.findByRole('link', { name: /지라치.*트리 없음/ })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /지라치/ })).not.toHaveTextContent(
+      /편지|트리 없음/,
+    )
 
     await userEvent.clear(input)
     await userEvent.type(input, '없는포켓몬')
     expect(await screen.findByText('찾는 포켓몬이 없어요.')).toBeInTheDocument()
+  })
+
+  it('X 버튼으로 검색어를 지우고, 확인 버튼을 누르면 입력을 끝낸다(키패드를 내린다)', async () => {
+    renderRoute('/pokemon')
+    const input = await screen.findByLabelText('포켓몬 이름, 도감 번호')
+
+    // 검색어가 없으면 X 버튼도 없다
+    expect(screen.queryByRole('button', { name: '지우기' })).not.toBeInTheDocument()
+    await userEvent.type(input, '피카')
+    await userEvent.click(screen.getByRole('button', { name: '지우기' }))
+    expect(input).toHaveValue('')
+    expect(input).toHaveFocus()
+
+    await userEvent.type(input, '피카')
+    await userEvent.click(screen.getByRole('button', { name: '확인' }))
+    expect(input).not.toHaveFocus()
+    expect(input).toHaveValue('피카')
+  })
+
+  it('확인을 누르면 검색 결과가 잘 보이게 검색 칸까지 내린다', async () => {
+    const scrollIntoView = vi.fn()
+    Element.prototype.scrollIntoView = scrollIntoView
+    renderRoute('/pokemon')
+    const input = await screen.findByLabelText('포켓몬 이름, 도감 번호')
+
+    await userEvent.type(input, '피카')
+    await userEvent.click(screen.getByRole('button', { name: '확인' }))
+
+    await waitFor(() =>
+      expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'start' })),
+    )
+    expect(scrollIntoView.mock.contexts[0]).toContainElement(input)
   })
 })
 

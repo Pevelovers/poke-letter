@@ -5,8 +5,8 @@ import { uniteCharactersQuery } from '@/api/queries'
 import type { UniteCharacter } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
 import { BackHeader } from '@/components/layout/BackHeader'
+import { PixelSearchInput } from '@/components/common/PixelSearchInput'
 import { PageLayout } from '@/components/layout/PageLayout'
-import { Input } from '@/components/ui/input'
 import { strings } from '@/config/strings'
 import { matchesName, normalizeQuery, toSearchableName } from '@/lib/hangul'
 import { cn } from '@/lib/utils'
@@ -53,14 +53,12 @@ export function UnitePickerPage({ selectedId, onSelect, onBack }: UnitePickerPag
       <label className="sr-only" htmlFor="unite-search">
         {strings.unite.pickerSearchLabel}
       </label>
-      <Input
+      <PixelSearchInput
         id="unite-search"
-        type="search"
         value={query}
-        onChange={(event) => setQuery(event.target.value)}
+        onValueChange={setQuery}
         placeholder={strings.unite.pickerSearchPlaceholder}
         autoComplete="off"
-        className="h-11 rounded-xl bg-card text-base"
       />
       {isPending && <p className="py-10 text-center">{strings.common.loading}</p>}
       {isError && <p className="py-10 text-center">{strings.picker.loadError}</p>}
