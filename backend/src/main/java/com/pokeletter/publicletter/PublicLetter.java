@@ -29,7 +29,7 @@ import org.hibernate.type.SqlTypes;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PublicLetter {
 
-	/** 한 사람이 6시간 구간({@link LetterWindow})마다 보낼 수 있는 공용 편지 수 (POL-PUB-05, #174). */
+	/** 한 사람이 3시간 구간({@link LetterWindow})마다 보낼 수 있는 공용 편지 수 (POL-PUB-05, #174). */
 	public static final int WINDOW_LIMIT = 3;
 
 	@Id

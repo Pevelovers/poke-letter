@@ -50,7 +50,7 @@ class PublicLetterWriteApiTests {
 
 	private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
-	private static final Instant NOW = kst("2026-12-20T15:00:00");
+	private static final Instant NOW = kst("2026-12-20T17:00:00");
 
 	@Autowired
 	MockMvc mockMvc;
@@ -101,7 +101,7 @@ class PublicLetterWriteApiTests {
 			.andExpect(jsonPath("$.letter.ball.ballId").value(4))
 			.andExpect(jsonPath("$.letter.ball.name").value("몬스터볼"))
 			.andExpect(jsonPath("$.letter.mine").value(true))
-			.andExpect(jsonPath("$.letter.createdAt").value("2026-12-20T15:00:00+09:00"))
+			.andExpect(jsonPath("$.letter.createdAt").value("2026-12-20T17:00:00+09:00"))
 			.andExpect(jsonPath("$.letter.content").doesNotExist())
 			.andExpect(jsonPath("$.me.limit").value(3))
 			.andExpect(jsonPath("$.me.sentInWindow").value(1))
@@ -160,10 +160,10 @@ class PublicLetterWriteApiTests {
 
 	@Test
 	void 이번_구간에_3통을_보냈으면_409_LETTER_LIMIT이고_숨긴_편지도_센다() throws Exception {
-		// 지금은 15:00이라 구간은 12:00~18:00이다
-		letter(25, kst("2026-12-20T12:00:00"));
-		hide(letter(26, kst("2026-12-20T13:00:00")));
-		letter(385, kst("2026-12-20T14:00:00"));
+		// 지금은 17:00이라 구간은 15:00~18:00이다
+		letter(25, kst("2026-12-20T15:00:00"));
+		hide(letter(26, kst("2026-12-20T15:30:00")));
+		letter(385, kst("2026-12-20T16:00:00"));
 
 		mockMvc.perform(write(sky, 133, body(UUID.randomUUID().toString(), "네 번째")))
 			.andExpect(status().isConflict())
@@ -172,9 +172,9 @@ class PublicLetterWriteApiTests {
 
 	@Test
 	void 지난_구간에_보낸_편지는_이번_구간_한도에_넣지_않는다() throws Exception {
-		letter(25, kst("2026-12-20T11:59:59"));
-		letter(26, kst("2026-12-20T13:00:00"));
-		letter(385, kst("2026-12-20T14:00:00"));
+		letter(25, kst("2026-12-20T14:59:59"));
+		letter(26, kst("2026-12-20T15:30:00"));
+		letter(385, kst("2026-12-20T16:00:00"));
 
 		mockMvc.perform(write(sky, 25, body(UUID.randomUUID().toString(), "이번 구간 피카츄")))
 			.andExpect(status().isCreated())
@@ -183,7 +183,7 @@ class PublicLetterWriteApiTests {
 
 	@Test
 	void 이번_구간에_같은_포켓몬에게_보냈으면_409_POKEMON_LETTER_LIMIT이고_다음_구간에는_보낼_수_있다() throws Exception {
-		letter(25, kst("2026-12-20T13:00:00"));
+		letter(25, kst("2026-12-20T15:30:00"));
 
 		mockMvc.perform(write(sky, 25, body(UUID.randomUUID().toString(), "또 피카츄")))
 			.andExpect(status().isConflict())
@@ -192,7 +192,7 @@ class PublicLetterWriteApiTests {
 		now(kst("2026-12-20T18:00:00"));
 		mockMvc.perform(write(sky, 25, body(UUID.randomUUID().toString(), "다음 구간 피카츄")))
 			.andExpect(status().isCreated())
-			.andExpect(jsonPath("$.me.windowEndsAt").value("2026-12-21T00:00:00+09:00"));
+			.andExpect(jsonPath("$.me.windowEndsAt").value("2026-12-20T21:00:00+09:00"));
 	}
 
 	@Test
