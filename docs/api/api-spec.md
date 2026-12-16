@@ -15,6 +15,7 @@
 > 근거: [기능 정의서](../product/features.md), [정책 정의서](../product/policies.md), [ERD](../product/erd.md)
 > 구현 후에는 springdoc이 만드는 OpenAPI(`/v3/api-docs`)가 단일 출처가 되고, FE 타입은 `pnpm api:generate`로 생성한다. 이 문서는 구현 전 합의용 계약이다.
 > 2026-12-10 개정 (#152): 공통에 제어 문자 제거 규칙 추가(POL-MSG-07, 구현 #148). 3장에 남아 있던 "답장 열기 API는 별도 이슈" 문장을 6장 확정 내용으로 바꿈
+> 2026-12-16 개정 (#288, 신규 API): 포켓몬 트리 찾기의 인기 포켓몬 `GET /pokemon-trees/popular` 추가 (#271, 6장)
 > 2026-12-16 개정 (#274, **API 형태 변경 없음**): 편지 한도와 랜딩 인기 순위 구간을 0·3·6·9·12·15·18·21시 KST 3시간 구간으로 줄임 (#272). `windowEndsAt`, `popular.from`·`to`의 간격만 3시간이 된다 (6장)
 > 2026-12-14 개정 (#174, 출시 전이라 하위 호환 없이 바꿈): 공용 편지 한도와 랜딩 인기 순위를 0·6·12·18시 KST 6시간 구간으로 통일하고 `me` 필드·에러 코드 이름을 바꿈 (6장)
 
@@ -403,13 +404,37 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 ### `GET /pokemon-trees` — 트리가 있는 포켓몬 목록 (누구나)
 
-트리 찾기 화면(US-13)이 쓴다. 이름 검색은 FE가 `GET /characters`로 하고, 이 목록으로 "트리 있음/없음"과 편지 수를 표시한다.
+트리 찾기 화면(US-13)이 쓴다. 이름 검색은 FE가 `GET /characters`로 하고, 이 목록으로 검색 결과의 편지 수를 표시한다. 검색 전에 보이는 인기 포켓몬은 아래 `GET /pokemon-trees/popular`를 쓴다 (#271).
 
 ```json
 { "trees": [ { "dexNo": 385, "letterCount": 42 }, { "dexNo": 25, "letterCount": 17 } ] }
 ```
 - 편지 수가 많은 순 (인기순 노출). 편지가 없는 포켓몬은 넣지 않는다
 - 많아야 1,025개(전체 종 수)라 페이지 없이 전부 준다. `Cache-Control: public, max-age=60`
+
+### `GET /pokemon-trees/popular` — 인기 포켓몬 (누구나)
+
+> 2026-12-16 계약 확정 (#271), 구현 #286. 트리 찾기 화면(US-13)의 검색 전 목록
+
+```json
+{
+  "basis": "RECENT",
+  "from": "2026-12-19T09:00:00+09:00",
+  "to": "2026-12-19T12:00:00+09:00",
+  "trees": [
+    { "rank": 1, "dexNo": 25, "letterCount": 30 },
+    { "rank": 1, "dexNo": 133, "letterCount": 12 },
+    { "rank": 2, "dexNo": 4, "letterCount": 20 },
+    { "rank": 3, "dexNo": 1, "letterCount": 9 },
+    { "rank": 3, "dexNo": 7, "letterCount": 3 }
+  ]
+}
+```
+- 순위는 `GET /landing`과 같은 기준이다 (POL-PUB-13, POL-LND-01·02). `basis`: `RECENT`(방금 끝난 3시간 구간의 편지 수) 또는 `ALL_TIME`(그 구간에 편지가 없어 누적, `from`·`to`는 `null`)
+- 같은 편지 수는 같은 순위이고 다음 순위를 건너뛰지 않는다(1·1·2·3위). 3위까지, 순위 → 누적 편지 수 → 도감 번호 순으로 **많아야 5개**. 구간에 편지를 받은 트리가 적으면 있는 만큼만 준다
+- `letterCount`: **누적** 보이는 편지 수 (화면 표시용)
+- 트리가 하나도 없으면 `{ "basis": "ALL_TIME", "from": null, "to": null, "trees": [] }`. 에러는 없다
+- 랜딩과 같은 집계를 구간마다 한 번 하고 다음 구간까지 고정한다. 포켓몬 이름·이미지는 넣지 않는다(FE는 `GET /characters`에서 찾는다). `Cache-Control: public, max-age=60`
 
 ### `GET /pokemon-trees/{dexNo}` — 포켓몬 트리 보기 (누구나)
 
@@ -429,7 +454,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 }
 ```
 - **최근 편지부터** 보여 준다 (US-16). 정렬은 `created_at DESC, id DESC`
-- **편지가 없는 포켓몬도 `200 OK`다.** `letterCount = 0`, 빈 `decorations` → FE가 "아직 지라치 트리가 없어요. 첫 편지를 보내 보세요"를 보여 준다 (MR-10). 없는 도감 번호면 `404 POKEMON_NOT_FOUND`
+- **편지가 없는 포켓몬도 `200 OK`다.** `letterCount = 0`, 빈 `decorations` → FE는 **빈 트리를 보여 주고 안내 문구는 두지 않는다**. 편지 쓰기 버튼은 그대로 둔다 (MR-10, 2026-12-16 #289, 이전: "아직 지라치 트리가 없어요. 첫 편지를 보내 보세요" 문구). 없는 도감 번호면 `404 POKEMON_NOT_FOUND`
 - **내용은 이 응답에 없다.** 공개 후에는 장식을 눌러 아래 "편지 열기"로 읽는다
 - `mine`: 로그인한 사람이 쓴 편지면 `true`. 비로그인이면 항상 `false`
 - **`me`: 로그인했을 때만 넣고, 비로그인이면 필드째 뺀다.** 쓰기 전에 한도를 알려 주기 위한 칸이다 (2026-12-04 결정)
@@ -647,7 +672,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 | `GET /trees/{id}/messages`, `.../{messageId}` | | | ✓ | ✓ |
 | `DELETE /trees/{id}/messages/{messageId}` | | | ✓ | |
 | `GET /trees/{id}/messages/export` | | | ✓ | ✓ |
-| `GET /pokemon-trees`, `GET /pokemon-trees/{dexNo}`, `GET /landing` | ✓ | | | |
+| `GET /pokemon-trees`, `GET /pokemon-trees/popular`, `GET /pokemon-trees/{dexNo}`, `GET /landing` | ✓ | | | |
 | `GET /pokemon-trees/{dexNo}/letters/{letterId}` | ✓ | | | ✓ |
 | `POST /pokemon-trees/{dexNo}/letters`, `POST /public-letters/{id}/reports` | | ✓ | | |
 | `POST /trees/{id}/replies/{dexNo}/open` | | | ✓ | ✓ |

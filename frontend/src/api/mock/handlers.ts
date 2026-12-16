@@ -13,6 +13,7 @@ import type {
   OwnerMessageResponse,
   PokemonTreeResponse,
   PokemonTreesResponse,
+  PopularTreesResponse,
   PokemonView,
   PublicLetterQuota,
   PublicLetterResponse,
@@ -269,6 +270,48 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
           from: recent ? from.toISOString() : null,
           to: recent ? current.start.toISOString() : null,
         },
+      }
+    },
+  ],
+  [
+    'GET',
+    /^\/pokemon-trees\/popular$/,
+    (state): PopularTreesResponse => {
+      // 목은 서버 집계를 흉내 낸다: 방금 끝난 3시간 구간의 편지 수로 1·1·2·3위 방식 3위까지,
+      // 순위 → 누적 → 도감 번호 순으로 많아야 5개. 구간에 편지가 없으면 누적 기준 (POL-PUB-13)
+      const letters = publicLettersOf(state)
+      const countBy = (list: MockPublicLetter[]) => {
+        const counts = new Map<number, number>()
+        for (const letter of list) counts.set(letter.dexNo, (counts.get(letter.dexNo) ?? 0) + 1)
+        return counts
+      }
+      const allTime = countBy(letters)
+      if (letters.length === 0) return { basis: 'ALL_TIME', from: null, to: null, trees: [] }
+      const current = letterWindow(appNow())
+      const from = new Date(current.start.getTime() - LETTER_WINDOW_MS)
+      const inWindow = letters.filter((letter) => {
+        const at = Date.parse(letter.createdAt)
+        return at >= from.getTime() && at < current.start.getTime()
+      })
+      const recent = inWindow.length > 0
+      const ranked = [...countBy(recent ? inWindow : letters)].sort((a, b) => b[1] - a[1])
+      const trees: PopularTreesResponse['trees'] = []
+      let rank = 0
+      let previous = -1
+      for (const [dexNo, count] of ranked) {
+        if (count !== previous) {
+          rank += 1
+          previous = count
+        }
+        if (rank > 3) break
+        trees.push({ rank, dexNo, letterCount: allTime.get(dexNo) ?? 0 })
+      }
+      trees.sort((a, b) => a.rank - b.rank || b.letterCount - a.letterCount || a.dexNo - b.dexNo)
+      return {
+        basis: recent ? 'RECENT' : 'ALL_TIME',
+        from: recent ? from.toISOString() : null,
+        to: recent ? current.start.toISOString() : null,
+        trees: trees.slice(0, 5),
       }
     },
   ],

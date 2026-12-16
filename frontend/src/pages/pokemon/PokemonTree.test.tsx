@@ -11,7 +11,7 @@ import { renderRoute } from '@/test/render'
 describe('포켓몬 트리 찾기', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('검색 전에는 편지가 많은 트리부터 보여 준다', async () => {
+  it('검색 전에는 인기 포켓몬만 보여 준다 (방금 끝난 구간에 편지가 없으면 누적 순, 1·2·3위)', async () => {
     renderRoute('/pokemon')
 
     const rows = await screen.findAllByRole('link', { name: /편지 \d+통/ })
@@ -22,6 +22,19 @@ describe('포켓몬 트리 찾기', () => {
     ])
     expect(rows[0]).toHaveTextContent('편지 10통')
     expect(rows[0]).toHaveAttribute('href', '/pokemon/25')
+  })
+
+  it('방금 끝난 3시간 구간의 편지 수로 순위를 매기고, 편지 수는 누적으로 보여 준다 (#271)', async () => {
+    // 12/15 12시: 방금 끝난 구간(09~12시)에 피카츄 3통, 파이리 3통, 이브이 1통 → 피카츄·파이리 공동 1위(누적이 많은 피카츄 먼저), 이브이 2위
+    vi.setSystemTime(new Date('2026-12-15T12:00:00+09:00'))
+    renderRoute('/pokemon')
+
+    const rows = await screen.findAllByRole('link', { name: /편지 \d+통/ })
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/피카츄.*편지 10통/),
+      expect.stringMatching(/파이리.*편지 6통/),
+      expect.stringMatching(/이브이.*편지 1통/),
+    ])
   })
 
   it('트리가 하나도 없으면 안내 문구도, 인기 트리 제목도 보이지 않는다', async () => {
@@ -75,6 +88,18 @@ describe('포켓몬 트리 찾기', () => {
     await userEvent.click(screen.getByRole('button', { name: '확인' }))
     expect(input).not.toHaveFocus()
     expect(input).toHaveValue('피카')
+  })
+
+  it('목록 아래 뒤로 버튼은 "누구에게 보낼까?"로 가고, 거기서 뒤로를 눌러도 되돌아오지 않는다', async () => {
+    const { router } = renderRoute('/pokemon')
+    const list = (await screen.findByRole('link', { name: /피카츄/ })).closest('ul')
+    expect(list).toHaveClass('max-h-[40svh]')
+
+    await userEvent.click(screen.getByRole('link', { name: '뒤로' }))
+    await userEvent.click(await screen.findByRole('button', { name: '뒤로' }))
+
+    await waitFor(() => expect(router.state.location.search).toEqual({}))
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('확인을 누르면 검색 결과가 잘 보이게 검색 칸까지 내린다', async () => {
