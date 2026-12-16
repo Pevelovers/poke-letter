@@ -1,8 +1,11 @@
-import type { QueryClient } from '@tanstack/react-query'
+import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
+import { useEffect } from 'react'
 
+import { meQuery } from '@/api/queries'
+import { finishLogin, pendingLogin } from '@/lib/login-tracking'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { DevClockToolbar } from '@/components/dev/DevClockToolbar'
 
@@ -16,7 +19,23 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   notFoundComponent: NotFoundPage,
 })
 
+/**
+ * 로그인하러 다녀온 직후(화면을 새로 연 때)에만 내 정보를 한 번 물어 로그인 성공을 센다.
+ * 화면이 쓰는 조회를 건드리지 않게 구독하지 않고 한 번만 받는다
+ */
+function useTrackLogin() {
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    if (pendingLogin() === null) return
+    queryClient.fetchQuery(meQuery).then(
+      () => finishLogin(true),
+      () => finishLogin(false),
+    )
+  }, [queryClient])
+}
+
 function RootLayout() {
+  useTrackLogin()
   return (
     <>
       <Outlet />

@@ -2,6 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { Navigate, useNavigate } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
+import { track } from '@/lib/analytics'
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ApiError } from '@/api/client'
 import {
   ballsQuery,
@@ -82,6 +84,8 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
     void navigate({ to: '/me' })
   }
 
+  useTrackOnce('letter_start', { target_type: 'pokemon', pokemon_dex_no: dexNo })
+
   const mutation = useMutation({
     mutationFn: (variables: { requestId: string; ballId: number; allowMasking: boolean }) =>
       writePublicLetter(dexNo, {
@@ -90,7 +94,13 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
         ballId: variables.ballId,
         allowMasking: variables.allowMasking,
       }),
-    onSuccess: (result) => {
+    onSuccess: (result, sent) => {
+      track('letter_send', {
+        target_type: 'pokemon',
+        pokemon_dex_no: dexNo,
+        pokemon_name: tree.data?.pokemon.name,
+        ball_id: sent.ballId,
+      })
       const reservedBefore = tree.data?.me?.replyReserved ?? false
       clear(key)
       void queryClient.invalidateQueries({ queryKey: queryKeys.pokemonTrees })
@@ -104,6 +114,11 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
     },
     // 실패하면 쓰던 내용은 그대로 남는다
     onError: (error) => {
+      track('letter_error', {
+        target_type: 'pokemon',
+        pokemon_dex_no: dexNo,
+        error_code: error instanceof ApiError ? error.code : 'NETWORK',
+      })
       if (!(error instanceof ApiError)) {
         setFormError(strings.pokemonWrite.failed)
       } else if (error.status === 401) {

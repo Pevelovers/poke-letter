@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { openReply, queryKeys } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
 import { ContentDialog } from '@/components/common/ContentDialog'
@@ -32,6 +33,7 @@ export function ReplyDialog({ treeId, dexNo, onClose }: ReplyDialogProps) {
   }, [mutate])
 
   const reply = mutation.data
+  useTrackOnce('reveal_open', { letter_kind: 'reply', pokemon_dex_no: dexNo }, mutation.isSuccess)
 
   return (
     <ContentDialog onClose={onClose} className="items-center text-center">

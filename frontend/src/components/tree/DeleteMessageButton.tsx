@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { deleteMessage, queryKeys } from '@/api/queries'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -25,6 +26,7 @@ export function DeleteMessageButton({ treeId, messageId, onDeleted }: DeleteMess
   const mutation = useMutation({
     mutationFn: () => deleteMessage(treeId, messageId),
     onSuccess: async () => {
+      track('letter_delete')
       // 장식 목록과 메시지 수(내 정보의 트리 요약)를 다시 받는다
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.treeAll(treeId) }),

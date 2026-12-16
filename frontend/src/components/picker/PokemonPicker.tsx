@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useDeferredValue, useMemo, useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { charactersQuery } from '@/api/queries'
 import type { Character, PokemonType } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
@@ -162,7 +163,14 @@ function PokemonCell({
   return (
     <button
       type="button"
-      onClick={onSelect}
+      onClick={() => {
+        track('character_select', {
+          target_type: 'friend',
+          pokemon_dex_no: character.dexNo,
+          pokemon_name: character.name,
+        })
+        onSelect()
+      }}
       aria-pressed={selected}
       // 리전폼은 이름이 같으므로 이미지로 구분한다 (POL-CHR-06). 스크린리더용으로만 도감 번호를 붙인다
       aria-label={`${character.name} No.${character.dexNo}${character.form === 'base' ? '' : ` ${character.form}`}`}

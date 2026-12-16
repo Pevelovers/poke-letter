@@ -1,3 +1,4 @@
+import { track } from '@/lib/analytics'
 import type { UniteDecoration } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
 import { strings } from '@/config/strings'
@@ -52,7 +53,10 @@ export function UniteStamp({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        track('ornament_click', { pokemon_dex_no: decoration.uniteCharacter.dexNo })
+        onClick()
+      }}
       aria-label={label}
       className="flex flex-col items-center transition-transform active:scale-95"
     >

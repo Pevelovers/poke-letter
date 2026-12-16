@@ -58,7 +58,10 @@ services:
     # 포트를 열지 않는다. web(Caddy)만 내부 네트워크로 접속한다
 
   web:
-    build: ../frontend
+    build:
+      context: ../frontend
+      args:
+        VITE_GTM_ID: ${GTM_ID:-}
     image: ${WEB_IMAGE:-pokeletter-web:latest}
     restart: unless-stopped
     depends_on:

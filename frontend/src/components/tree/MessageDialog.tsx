@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ownerMessageQuery } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
 import { Sparkle } from '@/components/common/Sparkle'
@@ -24,6 +25,7 @@ interface MessageDialogProps {
  */
 export function MessageDialog({ treeId, messageId, onClose, onDeleted }: MessageDialogProps) {
   const message = useQuery(ownerMessageQuery(treeId, messageId))
+  useTrackOnce('reveal_open', { letter_kind: 'friend' }, message.isSuccess)
 
   return (
     <ContentDialog onClose={onClose} className="items-center text-center">

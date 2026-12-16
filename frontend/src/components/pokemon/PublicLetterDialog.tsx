@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { publicLetterQuery, reportPublicLetter } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
 import { ReportButton } from '@/components/report/ReportButton'
@@ -24,6 +25,7 @@ export function PublicLetterDialog({
   onClose,
 }: PublicLetterDialogProps) {
   const letter = useQuery(publicLetterQuery(dexNo, letterId))
+  useTrackOnce('reveal_open', { letter_kind: 'public' }, letter.isSuccess)
 
   return (
     <ContentDialog onClose={onClose}>

@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 
+import { startLogin } from '@/lib/login-tracking'
 import { mockLogin } from '@/api/mock/handlers'
 import type { LoginProvider } from '@/api/types'
 import { appConfig } from '@/config/app'
@@ -55,6 +56,7 @@ export function LoginButton({
   const label = (isLastUsed ? strings.login.continueWith : strings.login.startWith)[provider]
 
   const handleClick = () => {
+    startLogin(provider)
     if (appConfig.useMockApi) {
       mockLogin(provider)
       void navigate({ to: '/me' })

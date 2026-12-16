@@ -1,6 +1,7 @@
 import { Share2 } from 'lucide-react'
 import { useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { strings } from '@/config/strings'
 import { copyText } from '@/lib/clipboard'
@@ -40,6 +41,7 @@ export function ShareButton({ treeId, treeName }: ShareButtonProps) {
     if (prefersShareSheet()) {
       try {
         await navigator.share({ title: strings.me.shareTitle(treeName), url })
+        track('tree_share', { method: 'web_share' })
         return
       } catch (error) {
         // 사용자가 공유 시트를 닫은 경우는 그대로 끝낸다. 다른 실패는 복사로 넘어간다
@@ -47,6 +49,7 @@ export function ShareButton({ treeId, treeName }: ShareButtonProps) {
       }
     }
     const copied = await copyText(url)
+    if (copied) track('tree_share', { method: 'copy_link' })
     setStatus(copied ? 'copied' : 'failed')
     if (copied) window.setTimeout(() => setStatus('idle'), 2000)
   }

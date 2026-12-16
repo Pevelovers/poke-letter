@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useDeferredValue, useMemo, useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { uniteCharactersQuery } from '@/api/queries'
 import type { UniteCharacter } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
@@ -66,7 +67,14 @@ export function UnitePicker({ selectedId, onSelect }: UnitePickerProps) {
             <li key={character.uniteCharacterId}>
               <button
                 type="button"
-                onClick={() => onSelect(character)}
+                onClick={() => {
+                  track('character_select', {
+                    target_type: 'unite',
+                    pokemon_dex_no: character.dexNo,
+                    pokemon_name: character.name,
+                  })
+                  onSelect(character)
+                }}
                 aria-pressed={character.uniteCharacterId === selectedId}
                 aria-label={`${character.name} No.${character.dexNo}`}
                 className="flex h-[124px] w-full flex-col items-center justify-center"

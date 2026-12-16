@@ -1,3 +1,6 @@
+import { useEffect } from 'react'
+
+import { track } from '@/lib/analytics'
 import type { Character } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
 import { Sparkle } from '@/components/common/Sparkle'
@@ -24,6 +27,13 @@ export function PokemonConfirmDialog({
   onConfirm,
   onCancel,
 }: PokemonConfirmDialogProps) {
+  // 고르거나 랜덤으로 뽑아 색이 다른 포켓몬이 나오면 한 번 센다
+  useEffect(() => {
+    if (!candidate?.shiny) return
+    const { dexNo, name } = candidate.character
+    track('shiny_win', { pokemon_dex_no: dexNo, pokemon_name: name, source: 'choose' })
+  }, [candidate])
+
   return (
     <ConfirmDialog
       open={candidate !== null}
