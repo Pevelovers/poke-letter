@@ -1,4 +1,4 @@
-import { maskUrl, track, trackPageView } from './analytics'
+import { initAnalytics, maskUrl, track, trackPageView } from './analytics'
 
 describe('이용 통계의 개인정보 경계 (POL-PRV-09)', () => {
   beforeEach(() => {
@@ -29,5 +29,16 @@ describe('이용 통계의 개인정보 경계 (POL-PRV-09)', () => {
     })
     expect(window.dataLayer?.[1]).toHaveProperty('pokemon_dex_no', undefined)
     expect(JSON.stringify(window.dataLayer)).not.toContain('지우')
+  })
+
+  it('GTM이 시작하기 전에 가린 주소를 넣는다', () => {
+    window.history.replaceState(null, '', '/t/SECRET')
+    initAnalytics('GTM-TEST')
+
+    const events = window.dataLayer ?? []
+    expect(events[0]).toMatchObject({ page_location: `${window.location.origin}/t/:id` })
+    expect(events[1]).toMatchObject({ event: 'gtm.js' })
+    expect(JSON.stringify(events)).not.toContain('SECRET')
+    document.head.querySelector('script[src*="googletagmanager"]')?.remove()
   })
 })
