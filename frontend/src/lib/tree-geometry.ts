@@ -17,6 +17,8 @@ export const TREE_SCENE_HEIGHT = 440
 export const TREE_BASE_LIFT = 32
 /** 장면 아래 여백 (`SceneBackground`의 pb-4) */
 export const SCENE_PADDING_BOTTOM = 16
+/** 트리 아래에 대화상자를 두는 장면에서 대화상자와 간격이 차지하는 높이(px): 대화상자 약 70 + 간격 12 */
+export const SCENE_DIALOG_INSET = 82
 /** 트리 화면 트리의 가장 큰 배율 */
 const MAX_TREE_SCALE = 1
 
@@ -33,17 +35,18 @@ export interface TreeZoom {
   translate: { x: number; y: number }
 }
 
-/** 장면 너비·높이로 트리 배율과 배경 확대 값을 구한다 */
-export function treeZoomFor(sceneWidth: number, sceneHeight: number): TreeZoom {
+/** 장면 너비·높이로 트리 배율과 배경 확대 값을 구한다. `bottomInset`은 트리 아래에 놓는 것(대화상자)의 높이다 */
+export function treeZoomFor(sceneWidth: number, sceneHeight: number, bottomInset = 0): TreeZoom {
+  const bottom = SCENE_PADDING_BOTTOM + bottomInset
   const treeScale = Math.min(
     MAX_TREE_SCALE,
-    Math.max(0.3, (sceneHeight - SCENE_PADDING_BOTTOM) / TREE_SCENE_HEIGHT),
+    Math.max(0.3, (sceneHeight - bottom) / TREE_SCENE_HEIGHT),
   )
   const origin = {
     x: LANDING_TREE_ANCHOR * sceneWidth,
     y: sceneHeight - LANDING_TREE_BASE_FROM_BOTTOM,
   }
-  const target = { x: sceneWidth / 2, y: sceneHeight - SCENE_PADDING_BOTTOM - TREE_BASE_LIFT }
+  const target = { x: sceneWidth / 2, y: sceneHeight - bottom - TREE_BASE_LIFT }
   const zoom = treeScale / LANDING_TREE_SCALE
   return {
     treeScale,

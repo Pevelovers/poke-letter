@@ -29,6 +29,8 @@ interface PageLayoutProps {
   sceneZoom?: boolean
   /** 확대된 배경에서 1배로 줄어들며 들어온다 (트리 화면에서 랜딩으로 돌아올 때, #238). `scene`이 있을 때만 쓴다 */
   sceneZoomOut?: boolean
+  /** 장면에서 트리 아래에 놓는 것(대화상자)의 높이(px). 확대한 트리가 그만큼 작아진다 */
+  sceneBottomInset?: number
 }
 
 /**
@@ -48,6 +50,7 @@ export function PageLayout({
   scene,
   sceneZoom = false,
   sceneZoomOut = false,
+  sceneBottomInset,
 }: PageLayoutProps) {
   const daytime = isDaytimeInSeoul(useNow())
   return (
@@ -57,7 +60,11 @@ export function PageLayout({
         {scene ? (
           // 장면(배경 이미지 + 트리·대화상자)을 위에 두고, 본문(버튼 등)은 그 아래 배경 밖에 세로로 쌓는다
           <>
-            <SceneBackground treeZoom={sceneZoom} zoomOut={sceneZoomOut}>
+            <SceneBackground
+              treeZoom={sceneZoom}
+              zoomOut={sceneZoomOut}
+              bottomInset={sceneBottomInset}
+            >
               {scene}
             </SceneBackground>
             <main className={cn('flex flex-1 flex-col px-4 py-6', className)}>{children}</main>

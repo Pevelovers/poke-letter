@@ -2,12 +2,17 @@ import { render, screen, waitFor } from '@testing-library/react'
 
 import { SceneBackground } from '@/components/layout/SceneBackground'
 import { SceneTreeIntro } from '@/components/layout/SceneTreeIntro'
+import { clearSceneZoomed } from '@/lib/scene-zoom-memory'
+import { SCENE_DIALOG_INSET, treeZoomFor } from '@/lib/tree-geometry'
 
 /** 제 크기·제 자리. jsdom은 translate(0px, 0px)를 translate(0px)로 줄여 쓴다 */
 const IDENTITY = /^translate\(0px(, 0px)?\) scale\(1\)$/
 
 describe('SceneTreeIntro (#248)', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    clearSceneZoomed()
+  })
 
   it('움직이는 장면이 아니면 감싸지 않고 그대로 보여 준다', () => {
     render(
@@ -55,6 +60,36 @@ describe('SceneTreeIntro (#248)', () => {
 
     expect(intro.style.transform).toMatch(/^translate\(.+\) scale\(1\.82/)
     await waitFor(() => expect(intro.style.transform).toMatch(IDENTITY))
+  })
+
+  it('줌아웃: 대화상자가 있던 트리 화면에서 돌아오면 그 트리의 자리·크기에서 시작한다 (#289)', () => {
+    const tree = render(
+      <SceneBackground treeZoom bottomInset={SCENE_DIALOG_INSET}>
+        {null}
+      </SceneBackground>,
+    )
+    tree.unmount()
+
+    render(
+      <SceneBackground zoomOut>
+        <SceneTreeIntro>
+          <p>트리</p>
+        </SceneTreeIntro>
+      </SceneBackground>,
+    )
+
+    // 대화상자 위의 트리 밑동은 랜딩 트리 밑동과 높이가 같아 세로로는 움직이지 않고, 크기도 그만큼 작다
+    const { treeScale, zoom, origin, target } = treeZoomFor(
+      390,
+      390 / (232 / 248.4),
+      SCENE_DIALOG_INSET,
+    )
+    expect(treeScale).toBeLessThan(0.91)
+    expect(target.y).toBeCloseTo(origin.y)
+    const start = screen.getByTestId('scene-tree-intro').style.transform
+    // jsdom은 긴 소수를 줄여 쓰므로 앞자리만 비교한다
+    expect(start).toContain(`scale(${String(zoom).slice(0, 6)}`)
+    expect(start).toMatch(/^translate\([-\d.]+px(, 0px)?\)/)
   })
 
   it('동작 줄이기가 켜져 있으면 움직임 없이 제 크기다', () => {

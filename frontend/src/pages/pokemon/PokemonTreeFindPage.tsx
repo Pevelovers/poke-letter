@@ -16,6 +16,7 @@ import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { filterCharacters, indexCharacters } from '@/lib/character-filter'
+import { wasSceneZoomed } from '@/lib/scene-zoom-memory'
 import { LANDING_TREE_ANCHOR, LANDING_TREE_SCALE } from '@/lib/tree-geometry'
 
 /** 한 번에 그리는 결과 수. 넘으면 더 자세히 검색하라고 안내한다 */
@@ -27,6 +28,8 @@ const MAX_RESULTS = 60
  */
 export function PokemonTreeFindPage() {
   const now = useNow()
+  // 포켓몬 트리에서 돌아왔으면 확대된 배경에서 줄어들며 들어온다 (랜딩과 같다)
+  const [zoomOut] = useState(wasSceneZoomed)
   const characters = useQuery(charactersQuery)
   const trees = useQuery(pokemonTreesQuery)
   const [query, setQuery] = useState('')
@@ -67,6 +70,7 @@ export function PokemonTreeFindPage() {
   return (
     <PageLayout
       className="gap-4"
+      sceneZoomOut={zoomOut}
       // 랜딩과 같은 게임 장면: 트리 아래에 대화상자("누구에게 보낼까?")를 두고, 검색과 목록은 장면 아래 배경 밖에 둔다
       scene={
         <div className="flex flex-col gap-3">

@@ -57,8 +57,8 @@ interface TreeSceneProps {
   decorations: Decoration[]
   onDecorationClick?: (decoration: Decoration) => void
   now: Date
-  /** 트리 바닥을 걸어 다닐 포켓몬 (랜딩 인기 트리). 어떤 포켓몬의 트리인지 보여 준다 */
-  walker?: { imageUrl: string; name: string }
+  /** 트리 바닥을 걸어 다닐 포켓몬 (랜딩 인기 트리). 어떤 포켓몬의 트리인지 보여 준다. `onPress`는 누를 때마다 부른다 */
+  walker?: { imageUrl: string; name: string; onPress?: () => void }
   /** 트리(장식 포함) 크기 배율. 랜딩은 0.8 (2026-12-15). 장면 높이도 같이 줄인다 */
   treeScale?: number
   /** 트리 가운데를 둘 가로 위치(0~1, 화면 왼쪽 기준). 없으면 정중앙. 랜딩은 0.3 */
@@ -92,9 +92,7 @@ export function TreeScene({
       )}
       style={{ height: sceneHeight ?? SCENE_HEIGHT * treeScale }}
     >
-      {walker && (
-        <Walker imageUrl={walker.imageUrl} name={walker.name} scale={walkerScaleFor(treeScale)} />
-      )}
+      {walker && <Walker {...walker} scale={walkerScaleFor(treeScale)} />}
       <div
         className="relative mb-8 shrink-0 origin-bottom"
         style={{
@@ -180,7 +178,17 @@ const randomBetween = (min: number, max: number) => min + Math.random() * (max -
  * 오른쪽으로 갈 때만 좌우를 뒤집는다. 걷는 동안에만 통통 뛰는 걸음(.pokemon-hop)을 붙인다.
  * 누르면 웅크렸다 뛰어오르고 천천히 내려와 살짝 튕긴다. 기기에서 동작 줄이기를 켜면 가운데에 서 있고 뛰지 않는다
  */
-function Walker({ imageUrl, name, scale }: { imageUrl: string; name: string; scale: number }) {
+function Walker({
+  imageUrl,
+  name,
+  scale,
+  onPress,
+}: {
+  imageUrl: string
+  name: string
+  scale: number
+  onPress?: () => void
+}) {
   const [jumps, setJumps] = useState(0)
   const [jumping, setJumping] = useState(false)
   const jumpingRef = useRef(false)
@@ -236,6 +244,8 @@ function Walker({ imageUrl, name, scale }: { imageUrl: string; name: string; sca
   }, [scale])
 
   const jump = () => {
+    // 점프를 쉬는 동안에 눌러도 누른 것은 알린다
+    onPress?.()
     const now = Date.now()
     if (jumpingRef.current || now - lastJumpAt.current < JUMP_COOLDOWN_MS) return
     lastJumpAt.current = now

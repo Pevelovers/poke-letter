@@ -7,6 +7,13 @@ import { renderRoute } from '@/test/render'
 describe('LoginPage', () => {
   beforeEach(() => localStorage.clear())
 
+  it('랜딩처럼 장면에 트리를 둔다', async () => {
+    renderRoute('/login')
+
+    expect(await screen.findByTestId('tree-scene')).toBeInTheDocument()
+    expect(screen.getByTestId('scene-background')).toBeInTheDocument()
+  })
+
   it('첫 방문이면 켜진 제공자를 카카오부터 "시작하기"로 보여 준다', async () => {
     renderRoute('/login')
 
