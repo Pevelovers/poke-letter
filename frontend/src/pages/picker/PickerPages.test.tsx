@@ -92,7 +92,8 @@ describe('포켓몬 선택기', () => {
 })
 
 describe('볼 선택기', () => {
-  it('38종 중 몬스터볼이 미리 선택되어 있고, 고르면 작성 화면에 반영된다', async () => {
+  it('38종 중 고른 볼이 눌린 상태이고, 고르면 작성 화면에 반영된다', async () => {
+    useDraftStore.getState().update('demoTree01', { ballId: 4 })
     const { router } = renderRoute(`${TREE}/ball`)
 
     expect(

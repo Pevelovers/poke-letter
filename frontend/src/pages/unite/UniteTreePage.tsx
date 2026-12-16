@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { configQuery, meQuery, reportUniteLetter, uniteTreeQuery } from '@/api/queries'
+import { Countdown } from '@/components/common/Countdown'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { RevealBadge } from '@/components/common/RevealBadge'
 import { PageLayout } from '@/components/layout/PageLayout'
@@ -79,9 +80,16 @@ export function UniteTreePage() {
           <DecorationPager page={data.page} onPageChange={setPage} />
 
           {data.acceptingLetters ? (
-            <PixelActionButton asChild>
-              <Link to="/unite-tree/write">{strings.unite.write}</Link>
-            </PixelActionButton>
+            <div>
+              <Countdown
+                until={data.closeAt}
+                caption={strings.unite.countdownCaption}
+                label={strings.unite.countdownLabel}
+              />
+              <PixelActionButton asChild>
+                <Link to="/unite-tree/write">{strings.unite.write}</Link>
+              </PixelActionButton>
+            </div>
           ) : (
             <p role="status" className="rounded-xl bg-muted py-4 text-center text-sm">
               {strings.unite.closed(formatCloseDate(data.closeAt))}

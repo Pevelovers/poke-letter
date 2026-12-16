@@ -3,8 +3,9 @@ import { useDeferredValue, useMemo, useState } from 'react'
 
 import { uniteCharactersQuery } from '@/api/queries'
 import type { UniteCharacter } from '@/api/types'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
-import { BackHeader } from '@/components/layout/BackHeader'
 import { PixelSearchInput } from '@/components/common/PixelSearchInput'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { strings } from '@/config/strings'
@@ -46,10 +47,8 @@ export function UnitePickerPage({ selectedId, onSelect, onBack }: UnitePickerPag
   }, [indexed, deferredQuery])
 
   return (
-    <PageLayout
-      headerLeft={<BackHeader title={strings.unite.pickerTitle} onBack={onBack} />}
-      className="gap-3"
-    >
+    <PageLayout subtitle={strings.unite.headerSubtitle} className="gap-3">
+      <h1 className="text-xl">{strings.unite.pickerTitle}</h1>
       <label className="sr-only" htmlFor="unite-search">
         {strings.unite.pickerSearchLabel}
       </label>
@@ -96,6 +95,15 @@ export function UnitePickerPage({ selectedId, onSelect, onBack }: UnitePickerPag
           </li>
         ))}
       </ul>
+      {/* 목록이 길어 화면 아래에 붙여 둔다 */}
+      <PixelButton
+        border={pixelBorder.dialog}
+        fill={pixelFill}
+        className="sticky bottom-3 mt-auto shrink-0"
+        onClick={onBack}
+      >
+        {strings.common.back}
+      </PixelButton>
     </PageLayout>
   )
 }

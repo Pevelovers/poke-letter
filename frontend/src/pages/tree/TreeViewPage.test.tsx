@@ -15,6 +15,7 @@ describe('TreeViewPage', () => {
 
     // 화면 읽기용 제목만 남긴다 (sr-only)
     const title = await screen.findByRole('heading', { name: '지우 의 트리' })
+    expect(screen.getByRole('link', { name: '메인으로' })).toHaveAttribute('href', '/')
     expect(title).toHaveClass('sr-only')
     expect(screen.queryByText(/장식 \d+개/)).not.toBeInTheDocument()
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(10)

@@ -20,6 +20,8 @@ export const strings = {
     revealing: '곧 열려요…',
     /** 트리 제목. 닉네임과 '의' 사이를 띄운다 (POL-TRE-02) */
     treeTitle: (nickname: string) => `${nickname} 의 트리`,
+    /** 헤더의 서비스 이름 옆 부제 (친구 트리 화면들) */
+    treeSubtitle: (nickname: string) => `— ${nickname} 의 트리`,
     /** 검색 칸 오른쪽 버튼. 누르면 모바일 키패드를 내린다 */
     confirm: '확인',
     /** 검색 칸의 지우기(X) 버튼 */
@@ -239,7 +241,6 @@ export const strings = {
     limitReached: (hour: string) => `편지를 모두 보냈어요. ${hour}에 다시 보낼 수 있어요.`,
     pokemonLimitReached: (name: string, hour: string) =>
       `${name}에게는 ${hour}에 다시 보낼 수 있어요.`,
-    replyReserved: (name: string) => `${name}의 답장은 이미 예약되어 있어요.`,
     lettersClosed: '지금은 편지를 받지 않아요.',
     loginToWrite: '로그인하고 편지를 보내 보세요.',
   },
@@ -247,8 +248,10 @@ export const strings = {
     /** 헤더 부제 (유나이트 화면만 기본 부제 대신 쓴다) */
     headerSubtitle: '— 바이바이, 포켓몬 유나이트!',
     title: '포켓몬 유나이트 작별 트리',
-    description: '포켓몬 유나이트에게 마지막 인사를 남겨 보세요. 로그인 없이 쓸 수 있어요.',
+    description: '에오스섬에서의 추억을 모두와 공유해줘!',
     letterCount: (count: number) => `작별 편지 ${count}통`,
+    countdownCaption: '유나이트 서비스 종료까지',
+    countdownLabel: '유나이트 서비스 종료까지',
     empty: '아직 편지가 없어요. 첫 작별 편지를 남겨 보세요!',
     write: '작별 편지 남기기',
     closed: (date: string) => `${date}에 접수가 끝났어요. 편지는 계속 읽을 수 있어요.`,
@@ -261,12 +264,9 @@ export const strings = {
     nickname: '닉네임',
     nicknamePlaceholder: '모두에게 보일 이름',
     content: '편지',
-    contentPlaceholder: '유나이트에게 하고 싶은 말을 적어 주세요.',
+    contentPlaceholder: '포켓몬 유나이트에게 하고 싶은 말을 적어 주세요.',
     pokemon: '주력 포켓몬',
     choosePokemon: '포켓몬을 골라 주세요',
-    needNickname: '닉네임을 입력해 주세요.',
-    needContent: '편지를 입력해 주세요.',
-    needPokemon: '주력 포켓몬을 골라 주세요.',
     badNickname: '사용할 수 없는 닉네임이에요. 다른 닉네임으로 바꿔 주세요.',
     inappropriate: '전하기 어려운 표현이 있어요. 고쳐서 다시 보내 주세요.',
     tooManyRequests: (seconds?: number) =>
@@ -341,7 +341,6 @@ export const strings = {
     ball: '장식 볼',
     send: '보내기',
     sending: '보내는 중',
-    needContent: '편지를 입력해 주세요.',
     autosaved: '쓰던 내용은 이 기기에 자동 저장돼요.',
     inappropriate: '전하기 어려운 표현이 있어요. 고쳐서 다시 보내 주세요.',
     tooManyRequests: (seconds?: number) =>
@@ -350,11 +349,8 @@ export const strings = {
   },
   pokemonSent: {
     done: (name: string) => `${name}에게 편지를 보냈어요`,
-    replyComing: (name: string, nickname: string) =>
-      `12월 25일에 ${name}의 답장이 ${nickname} 님의 트리로 와요.`,
     replyArrived: (name: string, nickname: string) =>
       `${name}의 답장이 ${nickname} 님의 트리에 도착했어요.`,
-    replyAlreadyReserved: (name: string) => `${name}의 답장은 이미 예약되어 있어요.`,
     backToTree: (name: string) => `${name} 트리 보기`,
     viewMine: '내 트리 보기',
   },
@@ -396,6 +392,7 @@ export const strings = {
     leaveMessage: '메시지 남기기',
     full: '이 트리는 장식이 가득 찼어요',
     manageMyTree: '내 트리 관리',
+    home: '메인으로',
     notFoundTitle: '트리를 찾을 수 없어요',
     notFoundDescription: '링크가 잘못되었거나 트리가 삭제되었어요.',
     createMine: '내 트리 만들기',
@@ -414,15 +411,12 @@ export const strings = {
     nickname: '닉네임',
     nicknamePlaceholder: '트리 주인에게 보일 이름',
     content: '메시지',
-    contentPlaceholder: '12월 25일에 열려요. 마음을 담아 적어 주세요.',
+    contentPlaceholder: '마음을 담아 적어 주세요.',
     pokemon: '포켓몬',
     choosePokemon: '포켓몬을 골라 주세요',
     ball: '장식 볼',
     send: '보내기',
     sending: '보내는 중',
-    needPokemon: '포켓몬을 골라 주세요.',
-    needNickname: '닉네임을 입력해 주세요.',
-    needContent: '메시지를 입력해 주세요.',
     autosaved: '쓰던 내용은 이 기기에 자동 저장돼요.',
     inappropriate: '전하기 어려운 표현이 있어요. 고쳐서 다시 보내 주세요.',
     tooManyRequests: (seconds?: number) =>

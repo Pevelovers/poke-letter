@@ -23,15 +23,25 @@ function interceptSend(handler: (body: unknown) => Promise<unknown>) {
     )
 }
 
+/** 볼·포켓몬 목록을 받아 보내기 버튼이 켜질 때까지 기다린다 */
+async function findSendButton() {
+  const button = await screen.findByRole('button', { name: '보내기' })
+  await waitFor(() => expect(button).toBeEnabled())
+  return button
+}
+
 describe('WritePage', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('포켓몬을 고르지 않으면 보내기가 비활성되고, 랜덤으로 보내기 체크는 없다', async () => {
+  it('포켓몬과 볼은 화면을 열 때 무작위로 채우고, 랜덤으로 보내기 체크는 없다', async () => {
     renderRoute(WRITE)
 
-    const send = await screen.findByRole('button', { name: '보내기' })
-    expect(send).toBeDisabled()
-    expect(screen.getByText('포켓몬을 골라 주세요.')).toBeInTheDocument()
+    await screen.findByRole('button', { name: '보내기' })
+    await waitFor(() => {
+      const draft = useDraftStore.getState().drafts[TREE_ID]
+      expect(draft?.characterId).not.toBeNull()
+      expect(draft?.ballId).not.toBeNull()
+    })
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
@@ -41,7 +51,7 @@ describe('WritePage', () => {
 
     expect(await screen.findByLabelText('닉네임')).toHaveValue('이슬')
     expect(screen.getByText('9/500')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: '보내기' }))
+    await userEvent.click(await findSendButton())
 
     expect(
       await screen.findByRole('heading', { name: '이브이와 함께 보냈어요' }),
@@ -60,7 +70,7 @@ describe('WritePage', () => {
     })
     renderRoute(WRITE)
 
-    await userEvent.click(await screen.findByRole('button', { name: '보내기' }))
+    await userEvent.click(await findSendButton())
 
     expect(
       await screen.findByRole('heading', { name: '피카츄와 함께 보냈어요' }),
@@ -70,16 +80,19 @@ describe('WritePage', () => {
     expect(bodies[0]).not.toHaveProperty('random')
   })
 
-  it('닉네임과 내용이 비어 있으면 보내지 않는다', async () => {
-    setDraft({ characterId: 2500 })
-    const send = interceptSend(async () => ({}))
+  it('닉네임과 내용이 비어 있거나 공백뿐이면 보내기가 꺼져 있다', async () => {
     renderRoute(WRITE)
 
-    await userEvent.click(await screen.findByRole('button', { name: '보내기' }))
+    const send = await screen.findByRole('button', { name: '보내기' })
+    await userEvent.type(screen.getByLabelText('닉네임'), '  ')
+    await userEvent.type(screen.getByLabelText('메시지'), '안녕')
+    expect(send).toBeDisabled()
 
-    expect(screen.getByText('닉네임을 입력해 주세요.')).toBeInTheDocument()
-    expect(screen.getByText('메시지를 입력해 주세요.')).toBeInTheDocument()
-    expect(send).not.toHaveBeenCalledWith(expect.stringMatching(/messages$/), expect.anything())
+    await userEvent.type(screen.getByLabelText('닉네임'), '지우')
+    await waitFor(() => expect(send).toBeEnabled())
+
+    await userEvent.clear(screen.getByLabelText('메시지'))
+    expect(send).toBeDisabled()
   })
 
   it('욕설로 거절되면 같은 내용은 다시 보내지 않고, 고치면 마스킹 허용으로 보낸다 (POL-FLT-07)', async () => {
@@ -99,7 +112,7 @@ describe('WritePage', () => {
       }
     })
     renderRoute(WRITE)
-    const send = await screen.findByRole('button', { name: '보내기' })
+    const send = await findSendButton()
 
     await userEvent.click(send)
     expect(await screen.findByRole('alert')).toHaveTextContent('전하기 어려운 표현이 있어요')
@@ -121,7 +134,7 @@ describe('WritePage', () => {
     })
     renderRoute(WRITE)
 
-    await userEvent.click(await screen.findByRole('button', { name: '보내기' }))
+    await userEvent.click(await findSendButton())
 
     expect(await screen.findByRole('alert')).toHaveTextContent('잠시 후 다시 보내 주세요 (42초)')
     expect(screen.getByLabelText('메시지')).toHaveValue('또 보냄')
@@ -146,7 +159,7 @@ describe('WritePage', () => {
     })
     renderRoute(WRITE)
 
-    await userEvent.click(await screen.findByRole('button', { name: '보내기' }))
+    await userEvent.click(await findSendButton())
     expect(await screen.findByRole('alert')).toHaveTextContent('전송하지 못했어요')
     fail = false
     await userEvent.click(screen.getByRole('button', { name: '보내기' }))
@@ -175,7 +188,7 @@ describe('WritePage', () => {
     })
     renderRoute(WRITE)
 
-    const send = await screen.findByRole('button', { name: '보내기' })
+    const send = await findSendButton()
     await userEvent.dblClick(send)
     await screen.findByRole('heading', { name: '이브이와 함께 보냈어요' })
 

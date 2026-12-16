@@ -3,6 +3,8 @@ import { useDeferredValue, useMemo, useState } from 'react'
 
 import { charactersQuery } from '@/api/queries'
 import type { Character, PokemonType } from '@/api/types'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
 import { ToggleChip } from '@/components/common/ToggleChip'
 import { VirtualGrid } from '@/components/common/VirtualGrid'
@@ -32,13 +34,20 @@ interface PokemonPickerPageProps {
   /** 확인 창에서 "예"를 누르면 부른다. shiny는 확인 창을 띄울 때 뽑은 결과다 */
   onSelect: (character: Character, shiny: boolean) => void
   onBack: () => void
+  /** 주면 헤더를 서비스 이름과 이 부제로 둔다 (친구 트리). 없으면 헤더에 뒤로 버튼과 제목을 둔다 */
+  subtitle?: string
 }
 
 /**
  * 포켓몬 선택기 (F-CHR-01). 목록을 한 번 받아 FE에서 검색·필터한다.
  * 입력은 디바운싱하지 않고 useDeferredValue로 화면이 멈추지 않게 한다.
  */
-export function PokemonPickerPage({ selectedId, onSelect, onBack }: PokemonPickerPageProps) {
+export function PokemonPickerPage({
+  selectedId,
+  onSelect,
+  onBack,
+  subtitle,
+}: PokemonPickerPageProps) {
   const { data, isError } = useQuery(charactersQuery)
   const [query, setQuery] = useState('')
   const [generations, setGenerations] = useState<number[]>([])
@@ -65,9 +74,12 @@ export function PokemonPickerPage({ selectedId, onSelect, onBack }: PokemonPicke
 
   return (
     <PageLayout
-      headerLeft={<BackHeader title={strings.picker.pokemonTitle} onBack={onBack} />}
+      {...(subtitle === undefined
+        ? { headerLeft: <BackHeader title={strings.picker.pokemonTitle} onBack={onBack} /> }
+        : { subtitle })}
       className="gap-3"
     >
+      {subtitle !== undefined && <h1 className="text-xl">{strings.picker.pokemonTitle}</h1>}
       <label className="sr-only" htmlFor="pokemon-search">
         {strings.picker.searchLabel}
       </label>
@@ -151,6 +163,17 @@ export function PokemonPickerPage({ selectedId, onSelect, onBack }: PokemonPicke
           onSelect(character, shiny)
         }}
       />
+      {/* 서비스 헤더를 쓰는 화면은 뒤로 버튼과 제목을 본문에 둔다 */}
+      {subtitle !== undefined && (
+        <PixelButton
+          border={pixelBorder.dialog}
+          fill={pixelFill}
+          className="sticky bottom-3 mt-auto shrink-0"
+          onClick={onBack}
+        >
+          {strings.common.back}
+        </PixelButton>
+      )}
     </PageLayout>
   )
 }
