@@ -80,15 +80,8 @@ describe('포켓몬에게 편지 쓰기', () => {
     expect(
       await screen.findByRole('heading', { name: '꼬부기에게 편지를 보냈어요' }),
     ).toBeInTheDocument()
-    // 공개 전에는 답장이 도착했다고 알리지 않는다. 대화상자는 기다리자고만 한다
-    // 대사는 타자 효과 때문에 여러 span으로 나뉘어 있어 문단 전체 글자로 찾는다
-    expect(
-      screen.getByText(
-        (_, element) =>
-          element?.tagName === 'P' && !!element.textContent?.includes('답장을 기다리자'),
-      ),
-    ).toBeInTheDocument()
-    expect(screen.queryByText(/답장이 .*도착/)).not.toBeInTheDocument()
+    // 답장이 온다는 것은 알리지 않는다 (서프라이즈)
+    expect(screen.queryByText(/답장/)).not.toBeInTheDocument()
 
     // 제자리에서 계속 뛰고, 누르면 기뻐하는 대사로 바뀐다
     const walker = screen.getByRole('button', { name: '꼬부기 점프시키기' })

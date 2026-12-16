@@ -353,7 +353,7 @@ export const strings = {
   },
   pokemonSent: {
     done: (name: string) => `${name}에게 편지를 보냈어요`,
-    dialog: (name: string) => `${name} 에게 편지를 보냈어!\n답장을 기다리자`,
+    dialog: (name: string) => `${name} 에게 편지를 보냈어!`,
     /** 보낸 뒤 화면에서 뛰고 있는 포켓몬을 누르면 하나를 무작위로 보여 준다. 트리의 기본 대사(`idleLines`)와 따로다 */
     cheerLines: [
       (name: string) => `${name}은(는) 기뻐서 폴짝폴짝 뛰고 있다!`,
