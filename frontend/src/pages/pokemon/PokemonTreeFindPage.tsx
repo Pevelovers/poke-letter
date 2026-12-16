@@ -1,27 +1,44 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useRef, useState } from 'react'
 
 import { charactersQuery, pokemonTreesQuery } from '@/api/queries'
 import type { Character } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
+import { pixelBorder } from '@/components/common/pixel-border'
+import { pixelFrameStyle } from '@/components/common/pixel-frame'
+import { TypingDialog } from '@/components/common/TypingDialog'
+import { PixelSearchInput } from '@/components/common/PixelSearchInput'
 import { PageLayout } from '@/components/layout/PageLayout'
-import { Input } from '@/components/ui/input'
+import { SceneTreeIntro } from '@/components/layout/SceneTreeIntro'
+import { TreeScene } from '@/components/tree/TreeScene'
 import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
+import { useNow } from '@/hooks/useNow'
 import { filterCharacters, indexCharacters } from '@/lib/character-filter'
+import { LANDING_TREE_ANCHOR, LANDING_TREE_SCALE } from '@/lib/tree-geometry'
 
 /** 한 번에 그리는 결과 수. 넘으면 더 자세히 검색하라고 안내한다 */
 const MAX_RESULTS = 60
 
 /**
  * `/pokemon` 포켓몬 트리 찾기 (US-13). 캐릭터 목록을 한 번 받아 이름·초성·도감 번호로 찾고,
- * 트리 목록으로 "편지 N통 / 트리 없음"을 붙인다. 리전폼·이로치는 기본 종 트리 하나로 묶는다 (POL-PUB-01)
+ * 트리 목록으로 "편지 N통"을 붙인다(편지가 없으면 비워 둔다). 리전폼·이로치는 기본 종 트리 하나로 묶는다 (POL-PUB-01)
  */
 export function PokemonTreeFindPage() {
+  const now = useNow()
   const characters = useQuery(charactersQuery)
   const trees = useQuery(pokemonTreesQuery)
   const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLDivElement>(null)
+  // 확인을 누르면 게임 장면을 지나 검색 칸이 화면 맨 위에 오도록 내려, 검색 결과가 잘 보이게 한다.
+  // 모바일 키패드가 내려가며 화면 높이가 바뀌므로 조금 기다렸다가 내린다
+  const showResults = () => {
+    window.setTimeout(() => {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      searchRef.current?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    }, 100)
+  }
   const deferredQuery = useDeferredValue(query)
 
   // 기본 폼만 남겨 종마다 하나씩 보여 준다
@@ -48,24 +65,36 @@ export function PokemonTreeFindPage() {
   const failed = characters.isError || trees.isError
 
   return (
-    <PageLayout className="gap-4">
-      <section className="flex flex-col gap-2 text-center">
-        <h1 className="text-2xl">{strings.pokemonTree.findTitle}</h1>
-        <p className="text-sm text-muted-foreground">{strings.pokemonTree.findDescription}</p>
-      </section>
-
+    <PageLayout
+      className="gap-4"
+      // 랜딩과 같은 게임 장면: 트리 아래에 대화상자("누구에게 보낼까?")를 두고, 검색과 목록은 장면 아래 배경 밖에 둔다
+      scene={
+        <div className="flex flex-col gap-3">
+          <SceneTreeIntro>
+            <TreeScene
+              decorations={[]}
+              now={now}
+              treeScale={LANDING_TREE_SCALE}
+              treeAnchor={LANDING_TREE_ANCHOR}
+            />
+          </SceneTreeIntro>
+          <TypingDialog className="relative z-40" text={strings.landing.askRecipient} />
+        </div>
+      }
+    >
       <label className="sr-only" htmlFor="pokemon-tree-search">
         {strings.pokemonTree.searchLabel}
       </label>
-      <Input
-        id="pokemon-tree-search"
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder={strings.pokemonTree.searchPlaceholder}
-        autoComplete="off"
-        className="h-11 rounded-xl bg-card text-base"
-      />
+      <div ref={searchRef} className="scroll-mt-2">
+        <PixelSearchInput
+          id="pokemon-tree-search"
+          value={query}
+          onValueChange={setQuery}
+          onConfirm={showResults}
+          placeholder={strings.pokemonTree.searchPlaceholder}
+          autoComplete="off"
+        />
+      </div>
 
       {loading && <p className="py-10 text-center">{strings.common.loading}</p>}
       {failed && <p className="py-10 text-center">{strings.common.networkError}</p>}
@@ -82,7 +111,8 @@ export function PokemonTreeFindPage() {
               </p>
             )
           ) : (
-            <ul className="flex flex-col gap-2">
+            // 목록은 장면 아래에서 따로 스크롤된다
+            <ul className="no-scrollbar flex max-h-[60svh] flex-col gap-2 overflow-y-auto overscroll-contain">
               {results.slice(0, MAX_RESULTS).map((character) => (
                 <PokemonTreeRow
                   key={character.dexNo}
@@ -103,16 +133,21 @@ export function PokemonTreeFindPage() {
   )
 }
 
+/** 검색 결과 칸 바탕색. 도트 입력 칸과 같은 흰색이다 */
+const ROW_FILL = '#FFFFFF'
+
 function PokemonTreeRow({ character, letterCount }: { character: Character; letterCount: number }) {
   return (
     <li>
       <Link
         to="/pokemon/$dexNo"
         params={{ dexNo: String(character.dexNo) }}
-        className="flex items-center gap-3 rounded-xl bg-card px-3 py-2 transition-colors active:bg-muted"
+        // 도트 입력 칸과 같은 도트 테두리(#5F6868)의 칸. clip-path가 그림자를 자르므로 누름은 밝기로 보인다
+        className="flex items-center gap-3 px-4 py-3 text-[#484848] outline-none focus-visible:brightness-95 active:brightness-95"
+        style={pixelFrameStyle(pixelBorder.input, ROW_FILL)}
       >
-        {/* 포켓몬 이미지는 여백이 많은 96칸이라 가운데만 보이게 작은 칸에 넣는다 */}
-        <span className="relative size-14 shrink-0 overflow-hidden">
+        {/* 포켓몬 이미지는 여백이 많은 96칸이라 가운데만 보이게 작은 칸에 넣는다. 둥근 모서리 없는 정사각형에 1px 테두리 */}
+        <span className="relative size-14 shrink-0 overflow-hidden rounded-none border border-[#5F6868] bg-white">
           <PixelImage
             src={character.imageUrl}
             alt=""
@@ -127,13 +162,12 @@ function PokemonTreeRow({ character, letterCount }: { character: Character; lett
           <span className="text-lg">{character.name}</span>
           <span className="text-xs text-muted-foreground">No.{character.dexNo}</span>
         </span>
-        <span
-          className={letterCount > 0 ? 'text-sm text-primary' : 'text-sm text-muted-foreground'}
-        >
-          {letterCount > 0
-            ? strings.pokemonTree.letterCount(letterCount)
-            : strings.pokemonTree.noTree}
-        </span>
+        {/* 편지가 없는 포켓몬은 아무것도 적지 않는다 ("트리 없음" 삭제) */}
+        {letterCount > 0 && (
+          <span className="text-sm text-primary">
+            {strings.pokemonTree.letterCount(letterCount)}
+          </span>
+        )}
       </Link>
     </li>
   )

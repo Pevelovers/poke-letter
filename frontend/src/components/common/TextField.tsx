@@ -1,6 +1,6 @@
 import { useId, type ComponentProps } from 'react'
 
-import { Input } from '@/components/ui/input'
+import { PixelInput } from '@/components/common/PixelInput'
 import { Textarea } from '@/components/ui/textarea'
 import { countChars } from '@/lib/text'
 import { cn } from '@/lib/utils'
@@ -36,7 +36,10 @@ function FieldShell({ id, label, value, maxLength, error, children }: FieldShell
   )
 }
 
-type TextFieldProps = Omit<ComponentProps<typeof Input>, 'onChange' | 'value' | 'maxLength'> & {
+type TextFieldProps = Omit<
+  ComponentProps<typeof PixelInput>,
+  'onChange' | 'value' | 'maxLength'
+> & {
   label: string
   value: string
   onValueChange: (value: string) => void
@@ -58,13 +61,13 @@ export function TextField({
   const id = useId()
   return (
     <FieldShell id={id} label={label} value={value} maxLength={maxLength} error={error}>
-      <Input
+      <PixelInput
         id={id}
         value={value}
         onChange={(event) => onValueChange(limitChars(event.target.value, maxLength))}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={cn('h-12 rounded-xl bg-card text-base', className)}
+        className={className}
         {...props}
       />
     </FieldShell>

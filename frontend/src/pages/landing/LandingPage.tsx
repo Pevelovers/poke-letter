@@ -78,7 +78,8 @@ export function LandingPage({ step }: { step?: LandingStep }) {
         </div>
       }
     >
-      {config && <RevealCountdown revealAt={config.revealAt} />}
+      {/* 남은 시간은 "누구에게 보낼까?" 단계(?step=send)에서는 보이지 않는다 */}
+      {config && current !== 'send' && <RevealCountdown revealAt={config.revealAt} />}
       <LandingButtons
         step={current}
         uniteClosed={uniteClosed}
