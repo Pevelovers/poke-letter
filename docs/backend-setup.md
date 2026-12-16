@@ -16,11 +16,12 @@
 
 | 자료 | 쓰는 곳 | 없으면 | 받는 곳 |
 |---|---|---|---|
-| OAuth 키 (구글·카카오, 선택: 네이버) | `backend/.env` | 실제 소셜 로그인이 안 된다. 개발용 로그인(`POST /dev/login`)으로 대신할 수 있다 | 프로젝트 담당자에게 요청 |
-| 유나이트 이미지 폴더 (`full/`, `stamp/`) | 시드의 `UNITE_IMAGE_DIR` | 유나이트 포켓몬(`unite_characters`)이 비어 유나이트 작별 트리에 편지를 쓸 수 없다 | 프로젝트 담당자에게 요청 (게임 그래픽이라 저장소에 넣지 않는다) |
-| 포켓몬별 고유 답장 (`reply_texts`의 `dex_no`가 있는 행) | DB | 모든 포켓몬이 공통 답장 문구(`V4`에 들어 있음)로 답장한다. 개발에는 지장이 없다 | 필요하면 담당자에게 운영 DB 덤프를 요청 |
+| OAuth 키 (구글·카카오, 선택: 네이버) | `backend/.env` | 실제 소셜 로그인이 안 된다. 개발용 로그인(`POST /dev/login`)으로 대신할 수 있다 | 프로젝트 담당자에게 문의 |
+| 유나이트 이미지 폴더 (`full/`, `stamp/`) | 시드의 `UNITE_IMAGE_DIR` | 유나이트 포켓몬(`unite_characters`)이 비어 유나이트 작별 트리에 편지를 쓸 수 없다 | **받지 않는다.** 로컬에서는 가짜 폴더를 만들어 쓴다 (2-2). 진짜 이미지는 게임 그래픽이라 저장소에 넣지 않는다 |
 
 비밀 값(키, 비밀번호, 운영 접속 정보)은 저장소·이슈·PR에 적지 않는다.
+
+포켓몬 답장 문구(`reply_texts`)는 따로 받을 필요가 없다. 공통 문구 1행이 `V4` 마이그레이션에 들어 있어 모든 포켓몬이 이 문구로 답장한다. 포켓몬별 고유 문구를 시험하려면 직접 넣는다 (2-2).
 
 ## 2. 처음 세팅하기
 
@@ -48,18 +49,31 @@ cd backend
 - 이어서 `seed` 프로필이 PokéAPI에서 데이터를 받아 넣고 끝난다. 웹 서버는 뜨지 않는다
   - `characters`: 개인 트리 포켓몬 (기본 종, 리전폼)
   - `balls`: 볼
-  - `unite_characters`: 유나이트 포켓몬. **`UNITE_IMAGE_DIR`가 없으면 건너뛴다** (경고 로그만 남는다)
+  - `unite_characters`: 유나이트 포켓몬. **`UNITE_IMAGE_DIR`가 없으면 건너뛴다** (경고 로그만 남는다). 아래 가짜 폴더로 넣는다
 - 공통 답장 문구 1행은 `V4` 마이그레이션이 넣는다
 - 다시 실행해도 결과가 같다 (idempotent). 일부만 다시 넣으려면 `SEED_TARGETS`를 쓴다
 - 처음 실행은 4분쯤 걸린다 (PokéAPI 요청 간격 50ms)
 - **알려진 문제 (#160): "시드 완료" 로그가 나온 뒤에도 프로세스가 끝나지 않는다.** 데이터는 저장된 상태이니 `Ctrl+C`로 끝낸다
 
 ```bash
-# 유나이트 이미지 폴더를 받았다면 함께 넣는다
-UNITE_IMAGE_DIR=~/pokeletter-unite-images ./gradlew bootRun --args='--spring.profiles.active=seed'
+# 가짜 유나이트 이미지 폴더 만들기 (빈 파일 8종). 이름은 PokéAPI 포켓몬 이름(소문자·숫자·'-')
+mkdir -p /tmp/pokeletter-unite-mock/full /tmp/pokeletter-unite-mock/stamp
+for slug in pikachu absol garchomp lucario snorlax charizard greninja gengar; do
+  touch /tmp/pokeletter-unite-mock/full/$slug.webp /tmp/pokeletter-unite-mock/stamp/$slug.webp
+done
 
-# 유나이트만 다시 넣기
-UNITE_IMAGE_DIR=~/pokeletter-unite-images SEED_TARGETS=unite ./gradlew bootRun --args='--spring.profiles.active=seed'
+# 유나이트만 넣기 (포켓몬·볼을 이미 넣었다면)
+UNITE_IMAGE_DIR=/tmp/pokeletter-unite-mock SEED_TARGETS=unite ./gradlew bootRun --args='--spring.profiles.active=seed'
+```
+
+- 유나이트 시드는 이미지 폴더의 **파일 이름만** 읽어 목록을 만든다 (예: `pikachu.webp` → 피카츄). 가짜 폴더는 빈 파일이라 화면에 유나이트 그림은 뜨지 않지만, 목록 API와 편지 쓰기는 진짜와 똑같이 동작한다
+- 다른 포켓몬이 필요하면 `for` 목록에 PokéAPI 이름을 더하고 다시 실행한다. 시드는 다시 실행해도 결과가 같다
+
+포켓몬별 고유 답장을 시험하려면 (선택):
+
+```bash
+docker compose exec mysql mysql -upokeletter -ppokeletter pokeletter \
+  -e "INSERT INTO reply_texts (dex_no, text) VALUES (25, '{nickname}, 피카피카! — {pokemon}');"
 ```
 
 ### 2-3. 서버 실행
@@ -88,7 +102,7 @@ curl -b cookies.txt http://localhost:8080/api/v1/me
 | `curl http://localhost:8080/actuator/health` | `"status":"UP"`이 들어 있다 |
 | `curl -s http://localhost:8080/api/v1/characters \| head -c 200` | 포켓몬 목록 JSON |
 | Swagger UI http://localhost:8080/swagger-ui.html | API 목록이 보인다 |
-| DB 행 수 (아래) | `characters` 1,082행, `balls` 38행, `reply_texts` 1행 이상, `flyway_schema_history` V1~V5 (2026-12-16 기준). 유나이트 이미지 폴더 없이 시드했다면 `unite_characters`는 0행 |
+| DB 행 수 (아래) | `characters` 1,082행, `balls` 38행, `reply_texts` 1행 이상, `flyway_schema_history` V1~V5 (2026-12-16 기준). 가짜 유나이트 폴더로 시드했다면 `unite_characters` 8행 (없이 시드했다면 0행) |
 | 개발용 로그인 후 `GET /api/v1/me` | `{"provider":"kakao","nickname":null,"tree":null,...}` |
 
 ```bash
@@ -132,7 +146,7 @@ cd backend && ./gradlew bootRun --args='--spring.profiles.active=seed'
 | 변수 | 기본값 | 설명 |
 |---|---|---|
 | `SEED_TARGETS` | `pokemon,balls,unite` | 넣을 데이터 (쉼표로 구분) |
-| `UNITE_IMAGE_DIR` | (비어 있음) | 유나이트 이미지 폴더. `full/`과 `stamp/`에 같은 이름의 `{slug}.webp`가 있어야 한다. 비우면 유나이트 시드를 건너뛴다 |
+| `UNITE_IMAGE_DIR` | (비어 있음) | 유나이트 이미지 폴더. `full/`과 `stamp/`에 같은 이름의 `{slug}.webp`가 있어야 한다. 비우면 유나이트 시드를 건너뛴다. 로컬은 가짜 폴더를 만든다 (2-2) |
 
 ## 4. 테스트
 
