@@ -32,6 +32,8 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
   return (
     <PageLayout
       className="gap-5"
+      // 헤더 부제 자리에 트리 주인 닉네임을 보여 준다. 불러오기 전에는 기본 부제다
+      subtitle={tree.data?.ownerNickname}
       headerRight={
         tree.data?.isOwner && (
           // 주인이 공유 링크로 들어와도 관리 화면으로 갈 수 있다 (US-04 E2)
