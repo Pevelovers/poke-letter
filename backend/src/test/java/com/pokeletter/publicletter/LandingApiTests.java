@@ -31,7 +31,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 랜딩 인기 트리 (명세 6장 GET /landing, POL-LND-01·02, #111). 지금은 15:00이라 집계 구간은 06:00~12:00이다. */
+/** 랜딩 인기 트리 (명세 6장 GET /landing, POL-LND-01·02, #111). 지금은 15:00이라 집계 구간은 12:00~15:00이다 (3시간 구간, #272). */
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -88,35 +88,35 @@ class LandingApiTests {
 	}
 
 	@Test
-	void 방금_끝난_6시간_구간에서_가장_많이_받은_트리를_준다() throws Exception {
-		letter(25, "2026-12-20T06:00:00");
-		letter(25, "2026-12-20T11:59:59");
-		letter(385, "2026-12-20T09:00:00");
-		// 누적은 라이츄가 많지만 앞 구간(05:59)이라 세지 않는다. 지금 구간(12:00 이후)도 세지 않는다
+	void 방금_끝난_3시간_구간에서_가장_많이_받은_트리를_준다() throws Exception {
+		letter(25, "2026-12-20T12:00:00");
+		letter(25, "2026-12-20T14:59:59");
+		letter(385, "2026-12-20T13:00:00");
+		// 누적은 라이츄가 많지만 앞 구간(11:59)이라 세지 않는다. 지금 구간(15:00 이후)도 세지 않는다
 		for (int i = 0; i < 5; i++) {
-			letter(26, "2026-12-20T05:59:59");
+			letter(26, "2026-12-20T11:59:59");
 		}
-		letter(26, "2026-12-20T12:00:00");
+		letter(26, "2026-12-20T15:00:00");
 
 		landing().andExpect(jsonPath("$.popular.pokemon.dexNo").value(25))
 			.andExpect(jsonPath("$.popular.pokemon.name").value("피카츄"))
 			.andExpect(jsonPath("$.popular.letterCount").value(2))
 			.andExpect(jsonPath("$.popular.basis").value("RECENT"))
-			.andExpect(jsonPath("$.popular.from").value("2026-12-20T06:00:00+09:00"))
-			.andExpect(jsonPath("$.popular.to").value("2026-12-20T12:00:00+09:00"));
+			.andExpect(jsonPath("$.popular.from").value("2026-12-20T12:00:00+09:00"))
+			.andExpect(jsonPath("$.popular.to").value("2026-12-20T15:00:00+09:00"));
 	}
 
 	@Test
 	void 숨긴_편지와_탈퇴_유예_중인_작성자의_편지는_세지_않는다() throws Exception {
-		letter(25, "2026-12-20T07:00:00");
+		letter(25, "2026-12-20T13:00:00");
 		for (int i = 0; i < 3; i++) {
-			hide(letter(385, "2026-12-20T08:00:00"));
+			hide(letter(385, "2026-12-20T13:30:00"));
 		}
 		User leaving = user("leaving", "떠남");
 		for (int i = 0; i < 3; i++) {
-			letter(leaving, 26, "2026-12-20T08:00:00");
+			letter(leaving, 26, "2026-12-20T13:30:00");
 		}
-		leaving.requestWithdrawal(kst("2026-12-20T10:00:00"));
+		leaving.requestWithdrawal(kst("2026-12-20T14:00:00"));
 		entityManager.flush();
 
 		landing().andExpect(jsonPath("$.popular.pokemon.dexNo").value(25))
@@ -139,8 +139,8 @@ class LandingApiTests {
 
 	@Test
 	void 구간_1등이_같으면_누적_편지가_많은_트리를_준다() throws Exception {
-		letter(25, "2026-12-20T07:00:00");
-		letter(385, "2026-12-20T08:00:00");
+		letter(25, "2026-12-20T13:00:00");
+		letter(385, "2026-12-20T13:30:00");
 		letter(385, "2026-12-19T08:00:00");
 
 		landing().andExpect(jsonPath("$.popular.pokemon.dexNo").value(385))
@@ -149,20 +149,20 @@ class LandingApiTests {
 
 	@Test
 	void 결과는_다음_구간까지_고정하고_새_구간에서_다시_센다() throws Exception {
-		letter(25, "2026-12-20T07:00:00");
+		letter(25, "2026-12-20T13:00:00");
 		landing().andExpect(jsonPath("$.popular.pokemon.dexNo").value(25));
 
-		// 집계 뒤에 같은 구간 편지가 늘어도 이번 구간(12:00~18:00) 동안은 그대로다
-		letter(385, "2026-12-20T08:00:00");
-		letter(385, "2026-12-20T09:00:00");
+		// 집계 뒤에 같은 구간 편지가 늘어도 이번 구간(15:00~18:00) 동안은 그대로다
+		letter(385, "2026-12-20T13:30:00");
+		letter(385, "2026-12-20T14:00:00");
 		now(kst("2026-12-20T17:59:59"));
 		landing().andExpect(jsonPath("$.popular.pokemon.dexNo").value(25));
 
-		// 18:00부터는 12:00~18:00을 센다
-		letter(26, "2026-12-20T13:00:00");
+		// 18:00부터는 15:00~18:00을 센다
+		letter(26, "2026-12-20T16:00:00");
 		now(kst("2026-12-20T18:00:00"));
 		landing().andExpect(jsonPath("$.popular.pokemon.dexNo").value(26))
-			.andExpect(jsonPath("$.popular.from").value("2026-12-20T12:00:00+09:00"));
+			.andExpect(jsonPath("$.popular.from").value("2026-12-20T15:00:00+09:00"));
 	}
 
 	private ResultActions landing() throws Exception {

@@ -232,13 +232,13 @@ class PokemonTreeApiTests {
 
 	@Test
 	void 로그인하면_내_편지_표시와_오늘_한도를_준다() throws Exception {
-		now(kst("2026-12-20T15:00:00"));
-		// 지금 15:00의 구간은 12:00~18:00이다. 지난 구간(11:59:59)은 세지 않는다
-		letter(sky, 385, "지난 구간", kst("2026-12-20T11:59:59"));
-		PublicLetter mine = letter(sky, 25, "이번 구간 피카츄", kst("2026-12-20T12:00:00"));
+		now(kst("2026-12-20T17:00:00"));
+		// 지금 17:00의 구간은 15:00~18:00이다. 지난 구간(14:59:59)은 세지 않는다
+		letter(sky, 385, "지난 구간", kst("2026-12-20T14:59:59"));
+		PublicLetter mine = letter(sky, 25, "이번 구간 피카츄", kst("2026-12-20T15:00:00"));
 		// 숨긴 편지도 보낸 횟수로 센다
-		hide(letter(sky, 26, "이번 구간 라이츄", kst("2026-12-20T13:00:00")));
-		letter(dew, 25, "이슬 편지", kst("2026-12-20T14:00:00"));
+		hide(letter(sky, 26, "이번 구간 라이츄", kst("2026-12-20T15:30:00")));
+		letter(dew, 25, "이슬 편지", kst("2026-12-20T16:00:00"));
 
 		mockMvc.perform(get("/api/v1/pokemon-trees/{dexNo}", 25).with(loginAs(sky)))
 			.andExpect(status().isOk())

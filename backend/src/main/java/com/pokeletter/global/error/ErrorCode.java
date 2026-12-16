@@ -22,7 +22,7 @@ public enum ErrorCode {
 	TREE_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 트리가 있어요."),
 	TREE_FULL(HttpStatus.CONFLICT, "트리에 더 이상 메시지를 달 수 없어요."),
 	NICKNAME_REQUIRED(HttpStatus.CONFLICT, "닉네임을 먼저 정해 주세요."),
-	/** 6시간 구간(KST 0·6·12·18시 시작)마다 3통 초과. 다시 보낼 시각은 트리 보기의 {@code me.windowEndsAt} (#174) */
+	/** 3시간 구간(KST 0·3·6·9·12·15·18·21시 시작)마다 3통 초과. 다시 보낼 시각은 트리 보기의 {@code me.windowEndsAt} (#174) */
 	LETTER_LIMIT(HttpStatus.CONFLICT, "편지를 모두 보냈어요. 다음 시간대에 다시 보내 주세요."),
 	/** 같은 포켓몬에게 구간마다 1통 초과 (#174) */
 	POKEMON_LETTER_LIMIT(HttpStatus.CONFLICT, "이 포켓몬에게는 다음 시간대에 다시 보낼 수 있어요."),
