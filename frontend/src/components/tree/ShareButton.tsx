@@ -2,6 +2,7 @@ import { Share2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { track } from '@/lib/analytics'
+import { shareUrlOf } from '@/lib/share-mark'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
 import { PixelButton } from '@/components/common/PixelButton'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
@@ -19,17 +20,6 @@ interface ShareButtonProps {
 }
 
 type ShareStatus = 'idle' | 'copied' | 'failed'
-type ShareMethod = 'web_share' | 'copy_link'
-
-/** 공유로 들어온 방문을 GA4에서 구분하는 표시 (F-ANL). 나눠 준 방법과 어떤 트리인지만 담는다 */
-function shareUrlOf(path: string, method: ShareMethod, targetType: string): string {
-  const query = new URLSearchParams({
-    utm_source: 'share',
-    utm_medium: method,
-    utm_campaign: targetType,
-  })
-  return `${window.location.origin}${path}?${query}`
-}
 
 /**
  * 손가락으로 조작하는 기기(모바일)인지. PC 브라우저도 Web Share API를 지원하지만
@@ -69,10 +59,10 @@ export function ShareButton({ path, title, targetType, variant = 'primary' }: Sh
   }
 
   const label = (
-    <>
+    <span className="inline-flex items-center gap-2">
       <Share2 className="size-4" aria-hidden />
       {strings.me.share}
-    </>
+    </span>
   )
 
   return (

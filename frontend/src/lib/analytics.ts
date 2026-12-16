@@ -1,3 +1,5 @@
+import { utmOf } from '@/lib/share-mark'
+
 /**
  * 이용 통계 (GTM → GA4, F-ANL). 이벤트는 모두 `track()`으로 `dataLayer`에 넣는다.
  *
@@ -43,6 +45,30 @@ const PARAM_KEYS: ReadonlyArray<keyof TrackParams> = [
 /** 주소에 남겨도 되는 쿼리. 나머지(`nickname` 등)는 버린다 */
 const KEPT_QUERY = /^(step|utm_[a-z]+)$/
 
+/** 공유 링크로 도착한 첫 화면의 유입 값. 주소창에서는 지웠지만 그 화면의 이벤트에는 붙인다 */
+let arrival: { pathname: string; utm: Record<string, string> } | null = null
+
+/** `?s=`를 읽어 기억하고 주소창에서 지운다. 라우터를 만들기 전에 불러야 한다 */
+function takeShareMark() {
+  const url = new URL(window.location.href)
+  const utm = utmOf(url.searchParams.get('s') ?? '')
+  arrival = utm && { pathname: url.pathname, utm }
+  if (!utm) return
+  url.searchParams.delete('s')
+  window.history.replaceState(window.history.state, '', url)
+}
+
+/** 지금 주소. 공유 링크로 도착한 화면에 있는 동안은 utm 값을 붙인다 */
+function currentUrl(): string {
+  const url = new URL(window.location.href)
+  if (arrival?.pathname === url.pathname) {
+    for (const [key, value] of Object.entries(arrival.utm)) url.searchParams.set(key, value)
+  } else {
+    arrival = null
+  }
+  return url.href
+}
+
 /** 트리 ID를 가린 주소. 쿼리는 유입 경로(utm)와 랜딩 단계만 남긴다 */
 export function maskUrl(url: string): string {
   const { origin, pathname, searchParams } = new URL(url, window.location.origin)
@@ -86,7 +112,7 @@ let pageLocation = ''
 let pageReferrer = ''
 
 export function track(event: string, params: TrackParams = {}) {
-  const location = maskUrl(window.location.href)
+  const location = maskUrl(currentUrl())
   push({
     ...Object.fromEntries(PARAM_KEYS.map((key) => [key, params[key]])),
     event,
@@ -99,7 +125,7 @@ export function track(event: string, params: TrackParams = {}) {
 
 /** 화면이 바뀔 때마다 부른다. 같은 화면(버린 쿼리만 다른 경우)은 한 번만 센다 */
 export function trackPageView() {
-  const location = maskUrl(window.location.href)
+  const location = maskUrl(currentUrl())
   if (location === pageLocation) return
   pageReferrer = pageLocation || maskReferrer(document.referrer)
   pageLocation = location
@@ -132,11 +158,12 @@ function trackMarkedClicks() {
 }
 
 export function initAnalytics(gtmId: string | undefined = import.meta.env.VITE_GTM_ID) {
+  takeShareMark()
   trackMarkedClicks()
   if (!gtmId) return
   // Google 태그는 GTM이 시작하는 순간의 값을 읽는다. 값이 없으면 GA가 실제 주소(트리 ID 포함)를 읽으므로 먼저 넣는다
   const page = {
-    page_location: maskUrl(window.location.href),
+    page_location: maskUrl(currentUrl()),
     page_referrer: maskReferrer(document.referrer),
     page_title: 'PokéLetter',
   }

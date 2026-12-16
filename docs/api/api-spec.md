@@ -172,7 +172,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 ```json
 { "treeId": "aB3dE5fG7h", "ownerNickname": "지우", "shareUrl": "https://pokeletter.duckdns.org/t/aB3dE5fG7h" }
 ```
-- 트리 이름은 받지 않는다. 트리 주인 **닉네임**을 받고, 화면에는 `지우 의 트리`처럼 보인다. 문구는 FE가 조합한다 (#58)
+- 트리 이름은 받지 않는다. 트리 주인 **닉네임**을 받고, 화면에는 `지우의 트리`처럼 보인다. 문구는 FE가 조합한다 (#58)
 - `nickname`: 앞뒤 공백을 지운 뒤 1~10자(코드 포인트). 계정에 저장하며 **바꿀 수 없다**. 다른 사람과 겹쳐도 된다. 욕설·음담패설이나 운영자 사칭 단어가 있으면 마스킹하지 않고 `400 INAPPROPRIATE_NICKNAME`으로 거절한다 (POL-TRE-02, POL-FLT-06)
 - 이미 트리가 있으면 `409 TREE_ALREADY_EXISTS`
 
@@ -229,10 +229,10 @@ OAuth 앱 등록 결과 (2026-11-18)
 JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘기고, 백엔드는 FE의 `index.html`에 트리별 Open Graph 메타 태그를 채워 돌려준다 (F-TRE-08). 그 뒤 화면은 SPA가 그린다.
 
 ```html
-<title>지우 의 트리에 마음을 남겨주세요</title>
+<title>지우의 트리에 마음을 남겨주세요</title>
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="PokéLetter" />
-<meta property="og:title" content="지우 의 트리에 마음을 남겨주세요" />
+<meta property="og:title" content="지우의 트리에 마음을 남겨주세요" />
 <meta property="og:description" content="PokéLetter — 키우미집에서 맞이하는 크리스마스" />
 <meta property="og:image" content="https://pokeletter.duckdns.org/art-temp/og-image.jpg" />
 <meta property="og:image:width" content="800" />

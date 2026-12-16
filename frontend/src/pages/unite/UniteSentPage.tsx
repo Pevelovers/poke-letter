@@ -3,11 +3,10 @@ import { Link } from '@tanstack/react-router'
 
 import { uniteTreeQuery } from '@/api/queries'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
-import { PixelButton } from '@/components/common/PixelButton'
-import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { SentLayout } from '@/components/message/SentLayout'
 import { STAMP_SLOTS } from '@/components/unite/stamp-slots'
 import { UniteStamp } from '@/components/unite/UniteStamp'
+import { ShareButton } from '@/components/tree/ShareButton'
 import { strings } from '@/config/strings'
 
 /** 작별 편지를 보낸 뒤. 12/25 전이면 그때 읽을 수 있다고 알려 준다 */
@@ -35,9 +34,12 @@ export function UniteSentPage() {
             {strings.unite.viewTree}
           </Link>
         </PixelActionButton>
-        <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
-          <Link to="/">{strings.unite.back}</Link>
-        </PixelButton>
+        <ShareButton
+          path="/unite-tree"
+          title={strings.unite.shareTitle}
+          targetType="unite"
+          variant="secondary"
+        />
       </div>
     </SentLayout>
   )

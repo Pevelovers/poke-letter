@@ -4,9 +4,8 @@ import { useState } from 'react'
 
 import { configQuery, pokemonTreeQuery } from '@/api/queries'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
-import { PixelButton } from '@/components/common/PixelButton'
-import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { SentLayout } from '@/components/message/SentLayout'
+import { ShareButton } from '@/components/tree/ShareButton'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { pickRandom } from '@/lib/random'
@@ -70,11 +69,12 @@ export function PokemonSentPage({ dexNo, nickname, reserved = false }: PokemonSe
             {strings.pokemonSent.backToTree(name)}
           </Link>
         </PixelActionButton>
-        <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
-          <Link to="/me" data-track="sent_view_mine">
-            {strings.pokemonSent.viewMine}
-          </Link>
-        </PixelButton>
+        <ShareButton
+          path={`/pokemon/${dexNo}`}
+          title={strings.pokemonTree.shareTitle}
+          targetType="pokemon"
+          variant="secondary"
+        />
       </div>
     </SentLayout>
   )
