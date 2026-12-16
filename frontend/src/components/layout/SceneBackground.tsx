@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type Ref 
 
 import { pageBackground } from '@/config/assets'
 import { useNow } from '@/hooks/useNow'
-import { clearSceneZoomed, markSceneZoomed } from '@/lib/scene-zoom-memory'
+import { clearSceneZoomed, markSceneZoomed, zoomedSceneBottomInset } from '@/lib/scene-zoom-memory'
 import { treeZoomFor } from '@/lib/tree-geometry'
 import { USED_HEIGHT_RATIO, USED_WIDTH_RATIO, sceneBackgroundStyle } from '@/lib/scene-background'
 import { isDaytimeInSeoul } from '@/lib/time'
@@ -44,19 +44,23 @@ const prefersReducedMotion = () =>
  * `treeZoom`이면 (트리 화면, #234) 들어올 때 배경 그림을 랜딩 트리 크기에서 이 화면 트리 크기만큼 확대한다.
  * 장면 상자의 너비·높이는 그대로이고 그림만 `transform`으로 키우며, 동작 줄이기가 켜져 있으면 바로 확대된 모습이다.
  * 이때 트리가 장면 높이에 들어오는 배율을 `useSceneTreeScale()`로 알려 준다.
- * `zoomOut`이면 (랜딩, #238) 반대로 트리 화면의 확대된 모습에서 시작해 1배로 줄어든다
+ * `zoomOut`이면 (랜딩, #238) 반대로 트리 화면의 확대된 모습에서 시작해 1배로 줄어든다.
+ * 그 트리 화면에 대화상자가 있었으면(`bottomInset`) 그때의 트리 자리·크기에서 시작한다
  */
 export function SceneBackground({
   children,
   className,
   treeZoom = false,
   zoomOut = false,
+  bottomInset,
   ref,
 }: {
   children: ReactNode
   className?: string
   treeZoom?: boolean
   zoomOut?: boolean
+  /** 트리 아래에 놓는 것(대화상자)의 높이(px). 트리 배율을 그만큼 줄인다 */
+  bottomInset?: number
   ref?: Ref<HTMLElement>
 }) {
   const daytime = isDaytimeInSeoul(useNow())
@@ -66,6 +70,10 @@ export function SceneBackground({
   const animated = treeZoom || zoomOut
   const [entered, setEntered] = useState(() => !animated || prefersReducedMotion())
   const reducedMotion = prefersReducedMotion()
+
+  // 줌아웃은 직전 트리 화면의 값을 쓴다. 기록은 곧 지워지므로 처음 그릴 때 읽어 둔다
+  const [leftInset] = useState(zoomedSceneBottomInset)
+  const inset = zoomOut ? leftInset : bottomInset
 
   useLayoutEffect(() => {
     const section = sectionRef.current
@@ -80,8 +88,8 @@ export function SceneBackground({
 
   // 트리 화면이 확대된 배경을 보여 줬다고 기록한다. 랜딩이 이어서 줌아웃한다
   useEffect(() => {
-    if (treeZoom) markSceneZoomed()
-  }, [treeZoom])
+    if (treeZoom) markSceneZoomed(bottomInset)
+  }, [treeZoom, bottomInset])
 
   // 줌아웃을 시작했으니 기록을 지운다 (다음 랜딩 방문은 그대로 보인다)
   useEffect(() => {
@@ -96,7 +104,7 @@ export function SceneBackground({
   }, [animated, entered])
 
   const sceneWidth = width > 0 ? width : FALLBACK_WIDTH
-  const fit = animated ? treeZoomFor(sceneWidth, sceneHeightFor(sceneWidth)) : null
+  const fit = animated ? treeZoomFor(sceneWidth, sceneHeightFor(sceneWidth), inset) : null
   // 지금 확대된 모습인지: 줌인은 들어온 뒤, 줌아웃은 들어오기 전
   const zoomed = treeZoom ? entered : !entered
   // 움직임은 확대가 시작될 때만 켠다. 시작 값이 폭을 재기 전의 임시값에서 실제 값으로 바뀔 때

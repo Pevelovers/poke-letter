@@ -31,8 +31,11 @@ class PokemonTreeController {
 
 	private final PokemonTreeService pokemonTreeService;
 
-	PokemonTreeController(PokemonTreeService pokemonTreeService) {
+	private final LandingService landingService;
+
+	PokemonTreeController(PokemonTreeService pokemonTreeService, LandingService landingService) {
 		this.pokemonTreeService = pokemonTreeService;
+		this.landingService = landingService;
 	}
 
 	@Operation(summary = "트리가 있는 포켓몬 목록",
@@ -44,6 +47,20 @@ class PokemonTreeController {
 		return ResponseEntity.ok()
 			.cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic())
 			.body(pokemonTreeService.list());
+	}
+
+	@Operation(summary = "인기 포켓몬",
+			description = "누구나. 포켓몬 트리 찾기의 인기 포켓몬 (#271). 랜딩과 같은 기준: 방금 끝난 3시간 구간(KST 0·3·6·9·12·15·18·21시 시작)에 "
+					+ "받은 보이는 편지 수로 순위를 매기고, 그 구간에 편지가 없을 때만 누적 기준(basis=ALL_TIME, from·to는 null)이다. "
+					+ "같은 수는 같은 순위(1·1·2·3위)로 3위까지, 순위 → 누적 편지 수 → 도감 번호 순으로 많아야 5개. "
+					+ "letterCount는 누적 편지 수다. 구간마다 한 번 세어 다음 구간까지 고정한다. 트리가 없으면 trees=[]. "
+					+ "Cache-Control: public, max-age=60")
+	@ApiResponse(responseCode = "200", description = "성공")
+	@GetMapping("/popular")
+	ResponseEntity<PopularTreesDtos.PopularTreesResponse> popular() {
+		return ResponseEntity.ok()
+			.cacheControl(CacheControl.maxAge(Duration.ofSeconds(60)).cachePublic())
+			.body(landingService.popularTrees());
 	}
 
 	@Operation(summary = "포켓몬 트리 보기",

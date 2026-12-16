@@ -5,6 +5,7 @@ import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
 import { resetMockState } from '@/api/mock/db'
 import { mockLogin } from '@/api/mock/handlers'
+import { strings } from '@/config/strings'
 import { renderRoute } from '@/test/render'
 
 describe('포켓몬 트리 찾기', () => {
@@ -151,11 +152,73 @@ describe('포켓몬 트리 보기', () => {
     expect(within(dialog).getByRole('heading', { name: /의 편지/ })).toBeInTheDocument()
   })
 
-  it('편지가 없는 포켓몬은 첫 편지를 보내 보라고 안내한다', async () => {
+  it('헤더에 트리 이름을 보여 주고, 편지가 없어도 안내 문구는 두지 않는다', async () => {
     renderRoute('/pokemon/7')
 
     expect(await screen.findByRole('heading', { name: '꼬부기 트리' })).toBeInTheDocument()
-    expect(screen.getByText(/아직 꼬부기 트리가 없어요/)).toBeInTheDocument()
+    expect(screen.getByRole('banner')).toHaveTextContent('— 꼬부기 의 트리')
+    expect(screen.getByRole('link', { name: '뒤로' })).toHaveAttribute('href', '/pokemon')
+
+    expect(screen.queryByText(/아직 꼬부기 트리가 없어요/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/첫 편지를 보내/)).not.toBeInTheDocument()
+  })
+
+  it('불러오는 문구 없이 장면을 먼저 보여 주고 줌인한다', async () => {
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
+      path.startsWith('/pokemon-trees/') ? new Promise(() => {}) : original(path, options),
+    )
+    renderRoute('/pokemon/7')
+
+    const bg = await screen.findByTestId('scene-background')
+    await waitFor(() => expect(bg).toHaveAttribute('data-zoom'))
+    expect(screen.getByTestId('tree-scene')).toBeInTheDocument()
+    expect(screen.queryByText(strings.common.loading)).not.toBeInTheDocument()
+    // 아직 이름을 모르므로 부제와 대사는 비어 있다
+    expect(screen.getByRole('banner')).not.toHaveTextContent(strings.subtitle)
+    expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent('')
+  })
+
+  it('포켓몬을 누를 때마다 대사가 다른 것으로 바뀐다', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const lines = strings.pokemonTree.idleLines.map((line) => line('꼬부기'))
+    renderRoute('/pokemon/7')
+    const walker = await screen.findByRole('button', { name: '꼬부기 점프시키기' })
+    const dialogText = () => screen.getByTestId('typed-text').parentElement
+    expect(dialogText()).toHaveTextContent(lines[0])
+
+    await userEvent.click(walker)
+    expect(dialogText()).toHaveTextContent(lines[1])
+    // 점프를 쉬는 동안에 바로 다시 눌러도 바뀐다
+    await userEvent.click(walker)
+    expect(dialogText()).toHaveTextContent(lines[0])
+  })
+
+  it('뒤로 버튼을 누르면 트리 찾기로 돌아가고, 배경이 줄어들며 들어온다', async () => {
+    renderRoute('/pokemon/7')
+    await screen.findByRole('heading', { name: '꼬부기 트리' })
+
+    await userEvent.click(screen.getByRole('link', { name: '뒤로' }))
+
+    await screen.findByRole('searchbox')
+    const bg = screen.getByTestId('scene-background')
+    // 줌아웃한 장면은 1배(scale(1))로 끝난다. 그냥 들어온 찾기 화면에는 transform이 없다
+    await waitFor(() => expect(bg.style.transform).toMatch(/scale\(1\)$/))
+  })
+
+  it('장면 아래 대화상자의 대사는 무작위이고, 다시 들어오면 다른 대사가 나온다', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const lines = strings.pokemonTree.idleLines.map((line) => line('꼬부기'))
+
+    const first = renderRoute('/pokemon/7')
+    await screen.findByRole('heading', { name: '꼬부기 트리' })
+    expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(lines[0])
+    first.unmount()
+
+    renderRoute('/pokemon/7')
+    await screen.findByRole('heading', { name: '꼬부기 트리' })
+    // 글자가 한 글자씩 나오므로 나온 글자와 아직 안 나온 글자를 합쳐 비교한다
+    expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(lines[1])
   })
 
   it('없는 도감 번호면 찾을 수 없다고 안내한다', async () => {
