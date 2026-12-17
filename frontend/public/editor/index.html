@@ -539,6 +539,228 @@
         opacity: 0.4;
         pointer-events: none;
       }
+
+      /* 포켓몬 발밑 그림자 정하기. 점프 움직임은 앱 index.css와 같은 값이다 */
+      .sd {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 12px 16px;
+      }
+      .sd h2 {
+        font-size: 17px;
+        margin: 0 0 8px;
+      }
+      .sd-controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 6px 16px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px;
+      }
+      .sd-controls label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .sd-controls input[type='range'] {
+        flex: 1;
+        min-width: 0;
+      }
+      .sd-controls b {
+        min-width: 3.5em;
+        text-align: right;
+      }
+      .sd-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 6px;
+        margin: 10px 0;
+      }
+      .sd-card {
+        height: 210px;
+        border-radius: 10px;
+        position: relative;
+        overflow: hidden;
+        background: #fff url(/art-temp/page-bg-day.webp) center bottom / 448px auto;
+        color: #1d1d1f;
+      }
+      .sd[data-bg='night'] .sd-card {
+        background-image: url(/art-temp/page-bg-night.webp);
+      }
+      .sd[data-bg='white'] .sd-card {
+        background: #fff;
+      }
+      .sd-card small {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 4px;
+        text-align: center;
+        background: #ffffffa0;
+      }
+      .sd-actor {
+        position: absolute;
+        left: 50%;
+        bottom: 24px;
+        width: 96px;
+        height: 96px;
+        margin-left: -48px;
+        transform: scale(var(--sd-zoom));
+        transform-origin: 50% 100%;
+      }
+      .sd-ground,
+      .sd-shadow {
+        position: absolute;
+      }
+      .sd-shadow {
+        inset: 0;
+        border-radius: 50%;
+      }
+      .sd-body {
+        position: relative;
+        width: 96px;
+        height: 96px;
+        transform-origin: 50% 80px;
+      }
+      .sd-body img {
+        display: block;
+        width: 96px;
+        height: 96px;
+      }
+      /* --h: 뜬 높이 비율 (36px 점프 = 1) */
+      .sd[data-motion='jump'] .sd-body {
+        animation: sd-jump 0.9s linear infinite;
+      }
+      .sd[data-motion='jump'] .sd-shadow {
+        animation: sd-jump-shadow 0.9s linear infinite;
+      }
+      .sd[data-motion='hop'] .sd-body {
+        animation: sd-hop 0.6s ease-in-out infinite;
+      }
+      .sd[data-motion='hop'] .sd-shadow {
+        animation: sd-hop-shadow 0.6s ease-in-out infinite;
+      }
+      .sd[data-motion='delibird'] .sd-body {
+        animation: sd-bird 0.6s ease-out infinite;
+      }
+      .sd[data-motion='delibird'] .sd-shadow {
+        animation: sd-bird-shadow 0.6s ease-out infinite;
+      }
+      @keyframes sd-jump {
+        0% {
+          transform: translateY(0) scale(1, 1);
+          animation-timing-function: ease-out;
+        }
+        30% {
+          transform: translateY(-30px) scale(0.96, 1.05);
+          animation-timing-function: ease-out;
+        }
+        40% {
+          transform: translateY(-36px) scale(1, 1);
+          animation-timing-function: ease-in;
+        }
+        80% {
+          transform: translateY(0) scale(1, 1);
+          animation-timing-function: ease-out;
+        }
+        87% {
+          transform: translateY(0) scale(1.05, 0.95);
+          animation-timing-function: ease-out;
+        }
+        94% {
+          transform: translateY(-2px) scale(1, 1);
+          animation-timing-function: ease-in-out;
+        }
+        100% {
+          transform: translateY(0) scale(1, 1);
+        }
+      }
+      @keyframes sd-jump-shadow {
+        0% {
+          transform: scale(1);
+          opacity: 1;
+          animation-timing-function: ease-out;
+        }
+        30% {
+          transform: scale(calc(1 - var(--sd-shrink) * 0.83));
+          opacity: calc(1 - var(--sd-fade) * 0.83);
+          animation-timing-function: ease-out;
+        }
+        40% {
+          transform: scale(calc(1 - var(--sd-shrink)));
+          opacity: calc(1 - var(--sd-fade));
+          animation-timing-function: ease-in;
+        }
+        80% {
+          transform: scale(1);
+          opacity: 1;
+          animation-timing-function: ease-out;
+        }
+        87% {
+          transform: scale(1.05, 1);
+          opacity: 1;
+          animation-timing-function: ease-out;
+        }
+        94% {
+          transform: scale(calc(1 - var(--sd-shrink) * 0.06));
+          opacity: 1;
+          animation-timing-function: ease-in-out;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      @keyframes sd-hop {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-4px);
+        }
+      }
+      @keyframes sd-hop-shadow {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(calc(1 - var(--sd-shrink) * 0.11));
+          opacity: calc(1 - var(--sd-fade) * 0.11);
+        }
+      }
+      @keyframes sd-bird {
+        0%,
+        50%,
+        100% {
+          transform: translateY(0);
+        }
+        25%,
+        75% {
+          transform: translateY(-8px);
+        }
+      }
+      @keyframes sd-bird-shadow {
+        0%,
+        50%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        25%,
+        75% {
+          transform: scale(calc(1 - var(--sd-shrink) * 0.22));
+          opacity: calc(1 - var(--sd-fade) * 0.22);
+        }
+      }
+      #sdOut {
+        width: 100%;
+        height: 56px;
+      }
     </style>
   </head>
   <body class="mode-ball showhit smooth">
@@ -552,6 +774,42 @@
         </feComponentTransfer>
       </filter>
     </svg>
+    <section class="sd" id="sd" data-motion="jump" data-bg="day">
+      <h2>포켓몬 발밑 그림자</h2>
+      <div class="sd-controls" id="sdControls">
+        <label
+          >움직임<select id="sdMotion">
+            <option value="jump">점프 (눌렀을 때)</option>
+            <option value="hop">걷기 (통통)</option>
+            <option value="delibird">딜리버드 점프</option>
+            <option value="still">정지 (편지 창)</option>
+          </select></label
+        >
+        <label
+          >배경<select id="sdBg">
+            <option value="day">낮</option>
+            <option value="night">밤</option>
+            <option value="white">흰 창</option>
+          </select></label
+        >
+        <label
+          >크기 기준<select data-k="basis">
+            <option value="body">몸 전체 폭</option>
+            <option value="feet">발 부분 폭 (아래 1/4)</option>
+          </select></label
+        >
+      </div>
+      <div class="sd-grid" id="sdGrid"></div>
+      <label
+        >도감 번호 추가 <input id="sdAdd" type="number" min="1" max="1025" style="width: 90px"
+      /></label>
+      <p class="hint">
+        작은 포켓몬은 "최소 너비", 큰 포켓몬은 "최대 너비", 중간은 "너비 비율"로 맞춥니다. 정한 값은
+        아래를 복사해 알려 주세요.
+      </p>
+      <textarea id="sdOut" readonly></textarea>
+      <button class="btn" type="button" id="sdReset">처음 값으로</button>
+    </section>
     <div class="page">
       <div class="wrap">
         <h1>
@@ -1609,6 +1867,137 @@
       applyYard()
       buildWalkers()
       requestAnimationFrame(tick)
+    </script>
+    <script>
+      ;(() => {
+        const root = document.getElementById('sd')
+        const q = (id) => document.getElementById(id)
+        // [키, 이름, 최소, 최대, 처음 값, 단위]
+        const RANGES = [
+          ['opacity', '투명도 (불투명 정도)', 0, 80, 50, '%'],
+          ['dark', '진하기 (색)', 0, 100, 100, '%'],
+          ['blur', '가장자리 흐림', 0, 6, 3, 'px'],
+          ['ratio', '너비 비율', 30, 120, 70, '%'],
+          ['min', '최소 너비', 8, 60, 22, 'px'],
+          ['max', '최대 너비', 30, 96, 60, 'px'],
+          ['flat', '두께 (너비 대비)', 10, 50, 20, '%'],
+          ['offset', '위아래 위치', -12, 12, -1, 'px'],
+          ['shrink', '점프 때 작아짐', 0, 80, 29, '%'],
+          ['fade', '점프 때 옅어짐', 0, 90, 55, '%'],
+          ['zoom', '포켓몬 배율 (미리보기)', 100, 170, 100, '%'],
+        ]
+        const DEFAULTS = Object.fromEntries(RANGES.map((r) => [r[0], r[4]]))
+        DEFAULTS.basis = 'feet'
+        const STORE = 'tree-editor:shadow-v1'
+        let v = { ...DEFAULTS }
+        try {
+          Object.assign(v, JSON.parse(localStorage.getItem(STORE)))
+        } catch {}
+        for (const [k, name, min, max, , unit] of RANGES)
+          q('sdControls').insertAdjacentHTML(
+            'beforeend',
+            `<label>${name}<input type="range" data-k="${k}" min="${min}" max="${max}"><b data-v="${k}" data-unit="${unit}"></b></label>`,
+          )
+        const cards = []
+        // 그림에서 투명하지 않은 부분을 찾는다. 96×96 안의 여백이 포켓몬마다 다르다
+        function measure(img) {
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 96
+          const ctx = canvas.getContext('2d')
+          ctx.drawImage(img, 0, 0, 96, 96)
+          const data = ctx.getImageData(0, 0, 96, 96).data
+          const box = (from) => {
+            let l = 96,
+              r = 0
+            for (let y = from; y < 96; y++)
+              for (let x = 0; x < 96; x++)
+                if (data[(y * 96 + x) * 4 + 3] > 8) {
+                  l = Math.min(l, x)
+                  r = Math.max(r, x + 1)
+                }
+            return { w: Math.max(0, r - l), cx: (l + r) / 2 }
+          }
+          let top = 96,
+            bottom = 0
+          for (let y = 0; y < 96; y++)
+            for (let x = 0; x < 96; x++)
+              if (data[(y * 96 + x) * 4 + 3] > 8) {
+                top = Math.min(top, y)
+                bottom = y + 1
+              }
+          return { bottom, body: box(0), feet: box(bottom - Math.ceil((bottom - top) / 4)) }
+        }
+        function add(id, name) {
+          const card = document.createElement('div')
+          card.className = 'sd-card'
+          card.innerHTML = `<small></small><div class="sd-actor"><div class="sd-ground"><div class="sd-shadow"></div></div><div class="sd-body"><img alt="" crossorigin="anonymous"></div></div>`
+          const item = { card, name, id }
+          const img = card.querySelector('img')
+          img.onload = () => {
+            item.m = measure(img)
+            apply()
+          }
+          img.onerror = () => (card.querySelector('small').textContent = `#${id} 불러오기 실패`)
+          img.src = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`
+          q('sdGrid').appendChild(card)
+          cards.push(item)
+        }
+        function apply() {
+          root.querySelectorAll('[data-k]').forEach((el) => (el.value = v[el.dataset.k]))
+          root
+            .querySelectorAll('[data-v]')
+            .forEach((el) => (el.textContent = v[el.dataset.v] + el.dataset.unit))
+          root.style.setProperty('--sd-zoom', v.zoom / 100)
+          root.style.setProperty('--sd-shrink', v.shrink / 100)
+          root.style.setProperty('--sd-fade', v.fade / 100)
+          const t = v.dark / 100
+          const rgb = [120, 130, 150].map((c) => Math.round(c * (1 - t))).join(', ')
+          for (const { card, name, id, m } of cards) {
+            if (!m) continue
+            const part = m[v.basis]
+            const w = Math.round(Math.min(v.max, Math.max(v.min, (part.w * v.ratio) / 100)))
+            const h = Math.max(2, Math.round((w * v.flat) / 100))
+            card.querySelector('.sd-ground').style.cssText =
+              `left:${part.cx - w / 2}px;top:${m.bottom - h / 2 + Number(v.offset)}px;width:${w}px;height:${h}px`
+            card.querySelector('.sd-shadow').style.cssText =
+              `background:rgba(${rgb}, ${v.opacity / 100});filter:blur(${v.blur}px)`
+            card.querySelector('small').textContent =
+              `${name ?? '#' + id} · 그림 ${part.w}px → 그림자 ${w}px`
+          }
+          q('sdOut').value = JSON.stringify(v)
+          try {
+            localStorage.setItem(STORE, JSON.stringify(v))
+          } catch {}
+        }
+        q('sdControls').addEventListener('input', (e) => {
+          const k = e.target.dataset.k
+          if (!k) return
+          v[k] = k === 'basis' ? e.target.value : Number(e.target.value)
+          apply()
+        })
+        q('sdMotion').onchange = (e) => (root.dataset.motion = e.target.value)
+        q('sdBg').onchange = (e) => (root.dataset.bg = e.target.value)
+        q('sdReset').onclick = () => {
+          v = { ...DEFAULTS }
+          apply()
+        }
+        q('sdAdd').onchange = (e) => {
+          const id = Number(e.target.value)
+          if (id >= 1 && id <= 1025) add(id)
+        }
+        for (const [id, name] of [
+          [50, '디그다'],
+          [172, '피츄'],
+          [25, '피카츄'],
+          [133, '이브이'],
+          [225, '딜리버드'],
+          [143, '잠만보'],
+          [249, '루기아'],
+          [384, '레쿠쟈'],
+        ])
+          add(id, name)
+        apply()
+      })()
     </script>
   </body>
 </html>

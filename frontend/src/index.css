@@ -354,6 +354,94 @@
     transform: translateY(-8px);
   }
 }
+/*
+ * 포켓몬 발밑 그림자 (#349, 값은 에디터에서 맞춤). 위의 점프·걸음·딜리버드와 길이와 시점이 같다.
+ * 높이 뛸수록 작아지고 옅어진다. 가장 높을 때(36px) 29% 작아지고 55% 옅어지며, 낮은 뜀은 높이만큼만 변한다
+ */
+.sprite-shadow {
+  background: rgb(0 0 0 / 50%);
+  filter: blur(3px);
+}
+.shadow-hop {
+  animation: shadow-hop 0.6s ease-in-out infinite;
+}
+.shadow-jump {
+  animation: shadow-jump 0.9s linear;
+}
+.shadow-jump-loop {
+  animation: shadow-jump 0.9s linear infinite;
+}
+.shadow-delibird {
+  animation: shadow-delibird 0.6s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shadow-hop,
+  .shadow-jump,
+  .shadow-jump-loop,
+  .shadow-delibird {
+    animation: none;
+  }
+}
+@keyframes shadow-jump {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  30% {
+    transform: scale(0.76);
+    opacity: 0.54;
+    animation-timing-function: ease-out;
+  }
+  40% {
+    transform: scale(0.71);
+    opacity: 0.45;
+    animation-timing-function: ease-in;
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  87% {
+    transform: scale(1.05, 1);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  94% {
+    transform: scale(0.98);
+    opacity: 1;
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes shadow-hop {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.97);
+    opacity: 0.94;
+  }
+}
+@keyframes shadow-delibird {
+  0%,
+  50%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  25%,
+  75% {
+    transform: scale(0.94);
+    opacity: 0.88;
+  }
+}
 /* 눈송이: 장면 위에서 아래로 떨어지며 살짝 흔들린다 */
 .snowflake {
   animation-name: snowflake-fall;

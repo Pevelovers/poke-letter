@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { track } from '@/lib/analytics'
 import { PixelImage } from '@/components/common/PixelImage'
+import { SpriteShadow } from '@/components/common/SpriteShadow'
 import { assets, spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 import { cn } from '@/lib/utils'
@@ -122,6 +123,7 @@ export function DelibirdSnow({ onMessageChange }: { onMessageChange: (show: bool
         aria-label={strings.landing.delibirdLabel}
         className="absolute top-[10%] left-1/2 z-20 size-16 -translate-x-1/2 -translate-y-1/2"
       >
+        <SpriteShadow src={assets.delibird} animationClassName={hopping && 'shadow-delibird'} />
         <span className={hopping ? 'delibird-hop block size-full' : 'block size-full'}>
           <PixelImage
             src={assets.delibird}

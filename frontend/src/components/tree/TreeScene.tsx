@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { track, walkerPlace } from '@/lib/analytics'
 import type { Decoration } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
+import { SpriteShadow } from '@/components/common/SpriteShadow'
 import { assets, spriteSize, treeSprite } from '@/config/assets'
 import { strings } from '@/config/strings'
 import { isDaytimeInSeoul } from '@/lib/time'
@@ -214,6 +215,7 @@ function Walker({
   const endTimer = useRef<number | undefined>(undefined)
   const walkerRef = useRef<HTMLDivElement>(null)
   const stepRef = useRef<HTMLDivElement>(null)
+  const shadowRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => () => window.clearTimeout(endTimer.current), [])
 
@@ -261,6 +263,7 @@ function Walker({
       }
       walker.style.transform = `translateX(${x.toFixed(1)}px) scaleX(${facingRight ? -1 : 1})`
       step.classList.toggle('pokemon-hop', !resting)
+      shadowRef.current?.classList.toggle('shadow-hop', !resting)
       frame = window.requestAnimationFrame(tick)
     }
     frame = window.requestAnimationFrame(tick)
@@ -297,6 +300,11 @@ function Walker({
         className="size-full origin-bottom"
         style={scale === 1 ? undefined : { transform: `scale(${scale})` }}
       >
+        <SpriteShadow
+          ref={shadowRef}
+          src={imageUrl}
+          animationClassName={cn(jumping && 'shadow-jump', jumpInPlace && 'shadow-jump-loop')}
+        />
         <div ref={stepRef} className="relative size-full">
           <button
             type="button"
