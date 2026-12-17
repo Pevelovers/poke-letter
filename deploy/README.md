@@ -58,6 +58,12 @@ app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동�
    docker compose run --rm app --spring.profiles.active=seed
    ```
 
+   시드가 끝나면 앱을 다시 시작한다. 포켓몬·볼 목록은 처음 읽을 때 서버 메모리에 두고 재시작 전까지 DB를 다시 읽지 않는다 (#314). 시드 전에 목록 요청이 한 번이라도 오면 빈 목록이 남으므로 첫 배포에서도 다시 시작한다. 재시작하면 로그인 세션이 모두 풀린다. 나중에 포켓몬·볼을 다시 시드할 때도 같다
+
+   ```bash
+   docker compose restart app
+   ```
+
    유나이트 포켓몬 목록은 이미지 폴더가 있어야 들어간다. 이미지는 저장소에 넣지 않으므로 Mac에서 서버로 올린 뒤 따로 넣는다
 
    ```bash
@@ -68,6 +74,8 @@ app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동�
    # 서버 (deploy/)
    docker compose run --rm -v /srv/pokeletter/unite:/unite:ro -e UNITE_IMAGE_DIR=/unite -e SEED_TARGETS=unite app --spring.profiles.active=seed
    ```
+
+   유나이트 목록은 서버 메모리에 두지 않으므로 유나이트만 넣었다면 앱을 다시 시작하지 않아도 된다
 
 7. 확인한다
 
