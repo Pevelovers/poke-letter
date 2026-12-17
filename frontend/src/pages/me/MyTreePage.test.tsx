@@ -19,18 +19,20 @@ describe('MyTreePage', () => {
     expect(toggle).not.toBeChecked()
     expect(screen.getByRole('button', { name: '탈퇴하기' })).toBeInTheDocument()
     await waitFor(() => expect(toggle).toBeEnabled())
+    const effect = document.getElementById(toggle.getAttribute('aria-describedby')!)
+    expect(effect).toHaveClass('whitespace-pre-line')
     const visible =
-      '방문자에게 받은 편지 수와 보낸 사람 이름이 보여요. 12월 25일부터 방문자가 볼을 누르면 맡긴 포켓몬만 나타나요. 편지 내용은 나만 읽을 수 있어요.'
-    expect(toggle).toHaveAccessibleDescription(visible)
+      '방문자에게 장식볼과 보낸 사람 이름이 보여요.\n12월 25일부터는 맡긴 포켓몬도 볼 수 있어요.\n편지 내용은 나만 읽을 수 있어요.'
+    expect(effect?.textContent).toBe(visible)
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle).toBeChecked())
-    expect(toggle).toHaveAccessibleDescription(
-      '방문자에게는 보낸 사람 이름 없이 무작위 장식볼 10개만 보여요. 12월 25일 이후에도 같아요.',
+    expect(effect?.textContent).toBe(
+      '방문자에게는 무작위 장식볼 10개만 보여요.\n보낸 사람 이름과 맡긴 포켓몬은 숨겨져요.\n12월 25일 이후에도 그대로 유지돼요.',
     )
     await waitFor(() => expect(toggle).toBeEnabled())
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle).not.toBeChecked())
-    expect(toggle).toHaveAccessibleDescription(visible)
+    expect(effect?.textContent).toBe(visible)
   })
 
   it('설정 저장이 실패하면 공개 상태를 유지하고 재시도할 수 있다', async () => {
