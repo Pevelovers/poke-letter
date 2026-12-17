@@ -259,13 +259,20 @@
 
 @layer utilities {
   /*
-    스크롤은 되지만 시스템 스크롤바는 그리지 않는다 (검색 결과 목록).
+    스크롤바를 숨기고 더 볼 내용이 있는 쪽 가장자리를 흐리게 한다 (#349). 높이는 lib/scroll-fog.ts가 정한다.
     scrollbar-width: Firefox·Chrome 121+·Edge, ::-webkit-scrollbar: Safari·iOS·이전 Chrome
   */
-  .no-scrollbar {
+  .scroll-fog {
     scrollbar-width: none;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--fog-top, 0px),
+      #000 calc(100% - var(--fog-bottom, 0px)),
+      transparent
+    );
   }
-  .no-scrollbar::-webkit-scrollbar {
+  .scroll-fog::-webkit-scrollbar {
     display: none;
   }
   /* 도트 이미지는 정수 배율로만 키우고 픽셀이 번지지 않게 한다 (design.md §1) */

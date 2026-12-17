@@ -4,10 +4,9 @@ import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { reportUniteLetter, uniteLetterQuery } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
 import { ReportButton } from '@/components/report/ReportButton'
-import { ContentDialog } from '@/components/common/ContentDialog'
-import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { LetterBody, LetterDate, LetterDialog } from '@/components/common/LetterDialog'
+import { DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { strings } from '@/config/strings'
-import { formatDateTime } from '@/lib/time'
 
 interface UniteLetterDialogProps {
   letterId: number
@@ -21,8 +20,15 @@ export function UniteLetterDialog({ letterId, loggedIn, onClose }: UniteLetterDi
   useTrackOnce('reveal_open', { letter_kind: 'unite' }, letter.isSuccess)
 
   return (
-    <ContentDialog onClose={onClose} className="items-center">
-      {letter.data ? (
+    <LetterDialog
+      onClose={onClose}
+      className="items-center"
+      placeholder={{
+        title: letter.isError ? strings.unite.loadFailed : strings.common.loading,
+        description: strings.unite.title,
+      }}
+    >
+      {letter.data && (
         <>
           <PixelImage
             src={letter.data.uniteCharacter.imageUrl}
@@ -38,26 +44,15 @@ export function UniteLetterDialog({ letterId, loggedIn, onClose }: UniteLetterDi
               {strings.unite.letterFrom(letter.data.nickname)}
             </DialogTitle>
           </DialogHeader>
-          <DialogDescription className="w-full overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text">
-            {letter.data.content}
-          </DialogDescription>
-          <p className="self-end text-xs text-muted-foreground">
-            {formatDateTime(letter.data.createdAt)}
-          </p>
+          <LetterBody>{letter.data.content}</LetterBody>
+          <LetterDate value={letter.data.createdAt} />
           <ReportButton
             report={() => reportUniteLetter(letterId)}
             loggedIn={loggedIn}
             returnTo="/unite-tree"
           />
         </>
-      ) : (
-        <DialogHeader>
-          <DialogTitle className="text-lg">
-            {letter.isError ? strings.unite.loadFailed : strings.common.loading}
-          </DialogTitle>
-          <DialogDescription className="sr-only">{strings.unite.title}</DialogDescription>
-        </DialogHeader>
       )}
-    </ContentDialog>
+    </LetterDialog>
   )
 }

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useDeferredValue, useMemo, useState } from 'react'
 
+import { scrollFog } from '@/lib/scroll-fog'
 import { track } from '@/lib/analytics'
 import { uniteCharactersQuery } from '@/api/queries'
 import type { UniteCharacter } from '@/api/types'
@@ -62,7 +63,10 @@ export function UnitePicker({ selectedId, onSelect }: UnitePickerProps) {
         {data && results.length === 0 && (
           <p className="py-10 text-center text-muted-foreground">{strings.unite.pickerEmpty}</p>
         )}
-        <ul className="grid max-h-80 grid-cols-3 content-start gap-2 overflow-y-auto">
+        <ul
+          ref={scrollFog}
+          className="scroll-fog grid max-h-80 grid-cols-3 content-start gap-2 overflow-y-auto [--fog-size:40px]"
+        >
           {results.map((character) => (
             <li key={character.uniteCharacterId}>
               <button

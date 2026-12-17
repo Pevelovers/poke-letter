@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
+import { scrollFog } from '@/lib/scroll-fog'
 import { cn } from '@/lib/utils'
 
 interface VirtualGridProps<T> {
@@ -42,6 +43,8 @@ export function VirtualGrid<T>({
     return () => observer.disconnect()
   }, [])
 
+  useEffect(() => scrollFog(containerRef.current), [])
+
   // 검색 결과가 바뀌면 맨 위부터 보여 준다
   useEffect(() => {
     containerRef.current?.scrollTo?.({ top: 0 })
@@ -56,7 +59,7 @@ export function VirtualGrid<T>({
     <div
       ref={containerRef}
       onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-      className={cn('overflow-y-auto', className)}
+      className={cn('scroll-fog overflow-y-auto [--fog-size:40px]', className)}
     >
       <ul
         className="relative grid"

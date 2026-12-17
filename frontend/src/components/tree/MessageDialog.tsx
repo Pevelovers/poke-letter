@@ -5,11 +5,10 @@ import { ownerMessageQuery } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
 import { Sparkle } from '@/components/common/Sparkle'
 import { DeleteMessageButton } from '@/components/tree/DeleteMessageButton'
-import { ContentDialog } from '@/components/common/ContentDialog'
-import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { LetterBody, LetterDate, LetterDialog } from '@/components/common/LetterDialog'
+import { DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
-import { formatDateTime } from '@/lib/time'
 
 interface MessageDialogProps {
   treeId: string
@@ -28,8 +27,15 @@ export function MessageDialog({ treeId, messageId, onClose, onDeleted }: Message
   useTrackOnce('reveal_open', { letter_kind: 'friend' }, message.isSuccess)
 
   return (
-    <ContentDialog onClose={onClose} className="items-center text-center">
-      {message.data ? (
+    <LetterDialog
+      onClose={onClose}
+      className="items-center text-center"
+      placeholder={{
+        title: message.isError ? strings.message.loadFailed : strings.common.loading,
+        description: strings.message.from(''),
+      }}
+    >
+      {message.data && (
         <>
           <Sparkle active={message.data.shiny}>
             <span className="relative -my-2 block size-28 overflow-hidden">
@@ -54,12 +60,8 @@ export function MessageDialog({ treeId, messageId, onClose, onDeleted }: Message
               </p>
             )}
           </DialogHeader>
-          <DialogDescription className="w-full overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text">
-            {message.data.content}
-          </DialogDescription>
-          <p className="self-end text-xs text-muted-foreground">
-            {formatDateTime(message.data.createdAt)}
-          </p>
+          <LetterBody>{message.data.content}</LetterBody>
+          <LetterDate value={message.data.createdAt} />
           <DeleteMessageButton
             treeId={treeId}
             messageId={messageId}
@@ -69,14 +71,7 @@ export function MessageDialog({ treeId, messageId, onClose, onDeleted }: Message
             }}
           />
         </>
-      ) : (
-        <DialogHeader>
-          <DialogTitle className="text-lg">
-            {message.isError ? strings.message.loadFailed : strings.common.loading}
-          </DialogTitle>
-          <DialogDescription className="sr-only">{strings.message.from('')}</DialogDescription>
-        </DialogHeader>
       )}
-    </ContentDialog>
+    </LetterDialog>
   )
 }
