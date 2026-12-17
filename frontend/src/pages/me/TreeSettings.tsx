@@ -71,7 +71,7 @@ export function TreeSettings({ treeId, hidden }: { treeId: string; hidden?: bool
           ? null
           : hidden
             ? '방문자에게는 보낸 사람 이름 없이 무작위 장식볼 10개만 보여요. 12월 25일 이후에도 같아요.'
-            : '방문자에게 받은 편지 수만큼 장식볼이 보이고, 볼 아래에 보낸 사람 이름이 표시돼요.'}
+            : '방문자에게 받은 편지 수와 보낸 사람 이름이 보여요. 12월 25일부터 방문자가 볼을 누르면 맡긴 포켓몬만 나타나요. 편지 내용은 나만 읽을 수 있어요.'}
       </p>
       {save.isError && (
         <p role="alert" className="text-sm text-destructive">

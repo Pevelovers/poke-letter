@@ -20,7 +20,7 @@ describe('MyTreePage', () => {
     expect(screen.getByRole('button', { name: '탈퇴하기' })).toBeInTheDocument()
     await waitFor(() => expect(toggle).toBeEnabled())
     const visible =
-      '방문자에게 받은 편지 수만큼 장식볼이 보이고, 볼 아래에 보낸 사람 이름이 표시돼요.'
+      '방문자에게 받은 편지 수와 보낸 사람 이름이 보여요. 12월 25일부터 방문자가 볼을 누르면 맡긴 포켓몬만 나타나요. 편지 내용은 나만 읽을 수 있어요.'
     expect(toggle).toHaveAccessibleDescription(visible)
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle).toBeChecked())
