@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useId } from 'react'
 
 import { apiRequest } from '@/api/client'
 import type { TreeResponse } from '@/api/types'
@@ -10,6 +11,7 @@ import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 export function TreeSettings({ treeId, hidden }: { treeId: string; hidden?: boolean }) {
+  const effectId = useId()
   const client = useQueryClient()
   const save = useMutation({
     mutationFn: (hideMessageCount: boolean) =>
@@ -37,21 +39,19 @@ export function TreeSettings({ treeId, hidden }: { treeId: string; hidden?: bool
           내 트리 관리
         </button>
       }
-      className="gap-5 sm:max-w-sm"
+      className="text-center sm:max-w-sm"
     >
       <DialogHeader>
-        <DialogTitle className="font-game text-xl">내 트리 관리</DialogTitle>
-        <DialogDescription>
-          비공개를 켜면 방문자에게는 편지 수와 보낸 사람 이름이 숨겨져요. 12월 25일 이후에도 무작위
-          장식볼 10개만 보여요.
-        </DialogDescription>
+        <DialogTitle className="text-lg">내 트리 관리</DialogTitle>
+        <DialogDescription>편지 수와 보낸 사람 이름을 숨길 수 있어요.</DialogDescription>
       </DialogHeader>
       <div className="flex items-center justify-between gap-3 font-game">
-        <span>편지 수 비공개</span>
+        <span>트리 비공개</span>
         <PixelButton
           type="button"
           role="switch"
-          aria-label="편지 수 비공개"
+          aria-label="트리 비공개"
+          aria-describedby={effectId}
           aria-checked={hidden === true}
           border={hidden ? pixelBorder.green : pixelBorder.dialog}
           fill={hidden ? undefined : pixelFill}
@@ -62,14 +62,23 @@ export function TreeSettings({ treeId, hidden }: { treeId: string; hidden?: bool
           {save.isPending ? '저장 중' : hidden === undefined ? '—' : hidden ? '켜짐' : '꺼짐'}
         </PixelButton>
       </div>
+      <p
+        id={effectId}
+        aria-live="polite"
+        className="text-sm text-balance break-keep text-muted-foreground"
+      >
+        {hidden === undefined
+          ? null
+          : hidden
+            ? '방문자에게는 보낸 사람 이름 없이 무작위 장식볼 10개만 보여요. 12월 25일 이후에도 같아요.'
+            : '방문자에게 받은 편지 수만큼 장식볼이 보이고, 볼 아래에 보낸 사람 이름이 표시돼요.'}
+      </p>
       {save.isError && (
         <p role="alert" className="text-sm text-destructive">
           설정을 저장하지 못했어요. 다시 시도해 주세요.
         </p>
       )}
-      <div className="flex justify-center border-t pt-4">
-        <WithdrawButton />
-      </div>
+      <WithdrawButton />
     </ContentDialog>
   )
 }

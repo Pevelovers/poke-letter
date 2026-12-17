@@ -12,15 +12,25 @@ describe('MyTreePage', () => {
     await client.apiRequest('/trees', { method: 'POST', body: { nickname: '지우' } })
     renderRoute('/me')
     await userEvent.click(await screen.findByRole('button', { name: '내 트리 관리' }))
-    const toggle = await screen.findByRole('switch', { name: '편지 수 비공개' })
+    const toggle = await screen.findByRole('switch', { name: '트리 비공개' })
+    expect(screen.getByRole('dialog', { name: '내 트리 관리' })).toHaveAccessibleDescription(
+      '편지 수와 보낸 사람 이름을 숨길 수 있어요.',
+    )
     expect(toggle).not.toBeChecked()
     expect(screen.getByRole('button', { name: '탈퇴하기' })).toBeInTheDocument()
     await waitFor(() => expect(toggle).toBeEnabled())
+    const visible =
+      '방문자에게 받은 편지 수만큼 장식볼이 보이고, 볼 아래에 보낸 사람 이름이 표시돼요.'
+    expect(toggle).toHaveAccessibleDescription(visible)
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle).toBeChecked())
+    expect(toggle).toHaveAccessibleDescription(
+      '방문자에게는 보낸 사람 이름 없이 무작위 장식볼 10개만 보여요. 12월 25일 이후에도 같아요.',
+    )
     await waitFor(() => expect(toggle).toBeEnabled())
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle).not.toBeChecked())
+    expect(toggle).toHaveAccessibleDescription(visible)
   })
 
   it('설정 저장이 실패하면 공개 상태를 유지하고 재시도할 수 있다', async () => {
@@ -31,7 +41,7 @@ describe('MyTreePage', () => {
     )
     renderRoute('/me')
     await userEvent.click(await screen.findByRole('button', { name: '내 트리 관리' }))
-    const toggle = await screen.findByRole('switch', { name: '편지 수 비공개' })
+    const toggle = await screen.findByRole('switch', { name: '트리 비공개' })
     await waitFor(() => expect(toggle).toBeEnabled())
     await userEvent.click(toggle)
     expect(await screen.findByRole('alert')).toHaveTextContent('설정을 저장하지 못했어요')
