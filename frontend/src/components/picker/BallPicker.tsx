@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { scrollFog } from '@/lib/scroll-fog'
 import { track } from '@/lib/analytics'
 import { ballsQuery } from '@/api/queries'
 import type { BallView } from '@/api/types'
@@ -19,7 +20,10 @@ export function BallPicker({ selectedId, onSelect }: BallPickerProps) {
   return (
     <div className="flex flex-col gap-3">
       {isError && <p className="py-10 text-center">{strings.picker.loadError}</p>}
-      <ul className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto">
+      <ul
+        ref={scrollFog}
+        className="scroll-fog grid max-h-90 grid-cols-3 gap-2 overflow-y-auto [--fog-size:40px]"
+      >
         {data?.balls.map((ball) => {
           return (
             <li key={ball.ballId}>

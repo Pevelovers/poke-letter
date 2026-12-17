@@ -100,3 +100,17 @@ export const spriteSize = {
   ball: { width: 30, height: 30 },
   pokemon: { width: 96, height: 96 },
 } as const
+
+/**
+ * 포켓몬 발밑 그림자의 크기. 에디터(/editor)에서 맞춘 값이다 (#349).
+ * 너비는 그림의 발 부분 폭에 비례한다. 색·흐림·점프 때의 변화는 index.css에 있다
+ */
+export const spriteShadow = {
+  widthRatio: 0.7,
+  minWidth: 22,
+  maxWidth: 60,
+  /** 너비 대비 두께 */
+  flatness: 0.2,
+  /** 발 위치에서 위아래로 옮기는 값(px) */
+  offsetY: -1,
+} as const

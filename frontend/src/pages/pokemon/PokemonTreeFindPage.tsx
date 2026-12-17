@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 
+import { scrollFog } from '@/lib/scroll-fog'
 import { track } from '@/lib/analytics'
 import { charactersQuery, pokemonTreesQuery, popularTreesQuery } from '@/api/queries'
 import type { Character } from '@/api/types'
@@ -125,7 +126,10 @@ export function PokemonTreeFindPage() {
             )
           ) : (
             // 목록은 장면 아래에서 따로 스크롤된다
-            <ul className="no-scrollbar flex max-h-[40svh] flex-col gap-2 overflow-y-auto overscroll-contain">
+            <ul
+              ref={scrollFog}
+              className="scroll-fog flex max-h-[40svh] flex-col gap-2 overflow-y-auto overscroll-contain [--fog-size:40px]"
+            >
               {results.slice(0, MAX_RESULTS).map(({ character, letterCount }) => (
                 <PokemonTreeRow
                   key={character.dexNo}

@@ -4,11 +4,10 @@ import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { publicLetterQuery, reportPublicLetter } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
 import { ReportButton } from '@/components/report/ReportButton'
-import { ContentDialog } from '@/components/common/ContentDialog'
-import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { LetterBody, LetterDate, LetterDialog } from '@/components/common/LetterDialog'
+import { DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
-import { formatDateTime } from '@/lib/time'
 
 interface PublicLetterDialogProps {
   dexNo: number
@@ -28,8 +27,14 @@ export function PublicLetterDialog({
   useTrackOnce('reveal_open', { letter_kind: 'public' }, letter.isSuccess)
 
   return (
-    <ContentDialog onClose={onClose}>
-      {letter.data ? (
+    <LetterDialog
+      onClose={onClose}
+      placeholder={{
+        title: letter.isError ? strings.pokemonTree.letterLoadFailed : strings.common.loading,
+        description: strings.pokemonTree.findTitle,
+      }}
+    >
+      {letter.data && (
         <>
           <DialogHeader className="flex-row items-center gap-2">
             <PixelImage
@@ -48,26 +53,15 @@ export function PublicLetterDialog({
               {strings.pokemonTree.letterFrom(letter.data.nickname)}
             </DialogTitle>
           </DialogHeader>
-          <DialogDescription className="overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text">
-            {letter.data.content}
-          </DialogDescription>
-          <p className="text-right text-xs text-muted-foreground">
-            {formatDateTime(letter.data.createdAt)}
-          </p>
+          <LetterBody>{letter.data.content}</LetterBody>
+          <LetterDate value={letter.data.createdAt} />
           <ReportButton
             report={() => reportPublicLetter(letterId)}
             loggedIn={loggedIn}
             returnTo={`/pokemon/${dexNo}`}
           />
         </>
-      ) : (
-        <DialogHeader>
-          <DialogTitle className="text-lg">
-            {letter.isError ? strings.pokemonTree.letterLoadFailed : strings.common.loading}
-          </DialogTitle>
-          <DialogDescription className="sr-only">{strings.pokemonTree.findTitle}</DialogDescription>
-        </DialogHeader>
       )}
-    </ContentDialog>
+    </LetterDialog>
   )
 }
