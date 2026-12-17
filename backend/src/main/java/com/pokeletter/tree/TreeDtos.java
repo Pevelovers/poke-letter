@@ -3,10 +3,35 @@ package com.pokeletter.tree;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.pokeletter.publicletter.ReplyDtos.ReplyDecoration;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 /** 트리 API의 요청·응답 ({@code docs/api/api-spec.md} 3장). */
 public final class TreeDtos {
+
+	public record SettingsRequest(
+			@Schema(implementation = Boolean.class, requiredMode = Schema.RequiredMode.REQUIRED) Object hideMessageCount) {
+	}
+
+	public record Settings(boolean hideMessageCount) {
+	}
+
+	@Schema(oneOf = { TreeResponse.class, PrivateTreeResponse.class })
+	public sealed interface TreeView permits TreeResponse, PrivateTreeResponse {
+	}
+
+	/** 방문자에게 허용된 필드만 둔다. 실제 편지나 페이지 정보는 참조하지 않는다. */
+	@Schema(additionalProperties = Schema.AdditionalPropertiesValue.FALSE,
+			requiredProperties = { "treeId", "ownerNickname", "isOwner", "revealed", "hideMessageCount", "full",
+					"decorations", "companions" })
+	public record PrivateTreeResponse(String treeId, String ownerNickname, @JsonProperty("isOwner") boolean isOwner,
+			boolean revealed, boolean hideMessageCount, boolean full, List<PrivateDecoration> decorations,
+			List<Companion> companions) implements TreeView {
+	}
+
+	@Schema(additionalProperties = Schema.AdditionalPropertiesValue.FALSE, requiredProperties = "ball")
+	public record PrivateDecoration(DecorationBall ball) {
+	}
 
 	private TreeDtos() {
 	}
@@ -34,17 +59,19 @@ public final class TreeDtos {
 	 *
 	 * @param isOwner 로그인한 트리 주인이면 {@code true}
 	 * @param revealed 서버 시각이 공개 시각 이후면 {@code true} (POL-RVL-02, 04)
+	 * @param hideMessageCount 주인이 설정한 방문자용 편지 수 비공개 여부
 	 * @param messageCount 받은 메시지 수
 	 * @param full 메시지가 최대치(200개)면 {@code true} (F-TRE-09)
 	 * @param decorations 이 페이지의 장식. 오래된 순 (POL-TRE-04)
-	 * @param companions 트리 주인이 배치한 포켓몬 0~6개, {@code slot} 오름차순 (POL-CMP-04)
+	 * @param companions 트리 옆 포켓몬. 현재 빈 배열 (#110)
 	 * @param replies 포켓몬 답장 장식. 트리 주인에게만 넣고 방문자 응답에는 필드째 없다 (POL-PUB-08). 페이지 없이 전부,
 	 * {@code repliedAt} 오름차순. 공개 전에는 빈 배열이다
 	 */
+	@Schema(requiredProperties = { "messageCount", "page", "decorations", "hideMessageCount" })
 	public record TreeResponse(String treeId, String ownerNickname,
-			@JsonProperty("isOwner") boolean isOwner, boolean revealed, long messageCount, boolean full,
+			@JsonProperty("isOwner") boolean isOwner, boolean revealed, boolean hideMessageCount, long messageCount, boolean full,
 			List<Decoration> decorations, List<Companion> companions,
-			@JsonInclude(JsonInclude.Include.NON_NULL) List<ReplyDecoration> replies, PageInfo page) {
+			@JsonInclude(JsonInclude.Include.NON_NULL) List<ReplyDecoration> replies, PageInfo page) implements TreeView {
 	}
 
 	/**

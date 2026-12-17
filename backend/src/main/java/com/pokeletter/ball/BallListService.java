@@ -35,7 +35,7 @@ public class BallListService {
 	 * 메모리에 있으면 그대로, 없으면 DB에서 읽어 둔다. 재시작 직후 첫 요청이 몰려도 DB는 한 번만 읽도록 처음 읽을 때만 잠근다.
 	 * 캐시가 찬 뒤에는 잠그지 않는다.
 	 */
-	BallsResponse balls() {
+	public BallsResponse balls() {
 		BallsResponse cached = cache.get();
 		if (cached != null) {
 			return cached;

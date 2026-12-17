@@ -38,6 +38,13 @@ public class Tree {
 	@JoinColumn(name = "owner_id", nullable = false, unique = true)
 	private User owner;
 
+	@Column(name = "hide_message_count", nullable = false)
+	private boolean hideMessageCount;
+
+	void setHideMessageCount(boolean hidden) {
+		this.hideMessageCount = hidden;
+	}
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
