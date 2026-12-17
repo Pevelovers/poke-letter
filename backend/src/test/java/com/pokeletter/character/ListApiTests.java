@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.pokeletter.TestcontainersConfiguration;
 import com.pokeletter.ball.Ball;
+import com.pokeletter.ball.BallListService;
 import com.pokeletter.ball.BallRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,8 +43,17 @@ class ListApiTests {
 	@Autowired
 	JdbcTemplate jdbcTemplate;
 
+	@Autowired
+	CharacterListService characterListService;
+
+	@Autowired
+	BallListService ballListService;
+
 	@BeforeEach
 	void 목록_데이터를_넣는다() {
+		// 목록은 서버 메모리에 남으므로 테스트마다 비워 이 테스트의 데이터를 읽게 한다 (#31)
+		characterListService.clearCache();
+		ballListService.clearCache();
 		characterRepository.deleteAll();
 		ballRepository.deleteAll();
 		// sort_order를 id와 다르게 넣어 정렬 기준을 확인한다
@@ -114,9 +124,27 @@ class ListApiTests {
 	}
 
 	@Test
-	void 목록이_바뀌면_ETag도_바뀐다() throws Exception {
+	void 서버_캐시는_DB가_바뀌어도_다시_읽지_않는다() throws Exception {
+		String characterEtag = mockMvc.perform(get("/api/v1/characters")).andReturn().getResponse().getHeader("ETag");
+		String ballEtag = mockMvc.perform(get("/api/v1/balls")).andReturn().getResponse().getHeader("ETag");
+		jdbcTemplate.update("UPDATE characters SET active = FALSE WHERE id = 2600");
+		ballRepository.saveAndFlush(new Ball(5, "great-ball", "슈퍼볼", SPRITE + "items/great-ball.png", 3));
+
+		// 시드 후 앱을 다시 시작하기 전까지는 처음 읽은 목록 그대로다
+		mockMvc.perform(get("/api/v1/characters").header("If-None-Match", characterEtag))
+			.andExpect(status().isNotModified());
+		mockMvc.perform(get("/api/v1/balls").header("If-None-Match", ballEtag)).andExpect(status().isNotModified());
+		mockMvc.perform(get("/api/v1/characters"))
+			.andExpect(jsonPath("$.characters[*].characterId").value(contains(2500, 2600, 2601)));
+		mockMvc.perform(get("/api/v1/balls")).andExpect(jsonPath("$.balls", hasSize(2)));
+	}
+
+	@Test
+	void 캐시를_비우면_바뀐_목록과_새_ETag를_준다() throws Exception {
 		String before = mockMvc.perform(get("/api/v1/balls")).andReturn().getResponse().getHeader("ETag");
-		ballRepository.save(new Ball(5, "great-ball", "슈퍼볼", SPRITE + "items/great-ball.png", 3));
+		ballRepository.saveAndFlush(new Ball(5, "great-ball", "슈퍼볼", SPRITE + "items/great-ball.png", 3));
+		// 운영에서는 앱 재시작이 같은 일을 한다
+		ballListService.clearCache();
 
 		mockMvc.perform(get("/api/v1/balls").header("If-None-Match", before))
 			.andExpect(status().isOk())
