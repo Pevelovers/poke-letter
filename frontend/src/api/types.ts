@@ -96,20 +96,35 @@ export interface PageInfo {
   totalPages: number
 }
 
-export interface TreeResponse {
+interface TreeBase {
   treeId: string
   ownerNickname: string
   isOwner: boolean
   revealed: boolean
-  messageCount: number
   full: boolean
-  decorations: Decoration[]
+  hideMessageCount: boolean
   /** 트리 주인이 연 답장의 포켓몬, openedAt 오름차순 */
   companions: Companion[]
-  /** 트리 주인에게만 온다. 페이지 없이 전부, repliedAt 오름차순. 공개 전에는 빈 배열 (POL-PUB-08) */
-  replies?: ReplyDecoration[]
-  page: PageInfo
 }
+
+export type TreeResponse = TreeBase &
+  (
+    | {
+        isOwner: false
+        hideMessageCount: true
+        decorations: Pick<Decoration, 'ball'>[]
+        messageCount?: never
+        replies?: never
+        page?: never
+      }
+    | {
+        messageCount: number
+        decorations: Decoration[]
+        /** 트리 주인에게만 온다. 페이지 없이 전부, repliedAt 오름차순. 공개 전에는 빈 배열 (POL-PUB-08) */
+        replies?: ReplyDecoration[]
+        page: PageInfo
+      }
+  )
 
 export interface ErrorResponse {
   code: string

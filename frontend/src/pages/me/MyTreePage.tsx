@@ -6,6 +6,7 @@ import { ApiError } from '@/api/client'
 import { configQuery, meQuery, treeQuery } from '@/api/queries'
 import type { Decoration, MeResponse, ReplyDecoration } from '@/api/types'
 import { LogoutButton } from '@/components/auth/LogoutButton'
+import { TreeSettings } from '@/pages/me/TreeSettings'
 import { WithdrawButton } from '@/components/auth/WithdrawButton'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
@@ -23,7 +24,7 @@ import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 
 import { CreateTreeForm } from './CreateTreeForm'
 
-/** `/me` 내 트리. 트리가 없으면 만들기, 있으면 트리와 공유 버튼. 맨 아래 탈퇴 (US-01, US-02, US-04, US-10) */
+/** `/me` 내 트리. 트리가 없으면 만들기, 있으면 트리와 공유 버튼. 트리 생성 후 관리 창에서 탈퇴 (US-01, US-02, US-04, US-10) */
 export function MyTreePage() {
   const now = useNow()
   const me = useQuery(meQuery)
@@ -131,7 +132,7 @@ function MyTree({
   const replies = first?.replies ?? []
   const replyPages = Math.ceil(replies.length / PAGE_SIZE)
   const messageCount = first?.messageCount ?? tree.messageCount
-  const messagePages = messageCount > 0 ? (first?.page.totalPages ?? 1) : 0
+  const messagePages = messageCount > 0 ? (first?.page?.totalPages ?? 1) : 0
   const onReplyPage = page < replyPages
   const { data } = useQuery({
     ...treeQuery(tree.treeId, Math.max(0, page - replyPages)),
@@ -217,7 +218,7 @@ function MyTree({
         <ReplyDialog treeId={tree.treeId} dexNo={openDexNo} onClose={() => setOpenDexNo(null)} />
       )}
 
-      <WithdrawButton />
+      <TreeSettings treeId={tree.treeId} hidden={first?.hideMessageCount} />
     </PageLayout>
   )
 }

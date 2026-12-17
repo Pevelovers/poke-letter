@@ -20,6 +20,7 @@ export interface MockTree {
   treeId: string
   ownerNickname: string
   ownerProvider: LoginProvider | null
+  hideMessageCount?: boolean
   messages: MockMessage[]
 }
 

@@ -8,6 +8,37 @@ import { renderRoute } from '@/test/render'
 describe('MyTreePage', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it('관리 창에서 탈퇴와 편지 수 공개 설정을 관리한다', async () => {
+    await client.apiRequest('/trees', { method: 'POST', body: { nickname: '지우' } })
+    renderRoute('/me')
+    await userEvent.click(await screen.findByRole('button', { name: '내 트리 관리' }))
+    const toggle = await screen.findByRole('switch', { name: '편지 수 비공개' })
+    expect(toggle).not.toBeChecked()
+    expect(screen.getByRole('button', { name: '탈퇴하기' })).toBeInTheDocument()
+    await waitFor(() => expect(toggle).toBeEnabled())
+    await userEvent.click(toggle)
+    await waitFor(() => expect(toggle).toBeChecked())
+    await waitFor(() => expect(toggle).toBeEnabled())
+    await userEvent.click(toggle)
+    await waitFor(() => expect(toggle).not.toBeChecked())
+  })
+
+  it('설정 저장이 실패하면 공개 상태를 유지하고 재시도할 수 있다', async () => {
+    await client.apiRequest('/trees', { method: 'POST', body: { nickname: '지우' } })
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
+      options?.method === 'PATCH' ? Promise.reject(new Error('offline')) : original(path, options),
+    )
+    renderRoute('/me')
+    await userEvent.click(await screen.findByRole('button', { name: '내 트리 관리' }))
+    const toggle = await screen.findByRole('switch', { name: '편지 수 비공개' })
+    await waitFor(() => expect(toggle).toBeEnabled())
+    await userEvent.click(toggle)
+    expect(await screen.findByRole('alert')).toHaveTextContent('설정을 저장하지 못했어요')
+    expect(toggle).not.toBeChecked()
+    expect(toggle).toBeEnabled()
+  })
+
   it('트리가 없으면 닉네임을 받아 트리를 만들고 공유 버튼을 보여 준다', async () => {
     renderRoute('/me')
 
