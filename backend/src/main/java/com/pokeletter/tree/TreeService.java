@@ -1,6 +1,7 @@
 package com.pokeletter.tree;
 
 import com.pokeletter.appconfig.AppProperties;
+import com.pokeletter.ball.BallListService;
 import com.pokeletter.character.PackCharacter;
 import com.pokeletter.character.ShinySprite;
 import com.pokeletter.filter.ImpersonationFilter;
@@ -14,8 +15,11 @@ import com.pokeletter.publicletter.ReplyService;
 import com.pokeletter.tree.TreeDtos.Decoration;
 import com.pokeletter.tree.TreeDtos.DecorationBall;
 import com.pokeletter.tree.TreeDtos.PageInfo;
+import com.pokeletter.tree.TreeDtos.PrivateDecoration;
+import com.pokeletter.tree.TreeDtos.PrivateTreeResponse;
 import com.pokeletter.tree.TreeDtos.TreeCharacter;
 import com.pokeletter.tree.TreeDtos.TreeResponse;
+import com.pokeletter.tree.TreeDtos.TreeView;
 import com.pokeletter.user.User;
 import com.pokeletter.user.UserRepository;
 import java.time.Clock;
@@ -24,6 +28,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.IntStream;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -55,6 +61,8 @@ class TreeService {
 
 	private final MessageRepository messageRepository;
 
+	private final BallListService ballListService;
+
 	private final ReplyService replyService;
 
 	private final TreeIdGenerator idGenerator;
@@ -72,7 +80,8 @@ class TreeService {
 	TreeService(TreeRepository treeRepository, UserRepository userRepository, MessageRepository messageRepository,
 			ReplyService replyService, TreeIdGenerator idGenerator, ProfanityFilter profanityFilter, ImpersonationFilter impersonationFilter,
 			AppProperties appProperties, Clock clock,
-			TransactionTemplate transactionTemplate) {
+			TransactionTemplate transactionTemplate, BallListService ballListService) {
+		this.ballListService = ballListService;
 		this.treeRepository = treeRepository;
 		this.userRepository = userRepository;
 		this.messageRepository = messageRepository;
@@ -139,17 +148,43 @@ class TreeService {
 		return message != null && message.contains(constraint);
 	}
 
+	@Transactional
+	void updateSettings(String publicId, Long userId, boolean hidden) {
+		Tree tree = treeRepository.findVisibleByPublicId(publicId)
+			.orElseThrow(() -> new ApiException(ErrorCode.TREE_NOT_FOUND));
+		if (!tree.getOwner().getId().equals(userId)) {
+			throw new ApiException(ErrorCode.FORBIDDEN);
+		}
+		tree.setHideMessageCount(hidden);
+	}
+
+	private List<PrivateDecoration> randomDecorations() {
+		var balls = ballListService.balls().balls();
+		if (balls.isEmpty()) {
+			throw new ApiException(ErrorCode.INTERNAL_ERROR);
+		}
+		return IntStream.range(0, PAGE_SIZE).mapToObj(index -> {
+			var ball = balls.get(ThreadLocalRandom.current().nextInt(balls.size()));
+			return new PrivateDecoration(new DecorationBall(ball.ballId(), ball.name(), ball.imageUrl()));
+		}).toList();
+	}
+
 	/**
 	 * 트리 보기. 누구나 부를 수 있다 (POL-TRE-05).
 	 *
 	 * @param viewerId 로그인한 사용자. 로그인하지 않았으면 {@code null}
 	 */
 	@Transactional(readOnly = true)
-	TreeResponse view(String publicId, Long viewerId, int page) {
+	TreeView view(String publicId, Long viewerId, int page) {
 		Tree tree = treeRepository.findVisibleByPublicId(publicId)
 			.orElseThrow(() -> new ApiException(ErrorCode.TREE_NOT_FOUND));
 		boolean isOwner = viewerId != null && viewerId.equals(tree.getOwner().getId());
 		boolean revealed = appProperties.isRevealed(clock.instant());
+		if (tree.isHideMessageCount() && !isOwner) {
+			boolean full = messageRepository.countByTreeId(tree.getId()) >= Tree.MAX_MESSAGES;
+			return new PrivateTreeResponse(publicId, tree.getOwner().getNickname(), false, revealed, true, full,
+					randomDecorations(), List.of());
+		}
 		Page<Message> messages = messageRepository.findByTreeIdOrderByCreatedAtAscIdAsc(tree.getId(),
 				PageRequest.of(page, PAGE_SIZE));
 		long messageCount = messages.getTotalElements();
@@ -157,8 +192,9 @@ class TreeService {
 		// 트리 옆 포켓몬(companions)은 #110에서 채운다. 지금은 항상 비어 있다 (POL-CMP)
 		// 답장은 트리 주인에게만 준다. 방문자면 null이라 필드째 빠진다 (POL-PUB-08)
 		var replies = isOwner ? replyService.decorations(tree.getOwner().getId()) : null;
-		return new TreeResponse(tree.getPublicId(), tree.getOwner().getNickname(), isOwner, revealed, messageCount,
-				messageCount >= Tree.MAX_MESSAGES, decorations, List.of(), replies,
+		return new TreeResponse(tree.getPublicId(), tree.getOwner().getNickname(), isOwner, revealed,
+				tree.isHideMessageCount(), messageCount, messageCount >= Tree.MAX_MESSAGES, decorations, List.of(),
+				replies,
 				new PageInfo(page, PAGE_SIZE, messages.getTotalPages()));
 	}
 
