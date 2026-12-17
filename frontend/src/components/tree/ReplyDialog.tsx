@@ -4,8 +4,8 @@ import { useEffect } from 'react'
 import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { openReply, queryKeys } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
-import { ContentDialog } from '@/components/common/ContentDialog'
-import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { LetterBody, LetterDialog } from '@/components/common/LetterDialog'
+import { DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 
@@ -36,8 +36,15 @@ export function ReplyDialog({ treeId, dexNo, onClose }: ReplyDialogProps) {
   useTrackOnce('reveal_open', { letter_kind: 'reply', pokemon_dex_no: dexNo }, mutation.isSuccess)
 
   return (
-    <ContentDialog onClose={onClose} className="items-center text-center">
-      {reply ? (
+    <LetterDialog
+      onClose={onClose}
+      className="items-center text-center"
+      placeholder={{
+        title: mutation.isError ? strings.reply.openFailed : strings.common.loading,
+        description: strings.reply.unread,
+      }}
+    >
+      {reply && (
         <>
           <span className="relative -my-2 size-28 overflow-hidden">
             <PixelImage
@@ -53,18 +60,9 @@ export function ReplyDialog({ treeId, dexNo, onClose }: ReplyDialogProps) {
           <DialogHeader>
             <DialogTitle className="text-lg">{strings.reply.title(reply.pokemon.name)}</DialogTitle>
           </DialogHeader>
-          <DialogDescription className="overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text">
-            {reply.text}
-          </DialogDescription>
+          <LetterBody>{reply.text}</LetterBody>
         </>
-      ) : (
-        <DialogHeader>
-          <DialogTitle className="text-lg">
-            {mutation.isError ? strings.reply.openFailed : strings.common.loading}
-          </DialogTitle>
-          <DialogDescription className="sr-only">{strings.reply.unread}</DialogDescription>
-        </DialogHeader>
       )}
-    </ContentDialog>
+    </LetterDialog>
   )
 }

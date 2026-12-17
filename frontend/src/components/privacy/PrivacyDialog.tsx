@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { scrollFog } from '@/lib/scroll-fog'
 import { PrivacyContent } from '@/components/privacy/PrivacyContent'
 import { ContentDialog } from '@/components/common/ContentDialog'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -16,7 +17,7 @@ export function PrivacyDialog({ trigger }: { trigger: ReactNode }) {
         <DialogTitle className="font-system text-lg font-bold">{strings.privacy.title}</DialogTitle>
         <DialogDescription className="sr-only">{strings.privacy.intro}</DialogDescription>
       </DialogHeader>
-      <div className="-mx-4 overflow-y-auto px-4 pb-2">
+      <div ref={scrollFog} className="scroll-fog -mx-4 overflow-y-auto px-4 pb-2 [--fog-size:40px]">
         <PrivacyContent headingLevel={3} />
       </div>
     </ContentDialog>
