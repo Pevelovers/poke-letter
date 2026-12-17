@@ -5,6 +5,7 @@ import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -104,6 +105,21 @@ class ReplyApiTests {
 	}
 
 	// --- 트리 보기의 replies
+
+	@Test
+	void 답장이_여러_개여도_방문자에게는_숨기고_주인에게만_보인다() throws Exception {
+		letter(owner, 385, kst("2026-12-19T10:00:00"));
+		letter(owner, 25, kst("2026-12-21T10:00:00"));
+		now(REVEAL);
+		String path = "/api/v1/trees/" + TREE_ID;
+		mockMvc.perform(get(path)).andExpect(jsonPath("$.replies").doesNotHaveJsonPath());
+		mockMvc.perform(patch(path + "/settings").with(loginAs(owner)).with(csrf())
+			.contentType("application/json").content("{\"hideMessageCount\":true}")).andExpect(status().isOk());
+		mockMvc.perform(get(path).with(loginAs(visitor))).andExpect(jsonPath("$.replies").doesNotHaveJsonPath())
+			.andExpect(jsonPath("$.decorations", hasSize(10)));
+		mockMvc.perform(get(path).with(loginAs(owner))).andExpect(jsonPath("$.replies", hasSize(2)))
+			.andExpect(jsonPath("$.messageCount").value(0));
+	}
 
 	@Test
 	void 방문자_응답에는_replies가_없다() throws Exception {

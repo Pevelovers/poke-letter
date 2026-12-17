@@ -176,7 +176,28 @@ OAuth 앱 등록 결과 (2026-11-18)
 - `nickname`: 앞뒤 공백을 지운 뒤 1~10자(코드 포인트). 계정에 저장하며 **바꿀 수 없다**. 다른 사람과 겹쳐도 된다. 욕설·음담패설이나 운영자 사칭 단어가 있으면 마스킹하지 않고 `400 INAPPROPRIATE_NICKNAME`으로 거절한다 (POL-TRE-02, POL-FLT-06)
 - 이미 트리가 있으면 `409 TREE_ALREADY_EXISTS`
 
+### `PATCH /trees/{treeId}/settings` — 편지 수 비공개 설정 (#351)
+
+주인만 로그인과 CSRF 검증 후 변경한다. 요청과 성공 응답(200)은 같은 형태다.
+
+```json
+{ "hideMessageCount": true }
+```
+
+기존·신규 트리 모두 기본값은 false다. 같은 값으로 다시 요청해도 결과는 같다.
+누락·null·불리언 외 입력은 400 INVALID_INPUT, 비로그인은 401 UNAUTHORIZED,
+다른 사용자 또는 CSRF 실패는 403 FORBIDDEN, 없는 트리는 404 TREE_NOT_FOUND다.
+
 ### `GET /trees/{treeId}` — 트리 보기 (누구나)
+
+**비공개 방문자 응답 변경 (#351, BREAKING CHANGE)**
+
+- `hideMessageCount && !isOwner`이면 로그인 여부와 12/25 공개 시각에 관계없이 매번 무작위 활성 볼 10개를 준다. 모든 유효한 page에서 동일한 규칙을 적용하고 음수는 400이다.
+- 각 장식은 `{"ball":{"ballId":4,"name":"몬스터볼","imageUrl":"https://..."}}` 형태다. messageId, nickname, createdAt, shiny, character를 생략한다.
+- 최상위에는 treeId, ownerNickname, isOwner, revealed, hideMessageCount, full, decorations, companions만 보낸다. messageCount, page 전체와 replies는 키 자체가 없다. full은 친구 편지 200통부터 true다.
+- 시스템 답장 장식과 본문은 주인 전용이다. 트리 옆 포켓몬 정책은 그대로 둔다. 모든 조회 응답은 no-store다.
+
+**주인 또는 공개 트리 응답**
 
 쿼리: `page` (0부터, 기본 0), 페이지당 10개 (A-04)
 
@@ -184,7 +205,8 @@ OAuth 앱 등록 결과 (2026-11-18)
 {
   "treeId": "aB3dE5fG7h",
   "ownerNickname": "지우",
-  "isOwner": false,
+  "isOwner": true,
+  "hideMessageCount": false,
   "revealed": false,
   "messageCount": 23,
   "full": false,
@@ -201,7 +223,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 }
 ```
 - **메시지 내용은 공개 여부와 상관없이 이 응답에 없다** (POL-RVL-03)
-- `character`: 공개 전에는 `null` (POL-RVL-01). 공개 후에는 `{ "characterId", "name", "imageUrl" }`이고 **누구나 받는다.** FE는 공개 후에도 트리에 볼을 달고, 볼을 누르면 이 포켓몬을 보여 준다 (POL-RVL-03, 2026-12-02 변경 #70). 이로치면 `imageUrl`이 이로치 이미지다
+- `character`: 공개 전에는 `null` (POL-RVL-01). 공개 후에는 `{ "characterId", "name", "imageUrl" }`이고 주인과 공개 트리 방문자가 받는다. FE는 공개 후에도 트리에 볼을 달고, 볼을 누르면 이 포켓몬을 보여 준다 (POL-RVL-03, 2026-12-02 변경 #70). 이로치면 `imageUrl`이 이로치 이미지다
 - `shiny`: 이로치 당첨 여부. 공개 전에도 내려준다. FE는 공개 전후 모두 이로치 볼에 반짝임을 표시한다 (POL-CHR-12)
 - `isOwner`: 로그인한 주인이면 `true` → FE가 삭제·개봉 버튼을 보여 준다
 - `full`: 메시지가 최대치(200개)면 `true` → FE가 "메시지 남기기" 버튼을 숨긴다 (F-TRE-09)

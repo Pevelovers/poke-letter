@@ -1,0 +1,2 @@
+ALTER TABLE trees
+    ADD COLUMN hide_message_count BOOLEAN NOT NULL DEFAULT FALSE;

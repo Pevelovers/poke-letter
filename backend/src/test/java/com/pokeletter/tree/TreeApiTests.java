@@ -11,6 +11,7 @@ import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -402,6 +403,59 @@ class TreeApiTests {
 			.andExpect(status().isOk())
 			.andExpect(content().string(containsString(
 					"<meta property=\"og:title\" content=\"PokéLetter — 키우미집에서 맞이하는 크리스마스\" />")));
+	}
+
+	@org.junit.jupiter.params.ParameterizedTest
+	@org.junit.jupiter.params.provider.ValueSource(ints = { 0, 1, 10, 11, 199, 200 })
+	void 비공개_방문자에게는_한도와_볼만_보인다(int count) throws Exception {
+		Tree tree = treeOf("지우");
+		addMessages(tree, count);
+		String path = "/api/v1/trees/" + tree.getPublicId();
+		User visitor = userRepository.saveAndFlush(new User(Provider.KAKAO, "visitor"));
+		mockMvc.perform(get(path)).andExpect(jsonPath("$.hideMessageCount").value(false));
+		mockMvc.perform(patch(path + "/settings").with(loginAs(tree.getOwner())).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content("{\"hideMessageCount\":true}"))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.hideMessageCount").value(true));
+
+		for (Instant time : List.of(BEFORE_REVEAL, REVEAL)) {
+			now(time);
+			for (var request : List.of(get(path), get(path + "?page=999").with(loginAs(visitor)))) {
+				mockMvc.perform(request).andExpect(status().isOk())
+					.andExpect(jsonPath("$.full").value(count == 200))
+					.andExpect(jsonPath("$.hideMessageCount").value(true))
+					.andExpect(jsonPath("$.messageCount").doesNotHaveJsonPath())
+					.andExpect(jsonPath("$.page").doesNotHaveJsonPath())
+					.andExpect(jsonPath("$.replies").doesNotHaveJsonPath())
+					.andExpect(jsonPath("$.decorations", hasSize(10)))
+					.andExpect(jsonPath("$.decorations[*].ball.ballId", hasSize(10)))
+					.andExpect(jsonPath("$.decorations", org.hamcrest.Matchers.everyItem(org.hamcrest.Matchers.aMapWithSize(1))));
+			}
+			mockMvc.perform(get(path).with(loginAs(tree.getOwner())))
+				.andExpect(jsonPath("$.messageCount").value(count))
+				.andExpect(jsonPath("$.decorations", hasSize(Math.min(count, 10))))
+				.andExpect(jsonPath("$.page.totalPages").exists()).andExpect(jsonPath("$.replies").isArray());
+		}
+		mockMvc.perform(patch(path + "/settings").with(loginAs(tree.getOwner())).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content("{\"hideMessageCount\":false}")).andExpect(status().isOk());
+		mockMvc.perform(get(path)).andExpect(jsonPath("$.messageCount").value(count));
+	}
+
+	@Test
+	void 비공개_설정은_주인과_CSRF와_불리언이_필요하다() throws Exception {
+		Tree tree = treeOf("지우");
+		String path = "/api/v1/trees/" + tree.getPublicId() + "/settings";
+		User other = userRepository.saveAndFlush(new User(Provider.KAKAO, "other"));
+		String body = "{\"hideMessageCount\":true}";
+		mockMvc.perform(patch(path).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isUnauthorized());
+		mockMvc.perform(patch(path).with(loginAs(other)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isForbidden());
+		mockMvc.perform(patch(path).with(loginAs(tree.getOwner())).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isForbidden());
+		for (String invalid : List.of("{}", "{\"hideMessageCount\":null}", "{\"hideMessageCount\":\"true\"}", "{\"hideMessageCount\":1}")) {
+			mockMvc.perform(patch(path).with(loginAs(tree.getOwner())).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content(invalid)).andExpect(status().isBadRequest());
+		}
 	}
 
 	private void now(Instant instant) {
