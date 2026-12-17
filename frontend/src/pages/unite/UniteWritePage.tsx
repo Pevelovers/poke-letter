@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useNavigate } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
+import { track } from '@/lib/analytics'
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ApiError } from '@/api/client'
 import { queryKeys, uniteCharactersQuery, uniteTreeQuery, writeUniteLetter } from '@/api/queries'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
@@ -12,6 +14,7 @@ import { TextField } from '@/components/common/TextField'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { LetterForm } from '@/components/message/LetterForm'
+import { UnitePicker } from '@/components/picker/UnitePicker'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { pickRandom } from '@/lib/random'
@@ -47,10 +50,14 @@ export function UniteWritePage() {
 
   const [nicknameError, setNicknameError] = useState<string>()
   const [formError, setFormError] = useState<string>()
+  const [picking, setPicking] = useState(false)
   // 욕설로 한 번 거절된 닉네임·내용. 고치면 마스킹을 허용해 보낸다 (POL-FLT-07)
   const [rejected, setRejected] = useState<{ nickname: string; content: string } | null>(null)
   // 두 번 눌러도 한 번만 보낸다. 상태 갱신을 기다리지 않는 동기 플래그다
   const sending = useRef(false)
+
+  useTrackOnce('letter_start', { target_type: 'unite' })
+  useTrackOnce('error_view', { error_code: 'UNITE_COOLDOWN' }, cooldownLeft > 0)
 
   const mutation = useMutation({
     mutationFn: (variables: { requestId: string; allowMasking: boolean; characterId: number }) =>
@@ -62,6 +69,11 @@ export function UniteWritePage() {
         allowMasking: variables.allowMasking,
       }),
     onSuccess: () => {
+      track('letter_send', {
+        target_type: 'unite',
+        pokemon_dex_no: character?.dexNo,
+        pokemon_name: character?.name,
+      })
       markUniteSent(appNow())
       clear()
       void queryClient.invalidateQueries({ queryKey: queryKeys.uniteTreeAll })
@@ -69,6 +81,10 @@ export function UniteWritePage() {
     },
     // 실패하면 쓰던 내용은 그대로 남는다
     onError: (error) => {
+      track('letter_error', {
+        target_type: 'unite',
+        error_code: error instanceof ApiError ? error.code : 'NETWORK',
+      })
       if (!(error instanceof ApiError)) {
         setFormError(strings.unite.failed)
       } else if (error.code === 'INAPPROPRIATE_NICKNAME') {
@@ -169,7 +185,17 @@ export function UniteWritePage() {
           onContentChange={(content) => update({ content })}
           picks={[
             {
-              link: (props) => <Link to="/unite-tree/write/pokemon" {...props} />,
+              onToggle: () => setPicking((open) => !open),
+              open: picking,
+              panel: (
+                <UnitePicker
+                  selectedId={draft.uniteCharacterId}
+                  onSelect={(picked) => {
+                    update({ uniteCharacterId: picked.uniteCharacterId })
+                    setPicking(false)
+                  }}
+                />
+              ),
               label: strings.unite.pokemon,
               value: character?.name ?? strings.unite.choosePokemon,
               image: character && (

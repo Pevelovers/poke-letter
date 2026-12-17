@@ -80,7 +80,7 @@ class SharePageController {
 	@GetMapping(path = "/t/{treeId}", produces = "text/html;charset=UTF-8")
 	String sharePage(@PathVariable String treeId) {
 		String title = treeService.ownerNickname(treeId)
-			.map(nickname -> nickname + " 의 트리에 메시지를 남겨 주세요")
+			.map(nickname -> nickname + "의 트리에 마음을 남겨주세요")
 			.orElse(DEFAULT_TITLE);
 		// 설명은 서비스 이름과 부제만 쓴다. 날짜까지 붙이면 미리보기에서 "12…" 뒤가 잘린다
 		String description = DEFAULT_TITLE;

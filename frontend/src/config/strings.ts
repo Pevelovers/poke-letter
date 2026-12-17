@@ -16,12 +16,12 @@ export const strings = {
     networkError: '연결이 원활하지 않아요. 잠시 후 다시 시도해 주세요.',
     revealDate: '12월 25일에 열려요',
     dDay: (days: number) => (days > 0 ? `D-${days}` : 'D-DAY'),
-    revealed: '메시지가 열렸어요!',
+    revealed: '편지가 열렸어요!',
     revealing: '곧 열려요…',
-    /** 트리 제목. 닉네임과 '의' 사이를 띄운다 (POL-TRE-02) */
-    treeTitle: (nickname: string) => `${nickname} 의 트리`,
+    /** 트리 제목. 조사는 이름에 붙여 쓴다 (POL-TRE-02) */
+    treeTitle: (nickname: string) => `${nickname}의 트리`,
     /** 헤더의 서비스 이름 옆 부제 (친구 트리 화면들) */
-    treeSubtitle: (nickname: string) => `— ${nickname} 의 트리`,
+    treeSubtitle: (nickname: string) => `— ${nickname}의 트리`,
     /** 검색 칸 오른쪽 버튼. 누르면 모바일 키패드를 내린다 */
     confirm: '확인',
     /** 검색 칸의 지우기(X) 버튼 */
@@ -122,7 +122,7 @@ export const strings = {
         items: [
           '서비스는 개인정보를 제3자에게 제공하지 않습니다. 다만 서비스 운영을 위해 아래와 같이 처리를 맡기며, 이 과정에서 개인정보가 국외로 이전됩니다.',
           '서버 보관 — 받는 자: Oracle Corporation 및 그 계열사(Oracle Cloud Infrastructure), 연락처: https://www.oracle.com/legal/privacy/ / 국가: 일본(오사카 리전) / 항목: 1번의 [서버에 저장] 항목 / 시기와 방법: 서비스 이용 시 네트워크로 전송 / 기간: 3번의 보관 기간 / 목적: 서비스 데이터 보관과 운영',
-          '이용 통계 — 받는 자: Google LLC, 연락처: https://policies.google.com/privacy / 국가: 미국 / 항목: 쿠키 식별자, 방문한 화면 주소(트리 고유 주소는 가림), 브라우저·기기 정보 / 시기와 방법: 화면을 볼 때 이용자 브라우저에서 전송 / 기간: 2개월 / 목적: 이용 통계',
+          '이용 통계 — 받는 자: Google LLC, 연락처: https://policies.google.com/privacy / 국가: 미국 / 항목: 쿠키 식별자, 방문한 화면 주소(트리 고유 주소는 가림), 브라우저·기기 정보, 이용자가 한 행동(편지 보내기, 버튼·장식 누르기 등), 고른 포켓몬과 볼, 로그인한 제공자 종류 / 시기와 방법: 화면을 볼 때 이용자 브라우저에서 전송 / 기간: 2개월 / 목적: 이용 통계',
           '서버 보관은 서비스 제공에 꼭 필요해 거부하면 서비스를 이용할 수 없습니다. 이용 통계는 5번의 방법으로 거부할 수 있으며, 거부해도 서비스 이용에는 영향이 없습니다.',
         ],
       },
@@ -132,7 +132,7 @@ export const strings = {
           '[필수] JSESSIONID: 로그인 유지. 마지막 이용 후 30일 또는 로그아웃까지',
           '[필수] XSRF-TOKEN: 다른 사이트가 내 계정으로 요청을 보내는 공격(CSRF) 방지',
           '[선택] 이용 통계 쿠키(Google Analytics): 브라우저 설정에서 쿠키를 차단하거나 Google Analytics 차단 부가 기능(https://tools.google.com/dlpage/gaoptout)을 설치하면 거부할 수 있습니다.',
-          '[브라우저에만 저장] 편지 임시 저장(보내기에 성공하면 지움), 마지막으로 로그인한 소셜 서비스 종류, 마지막으로 작별 편지를 보낸 시각(5분 대기용), 로그인 뒤 돌아갈 화면 주소(탭을 닫으면 지움). 서버로 보내지 않습니다. 공용 기기에서는 편지를 다 쓴 뒤 브라우저의 사이트 데이터를 지워 주세요.',
+          '[브라우저에만 저장] 편지 임시 저장(보내기에 성공하면 지움), 마지막으로 로그인한 소셜 서비스 종류, 마지막으로 작별 편지를 보낸 시각(5분 대기용), 로그인 뒤 돌아갈 화면 주소와 누른 로그인 종류(탭을 닫으면 지움). 서버로 보내지 않습니다. 공용 기기에서는 편지를 다 쓴 뒤 브라우저의 사이트 데이터를 지워 주세요.',
         ],
       },
       {
@@ -203,6 +203,7 @@ export const strings = {
   },
   pokemonTree: {
     findTitle: '포켓몬 트리 찾기',
+    shareTitle: '모험을 함께한 동료에게 마음을 전하세요',
     findEntry: '포켓몬 트리 찾기',
     searchLabel: '포켓몬 이름, 도감 번호',
     searchPlaceholder: '포켓몬 이름, 초성, 도감 번호',
@@ -212,11 +213,10 @@ export const strings = {
     letterCount: (count: number) => `편지 ${count}통`,
     treeTitle: (name: string) => `${name} 트리`,
     /** 헤더의 서비스 이름 옆 부제 */
-    headerSubtitle: (name: string) => `— ${name} 의 트리`,
+    headerSubtitle: (name: string) => `— ${name}의 트리`,
     /** 장면 아래 대화상자의 대사. 들어올 때마다 하나를 무작위로 보여 준다 (#289) */
     idleLines: [
       (name: string) => `${name}은(는) 땅을 콕콕 찌르고 있다...`,
-      (name: string) => `${name}은(는) 기뻐서 덩실거리고 있다!`,
       (name: string) => `${name}은(는) 살포시 다가왔다!`,
       (name: string) => `${name}은(는) 기분 좋게 하품했다!`,
       (name: string) => `${name}은(는) 풀 냄새를 맡고 있다!`,
@@ -224,6 +224,11 @@ export const strings = {
       (name: string) => `${name}은(는) 땅의 냄새를 킁킁거리며 맡고 있다`,
       (name: string) => `${name}은(는) 매우 기뻐하고 있다!`,
       (name: string) => `${name}은(는) 배를 콕콕 찌르기 시작했다!`,
+      (name: string) => `${name}은(는) 어쩐지 행복해 보인다!`,
+      (name: string) => `${name}은(는) 매우 기분이 좋아 보인다`,
+      (name: string) => `${name}은(는) 쭉 함께 있고 싶은 모양이다`,
+      (name: string) => `${name}은(는) 말을 걸어줘서 기쁜 듯하다!`,
+      (name: string) => `${name}은(는) 기쁜 듯한 얼굴을 하고 있다!`,
     ],
     mine: '내 편지',
     mineHint: '★ 표시는 내가 보낸 편지예요.',
@@ -247,11 +252,12 @@ export const strings = {
   unite: {
     /** 헤더 부제 (유나이트 화면만 기본 부제 대신 쓴다) */
     headerSubtitle: '— 바이바이, 포켓몬 유나이트!',
+    shareTitle: '바이바이, 포켓몬 유나이트!',
     title: '포켓몬 유나이트 작별 트리',
     description: '에오스섬에서의 추억을 모두와 공유해줘!',
     letterCount: (count: number) => `작별 편지 ${count}통`,
-    countdownCaption: '유나이트 서비스 종료까지',
-    countdownLabel: '유나이트 서비스 종료까지',
+    countdownCaption: '포켓몬 유나이트 서비스 종료까지',
+    countdownLabel: '포켓몬 유나이트 서비스 종료까지',
     empty: '아직 편지가 없어요. 첫 작별 편지를 남겨 보세요!',
     write: '작별 편지 남기기',
     closed: (date: string) => `${date}에 접수가 끝났어요. 편지는 계속 읽을 수 있어요.`,
@@ -277,11 +283,11 @@ export const strings = {
     sending: '보내는 중',
     autosaved: '쓰던 내용은 이 기기에 자동 저장돼요.',
     failed: '전송하지 못했어요. 다시 시도해 주세요.',
-    pickerTitle: '주력 포켓몬 고르기',
     pickerSearchLabel: '포켓몬 이름 검색',
     pickerSearchPlaceholder: '포켓몬 이름, 초성, 도감 번호',
     pickerEmpty: '찾는 포켓몬이 없어요.',
     sentTitle: '작별 편지를 보냈어요',
+    sentDialog: '추억을 나눠줘서 고마워!\n마지막까지 함께하자',
     sentDescription: '12월 25일에 모두가 읽을 수 있어요.',
     sentDescriptionRevealed: '트리에서 바로 읽을 수 있어요.',
     viewTree: '작별 트리 보기',
@@ -300,7 +306,7 @@ export const strings = {
   },
   messageDelete: {
     open: '삭제하기',
-    title: '이 메시지를 삭제할까요?',
+    title: '이 편지를 삭제할까요?',
     description: '삭제하면 되돌릴 수 없어요.',
     confirm: '삭제하기',
     cancel: '취소',
@@ -308,8 +314,8 @@ export const strings = {
     failed: '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   message: {
-    from: (nickname: string) => `${nickname}의 메시지`,
-    loadFailed: '메시지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
+    from: (nickname: string) => `${nickname}의 편지`,
+    loadFailed: '편지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   notFound: {
     title: '페이지를 찾을 수 없어요',
@@ -337,7 +343,7 @@ export const strings = {
     title: (name: string) => `${name}에게 편지 쓰기`,
     from: (nickname: string) => `보내는 사람: ${nickname}`,
     content: '편지',
-    contentPlaceholder: '12월 25일에 열려요. 포켓몬에게 마음을 전해 보세요.',
+    contentPlaceholder: (name: string) => `${name}에게 마음을 전해 보세요.`,
     ball: '장식 볼',
     send: '보내기',
     sending: '보내는 중',
@@ -349,10 +355,18 @@ export const strings = {
   },
   pokemonSent: {
     done: (name: string) => `${name}에게 편지를 보냈어요`,
+    dialog: (name: string) => `${name}에게 편지를 보냈어!`,
+    /** 보낸 뒤 화면에서 뛰고 있는 포켓몬을 누르면 하나를 무작위로 보여 준다. 트리의 기본 대사(`idleLines`)와 따로다 */
+    cheerLines: [
+      (name: string) => `${name}은(는) 기뻐서 폴짝폴짝 뛰고 있다!`,
+      (name: string) => `${name}은(는) 기뻐서 덩실거리고 있다!`,
+      (name: string) => `${name}은(는) 왠지 기쁜 듯이 춤추고 있다`,
+      (name: string) => `${name}은(는) 주체할 수 없이 기뻐하고 있다!`,
+      (name: string) => `${name}은(는) 더없이 행복해 보인다!`,
+    ],
     replyArrived: (name: string, nickname: string) =>
-      `${name}의 답장이 ${nickname} 님의 트리에 도착했어요.`,
+      `${name}의 답장이 ${nickname}님의 트리에 도착했어요.`,
     backToTree: (name: string) => `${name} 트리 보기`,
-    viewMine: '내 트리 보기',
   },
   me: {
     logout: '로그아웃',
@@ -360,7 +374,7 @@ export const strings = {
       open: '탈퇴하기',
       title: '정말 탈퇴할까요?',
       description:
-        '7일 뒤 트리와 받은 메시지가\n모두 지워지고 되돌릴 수 없어요.\n7일 안에 다시 로그인하면 탈퇴가 취소돼요.',
+        '7일 뒤 트리와 받은 편지가\n모두 지워지고 되돌릴 수 없어요.\n7일 안에 다시 로그인하면 탈퇴가 취소돼요.',
       confirm: '탈퇴하기',
       cancel: '취소',
       pending: '탈퇴하는 중',
@@ -371,7 +385,7 @@ export const strings = {
     createDialog: '네 이름을 가르쳐 주겠니?\n바꿀 수 없으니 신중히 말해주렴',
     nicknameLabel: '닉네임',
     nicknameConfirm: '확인',
-    createSubmitNamed: (nickname: string) => `${nickname} 의 트리 만들기`,
+    createSubmitNamed: (nickname: string) => `${nickname}의 트리 만들기`,
     createPlaceholder: '예: 지우',
     createSubmit: '트리 만들기',
     creating: '만드는 중',
@@ -381,7 +395,7 @@ export const strings = {
     privacyView: '보기',
     inappropriateNickname: '사용할 수 없는 표현이 있어요. 다른 닉네임을 입력해 주세요.',
     share: '공유하기',
-    shareTitle: (name: string) => `${name}에 메시지를 남겨 주세요`,
+    shareTitle: (name: string) => `${name}에 마음을 남겨주세요`,
     copied: '링크를 복사했어요',
     copyFailed: '복사하지 못했어요. 아래 링크를 직접 복사해 주세요.',
     shareLink: '공유 링크',
@@ -389,7 +403,7 @@ export const strings = {
     lockedMessage: '12월 25일에 열려요',
   },
   treeView: {
-    leaveMessage: '메시지 남기기',
+    leaveMessage: '편지 남기기',
     full: '이 트리는 장식이 가득 찼어요',
     manageMyTree: '내 트리 관리',
     home: '메인으로',
@@ -406,12 +420,12 @@ export const strings = {
     ballLabel: '볼을 랜덤으로 고르기',
   },
   write: {
-    title: '메시지 남기기',
-    to: (treeName: string) => `${treeName}에 남기는 메시지`,
+    title: '편지 남기기',
+    to: (treeName: string) => `${treeName}에 남기는 편지`,
     nickname: '닉네임',
     nicknamePlaceholder: '트리 주인에게 보일 이름',
-    content: '메시지',
-    contentPlaceholder: '마음을 담아 적어 주세요.',
+    content: '편지',
+    contentPlaceholder: (nickname: string) => `${nickname}에게 마음을 전해 보세요.`,
     pokemon: '포켓몬',
     choosePokemon: '포켓몬을 골라 주세요',
     ball: '장식 볼',
@@ -427,31 +441,29 @@ export const strings = {
   sent: {
     chosen: (pokemon: string) =>
       `${pokemon}${hasFinalConsonant(pokemon) ? '과' : '와'} 함께 보냈어요`,
-    done: '메시지를 보냈어요',
-    shiny: '반짝이는 이로치와 함께예요!',
+    done: '편지를 보냈어요',
+    dialog: (owner: string) => `${owner}에게 편지를 보냈어!`,
     description: '12월 25일에 트리 주인이 열어 볼 수 있어요.',
     backToTree: '트리 보러 가기',
+    backToOwnerTree: (owner: string) => `${owner} 트리 보러 가기`,
     createMine: '나도 트리 만들기',
     viewMine: '내 트리 보기',
   },
   picker: {
-    pokemonTitle: '포켓몬 고르기',
-    ballTitle: '장식 볼 고르기',
-    ballDescription: '트리에 달릴 볼을 골라 주세요. 공개 전에도 모두에게 보여요.',
     searchLabel: '포켓몬 이름 검색',
-    searchPlaceholder: '이름, 초성(ㅍㅋㅊ), 도감 번호',
+    searchPlaceholder: '이름, 초성, 도감 번호',
     generation: '세대',
     generationChip: (generation: number) => `${generation}세대`,
     type: '타입',
     resetFilters: '필터 초기화',
     resultCount: (count: number) => `${count}마리`,
-    starters: '세대별 스타팅 포켓몬',
-    empty: '찾는 포켓몬이 없어요. 다른 이름이나 초성으로 찾아보세요.',
+    empty: '찾는 포켓몬이 없어요.\n다른 이름이나 초성으로 찾아보세요.',
     selected: '선택됨',
     confirmTitle: '이 아이를 맡길까?',
     yes: '예',
     no: '아니오',
-    shinyBadge: '이로치',
+    /** 어떤 포켓몬인지 아직 모르는 장식(공개 전)의 화면 읽기 설명 */
+    shinyUnknown: '색이 다른 포켓몬',
     /** 이로치면 확인 창에서 이름 앞에 붙인다. 게임 속 표현을 따른다 */
     shinyName: (name: string) => `색이 다른 ${name}`,
     loadError: '목록을 불러오지 못했어요.',

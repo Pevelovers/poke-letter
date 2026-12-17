@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { charactersQuery, pokemonTreesQuery, popularTreesQuery } from '@/api/queries'
 import type { Character } from '@/api/types'
 import { PixelButton } from '@/components/common/PixelButton'
@@ -130,6 +131,7 @@ export function PokemonTreeFindPage() {
                   key={character.dexNo}
                   character={character}
                   letterCount={letterCount}
+                  source={searching ? 'search' : 'popular'}
                 />
               ))}
             </ul>
@@ -155,12 +157,27 @@ export function PokemonTreeFindPage() {
 /** 검색 결과 칸 바탕색. 도트 입력 칸과 같은 흰색이다 */
 const ROW_FILL = '#FFFFFF'
 
-function PokemonTreeRow({ character, letterCount }: { character: Character; letterCount: number }) {
+function PokemonTreeRow({
+  character,
+  letterCount,
+  source,
+}: {
+  character: Character
+  letterCount: number
+  source: 'popular' | 'search'
+}) {
   return (
     <li>
       <Link
         to="/pokemon/$dexNo"
         params={{ dexNo: String(character.dexNo) }}
+        onClick={() =>
+          track('pokemon_tree_select', {
+            pokemon_dex_no: character.dexNo,
+            pokemon_name: character.name,
+            source,
+          })
+        }
         // 도트 입력 칸과 같은 도트 테두리(#5F6868)의 칸. clip-path가 그림자를 자르므로 누름은 밝기로 보인다
         className="flex items-center gap-3 px-4 py-3 text-[#484848] outline-none focus-visible:brightness-95 active:brightness-95"
         style={pixelFrameStyle(pixelBorder.input, ROW_FILL)}

@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
+import { track } from '@/lib/analytics'
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ApiError } from '@/api/client'
 import {
   ballsQuery,
@@ -20,6 +21,8 @@ import { Sparkle } from '@/components/common/Sparkle'
 import { TextField } from '@/components/common/TextField'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
+import { BallPicker } from '@/components/picker/BallPicker'
+import { PokemonPicker } from '@/components/picker/PokemonPicker'
 import {
   PokemonConfirmDialog,
   type PokemonCandidate,
@@ -61,6 +64,8 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   const [candidate, setCandidate] = useState<PokemonCandidate | null>(null)
 
   const [formError, setFormError] = useState<string>()
+  // 펼쳐 둔 선택기. 한 번에 하나만 펼친다
+  const [picker, setPicker] = useState<'pokemon' | 'ball' | null>(null)
   // 욕설로 한 번 거절된 닉네임·내용. 새로고침하면 사라지는 메모리 값이다 (POL-FLT-07)
   const [rejected, setRejected] = useState<{ nickname: string; content: string } | null>(null)
 
@@ -76,6 +81,8 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
       ...(draftNickname === '' && { nickname: accountNickname }),
     })
   }, [accountNickname, nicknamePrefilled, draftNickname, treeId, update])
+
+  useTrackOnce('letter_start', { target_type: 'friend' })
 
   // 두 번 눌러도 한 번만 보낸다. 상태 갱신을 기다리지 않는 동기 플래그다
   const sending = useRef(false)
@@ -101,13 +108,22 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
         ballId,
         allowMasking,
       }),
-    onSuccess: (result) => {
+    onSuccess: (result, sent) => {
+      track('letter_send', {
+        target_type: 'friend',
+        pokemon_dex_no: Math.floor(sent.characterId / 100),
+        ball_id: sent.ballId,
+      })
       clear(treeId)
       void queryClient.invalidateQueries({ queryKey: queryKeys.treeAll(treeId) })
       onSent(result)
     },
     // 실패하면 쓰던 내용은 그대로 남는다
     onError: (error) => {
+      track('letter_error', {
+        target_type: 'friend',
+        error_code: error instanceof ApiError ? error.code : 'NETWORK',
+      })
       if (error instanceof ApiError && error.status === 422) {
         setRejected({ nickname: draft.nickname, content: draft.content })
         setFormError(strings.write.inappropriate)
@@ -129,9 +145,17 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   const ball = balls?.balls.find((item) => item.ballId === draft.ballId)
   // 보내는 중과 보낸 뒤에는 채우지 않는다. 지운 초안이 다시 생기지 않게 한다
   const canPick = !mutation.isPending && !mutation.isSuccess
-  useRandomInit(canPick ? characters?.characters : undefined, character, (picked) =>
-    update(treeId, { characterId: picked.characterId, shiny: rollShiny() }),
-  )
+  useRandomInit(canPick ? characters?.characters : undefined, character, (picked) => {
+    const shiny = rollShiny()
+    if (shiny) {
+      track('shiny_win', {
+        pokemon_dex_no: picked.dexNo,
+        pokemon_name: picked.name,
+        source: 'auto',
+      })
+    }
+    update(treeId, { characterId: picked.characterId, shiny })
+  })
   useRandomInit(canPick ? balls?.balls : undefined, ball, (picked) =>
     update(treeId, { ballId: picked.ballId }),
   )
@@ -198,15 +222,27 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
           />
         }
         contentLabel={strings.write.content}
-        contentPlaceholder={strings.write.contentPlaceholder}
+        contentPlaceholder={tree ? strings.write.contentPlaceholder(tree.ownerNickname) : ''}
         content={draft.content}
         onContentChange={(content) => update(treeId, { content })}
         picks={[
           {
-            link: (props) => <Link to="/t/$treeId/write/pokemon" params={{ treeId }} {...props} />,
+            onToggle: () => setPicker((open) => (open === 'pokemon' ? null : 'pokemon')),
+            open: picker === 'pokemon',
+            panel: (
+              <PokemonPicker
+                selectedId={draft.characterId}
+                onSelect={(picked, shiny) => {
+                  update(treeId, { characterId: picked.characterId, shiny })
+                  setPicker(null)
+                }}
+              />
+            ),
             label: strings.write.pokemon,
             value: character
-              ? `${character.name}${draft.shiny ? ` · ${strings.picker.shinyBadge}` : ''}`
+              ? draft.shiny
+                ? strings.picker.shinyName(character.name)
+                : character.name
               : strings.write.choosePokemon,
             image: character && (
               <Sparkle active={draft.shiny}>
@@ -228,7 +264,17 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
             },
           },
           {
-            link: (props) => <Link to="/t/$treeId/write/ball" params={{ treeId }} {...props} />,
+            onToggle: () => setPicker((open) => (open === 'ball' ? null : 'ball')),
+            open: picker === 'ball',
+            panel: (
+              <BallPicker
+                selectedId={draft.ballId}
+                onSelect={(picked) => {
+                  update(treeId, { ballId: picked.ballId })
+                  setPicker(null)
+                }}
+              />
+            ),
             label: strings.write.ball,
             value: ball?.name ?? '',
             image: ball && (

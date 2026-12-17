@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { LogOut } from 'lucide-react'
 
+import { track } from '@/lib/analytics'
 import { logout } from '@/api/queries'
 import { Button } from '@/components/ui/button'
 import { strings } from '@/config/strings'
@@ -12,6 +13,7 @@ export function LogoutButton() {
   const navigate = useNavigate()
   const mutation = useMutation({
     mutationFn: logout,
+    onMutate: () => track('logout'),
     onSettled: () => {
       queryClient.clear()
       void navigate({ to: '/' })

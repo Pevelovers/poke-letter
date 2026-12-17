@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { configQuery, landingQuery, pokemonTreeQuery } from '@/api/queries'
 import { PixelButton } from '@/components/common/PixelButton'
 import { SplitLabel } from '@/components/common/SplitLabel'
@@ -131,10 +132,21 @@ function LandingButtons({
           {/* 받는 사람 세 가지는 한 줄에 나란히 둔다. 세 칸은 너비가 같고, 글자가 긴 유나이트만 글자를 12px로 줄여 칸 안에 넣는다. 폭이 359px 이하로 좁으면 유나이트 칸만 1.3배로 넓힌다 */}
           <div className="grid grid-cols-3 gap-2 max-[359px]:grid-cols-[1fr_1fr_1.3fr]">
             <PixelButton asChild border={pixelBorder.red}>
-              <Link to="/pokemon">{strings.landing.recipientPokemon}</Link>
+              <Link
+                to="/pokemon"
+                onClick={() => track('recipient_select', { target_type: 'pokemon' })}
+              >
+                {strings.landing.recipientPokemon}
+              </Link>
             </PixelButton>
             {/* 친구 트리는 링크로만 들어가므로 이동하지 않고, 대화상자가 안내해 준다 */}
-            <PixelButton border={pixelBorder.green} onClick={onFriend}>
+            <PixelButton
+              border={pixelBorder.green}
+              onClick={() => {
+                track('recipient_select', { target_type: 'friend' })
+                onFriend()
+              }}
+            >
               {strings.landing.recipientFriend}
             </PixelButton>
             <UniteButton closed={uniteClosed} compact />
@@ -158,13 +170,15 @@ function LandingButtons({
       return (
         <div className="grid grid-cols-2 gap-3">
           <PixelButton asChild border={pixelBorder.primary}>
-            <Link to="/" search={{ step: 'send' }}>
+            <Link to="/" search={{ step: 'send' }} data-track="landing_send">
               {strings.landing.sendLetter}
             </Link>
           </PixelButton>
           {/* 내 트리가 아직 없으면 /me가 트리 만들기를, 로그인 전이면 로그인 화면을 보여 준다 */}
           <PixelButton asChild border={pixelBorder.primary}>
-            <Link to="/me">{strings.landing.receiveLetter}</Link>
+            <Link to="/me" data-track="landing_receive">
+              {strings.landing.receiveLetter}
+            </Link>
           </PixelButton>
         </div>
       )
@@ -181,7 +195,11 @@ function UniteButton({ closed, compact = false }: { closed: boolean; compact?: b
           <SplitLabel text={label} />
         </Link>
       ) : (
-        <Link to="/unite-tree" aria-label={label}>
+        <Link
+          to="/unite-tree"
+          aria-label={label}
+          onClick={() => track('recipient_select', { target_type: 'unite' })}
+        >
           <SplitLabel text={label} />
         </Link>
       )}

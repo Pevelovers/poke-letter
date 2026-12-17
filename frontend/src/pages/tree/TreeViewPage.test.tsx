@@ -10,16 +10,16 @@ import { renderRoute } from '@/test/render'
 describe('TreeViewPage', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('장식과 메시지 남기기 버튼을 보여 주고, 제목·장식 수·디데이는 화면에 두지 않는다 (#234)', async () => {
+  it('장식과 편지 남기기 버튼을 보여 주고, 제목·장식 수·디데이는 화면에 두지 않는다 (#234)', async () => {
     renderRoute('/t/demoTree01')
 
     // 화면 읽기용 제목만 남긴다 (sr-only)
-    const title = await screen.findByRole('heading', { name: '지우 의 트리' })
+    const title = await screen.findByRole('heading', { name: '지우의 트리' })
     expect(screen.getByRole('link', { name: '메인으로' })).toHaveAttribute('href', '/')
     expect(title).toHaveClass('sr-only')
     expect(screen.queryByText(/장식 \d+개/)).not.toBeInTheDocument()
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(10)
-    expect(screen.getByRole('link', { name: '메시지 남기기' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: '편지 남기기' })).toHaveAttribute(
       'href',
       '/t/demoTree01/write',
     )
@@ -29,7 +29,7 @@ describe('TreeViewPage', () => {
   it('헤더 부제 자리에 트리 주인 닉네임을 보여 준다', async () => {
     renderRoute('/t/demoTree01')
 
-    await screen.findByRole('heading', { name: '지우 의 트리' })
+    await screen.findByRole('heading', { name: '지우의 트리' })
     expect(screen.getByRole('banner')).toHaveTextContent('지우')
     expect(screen.getByRole('banner')).not.toHaveTextContent(strings.subtitle)
   })
@@ -37,7 +37,7 @@ describe('TreeViewPage', () => {
   it('공개 전에는 볼만 달고, 이로치가 든 볼은 반짝인다', async () => {
     renderRoute('/t/demoTree01')
 
-    const shinyOrnament = await screen.findByLabelText('피카츄친구의 장식 (이로치)')
+    const shinyOrnament = await screen.findByLabelText('피카츄친구의 장식 (색이 다른 포켓몬)')
     expect(shinyOrnament.querySelector('[data-shiny="true"]')).not.toBeNull()
     expect(screen.getByLabelText('이슬의 장식').querySelector('[data-shiny="true"]')).toBeNull()
     expect(screen.queryByRole('img', { name: '이상해씨' })).not.toBeInTheDocument()
@@ -51,7 +51,9 @@ describe('TreeViewPage', () => {
     expect((await screen.findAllByRole('img', { name: '몬스터볼' })).length).toBeGreaterThan(0)
     expect(screen.queryByRole('img', { name: '이상해씨' })).not.toBeInTheDocument()
     expect(
-      screen.getByLabelText('피카츄친구의 장식 (이로치)').querySelector('[data-shiny="true"]'),
+      screen
+        .getByLabelText('피카츄친구의 장식 (색이 다른 포켓몬)')
+        .querySelector('[data-shiny="true"]'),
     ).not.toBeNull()
 
     await userEvent.click(screen.getByLabelText('이슬의 장식'))
@@ -65,7 +67,7 @@ describe('TreeViewPage', () => {
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/t/demoTree01')
 
-    await userEvent.click(await screen.findByLabelText('피카츄친구의 장식 (이로치)'))
+    await userEvent.click(await screen.findByLabelText('피카츄친구의 장식 (색이 다른 포켓몬)'))
 
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByRole('img')).toHaveAttribute(
@@ -85,7 +87,7 @@ describe('TreeViewPage', () => {
     renderRoute('/t/demoTree01')
 
     expect(await screen.findByText('이 트리는 장식이 가득 찼어요')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: '메시지 남기기' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '편지 남기기' })).not.toBeInTheDocument()
   })
 
   it('없는 트리면 안내와 내 트리 만들기 버튼을 보여 준다', async () => {

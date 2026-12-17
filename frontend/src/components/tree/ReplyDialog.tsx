@@ -1,15 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { openReply, queryKeys } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { ContentDialog } from '@/components/common/ContentDialog'
+import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 
@@ -37,41 +33,38 @@ export function ReplyDialog({ treeId, dexNo, onClose }: ReplyDialogProps) {
   }, [mutate])
 
   const reply = mutation.data
+  useTrackOnce('reveal_open', { letter_kind: 'reply', pokemon_dex_no: dexNo }, mutation.isSuccess)
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex max-h-[85svh] flex-col items-center gap-3 text-center sm:max-w-md">
-        {reply ? (
-          <>
-            <span className="relative -my-2 size-28 overflow-hidden">
-              <PixelImage
-                src={reply.pokemon.imageUrl}
-                alt={reply.pokemon.name}
-                width={spriteSize.pokemon.width}
-                height={spriteSize.pokemon.height}
-                scale={1}
-                smooth
-                className="absolute top-1/2 left-1/2 max-w-none -translate-1/2 scale-125"
-              />
-            </span>
-            <DialogHeader>
-              <DialogTitle className="text-lg">
-                {strings.reply.title(reply.pokemon.name)}
-              </DialogTitle>
-            </DialogHeader>
-            <DialogDescription className="overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text">
-              {reply.text}
-            </DialogDescription>
-          </>
-        ) : (
+    <ContentDialog onClose={onClose} className="items-center text-center">
+      {reply ? (
+        <>
+          <span className="relative -my-2 size-28 overflow-hidden">
+            <PixelImage
+              src={reply.pokemon.imageUrl}
+              alt={reply.pokemon.name}
+              width={spriteSize.pokemon.width}
+              height={spriteSize.pokemon.height}
+              scale={1}
+              smooth
+              className="absolute top-1/2 left-1/2 max-w-none -translate-1/2 scale-125"
+            />
+          </span>
           <DialogHeader>
-            <DialogTitle className="text-lg">
-              {mutation.isError ? strings.reply.openFailed : strings.common.loading}
-            </DialogTitle>
-            <DialogDescription className="sr-only">{strings.reply.unread}</DialogDescription>
+            <DialogTitle className="text-lg">{strings.reply.title(reply.pokemon.name)}</DialogTitle>
           </DialogHeader>
-        )}
-      </DialogContent>
-    </Dialog>
+          <DialogDescription className="overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text">
+            {reply.text}
+          </DialogDescription>
+        </>
+      ) : (
+        <DialogHeader>
+          <DialogTitle className="text-lg">
+            {mutation.isError ? strings.reply.openFailed : strings.common.loading}
+          </DialogTitle>
+          <DialogDescription className="sr-only">{strings.reply.unread}</DialogDescription>
+        </DialogHeader>
+      )}
+    </ContentDialog>
   )
 }

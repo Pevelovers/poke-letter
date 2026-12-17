@@ -3,6 +3,8 @@ import { join } from 'node:path'
 
 import { strings } from '@/config/strings'
 
+import { OG_PAGES, withDescription } from '../og-pages'
+
 /** 링크 미리보기(OG) 메타 태그 (#268). 테스트는 frontend/에서 실행하므로 index.html은 현재 폴더에 있다 */
 const html = readFileSync(join(process.cwd(), 'index.html'), 'utf-8')
 
@@ -40,6 +42,18 @@ describe('index.html 링크 미리보기 (#268)', () => {
     for (const key of ['og:title', 'og:description', 'og:image', 'twitter:card', 'description']) {
       const count = html.split(new RegExp(`(?:property|name)="${key}"`)).length - 1
       expect(count, key).toBe(1)
+    }
+  })
+})
+
+describe('유나이트·포켓몬 트리의 링크 미리보기', () => {
+  it('제목과 이미지는 두고 설명만 바꾼다', () => {
+    for (const { description } of OG_PAGES) {
+      const page = withDescription(html, description)
+
+      expect(page.split(`content="${description}"`)).toHaveLength(3)
+      expect(page).toContain(`content="${meta('og:title')}"`)
+      expect(page).toContain(`content="${meta('og:image')}"`)
     }
   })
 })

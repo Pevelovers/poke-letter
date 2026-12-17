@@ -1,53 +1,36 @@
 import { useQuery } from '@tanstack/react-query'
 import { useDeferredValue, useMemo, useState } from 'react'
 
+import { track } from '@/lib/analytics'
 import { charactersQuery } from '@/api/queries'
 import type { Character, PokemonType } from '@/api/types'
-import { PixelButton } from '@/components/common/PixelButton'
-import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
 import { ToggleChip } from '@/components/common/ToggleChip'
 import { VirtualGrid } from '@/components/common/VirtualGrid'
-import { BackHeader } from '@/components/layout/BackHeader'
 import {
   PokemonConfirmDialog,
   type PokemonCandidate,
 } from '@/components/message/PokemonConfirmDialog'
 import { PixelSearchInput } from '@/components/common/PixelSearchInput'
-import { PageLayout } from '@/components/layout/PageLayout'
-import { spriteSize } from '@/config/assets'
+import { spriteSize, typeIconUrl } from '@/config/assets'
 import { strings } from '@/config/strings'
-import {
-  filterCharacters,
-  indexCharacters,
-  isEmptyFilter,
-  starterCharacters,
-} from '@/lib/character-filter'
+import { filterCharacters, indexCharacters, isEmptyFilter } from '@/lib/character-filter'
 import { rollShiny } from '@/lib/random'
-import { cn } from '@/lib/utils'
 
 const GENERATIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 const TYPES = Object.keys(strings.pokemonTypes) as PokemonType[]
 
-interface PokemonPickerPageProps {
+interface PokemonPickerProps {
   selectedId: number | null
   /** 확인 창에서 "예"를 누르면 부른다. shiny는 확인 창을 띄울 때 뽑은 결과다 */
   onSelect: (character: Character, shiny: boolean) => void
-  onBack: () => void
-  /** 주면 헤더를 서비스 이름과 이 부제로 둔다 (친구 트리). 없으면 헤더에 뒤로 버튼과 제목을 둔다 */
-  subtitle?: string
 }
 
 /**
  * 포켓몬 선택기 (F-CHR-01). 목록을 한 번 받아 FE에서 검색·필터한다.
  * 입력은 디바운싱하지 않고 useDeferredValue로 화면이 멈추지 않게 한다.
  */
-export function PokemonPickerPage({
-  selectedId,
-  onSelect,
-  onBack,
-  subtitle,
-}: PokemonPickerPageProps) {
+export function PokemonPicker({ selectedId, onSelect }: PokemonPickerProps) {
   const { data, isError } = useQuery(charactersQuery)
   const [query, setQuery] = useState('')
   const [generations, setGenerations] = useState<number[]>([])
@@ -60,26 +43,18 @@ export function PokemonPickerPage({
 
   // 초성 문자열은 목록을 받을 때 한 번만 계산한다
   const indexed = useMemo(() => indexCharacters(data?.characters ?? []), [data])
-  // 아직 검색하지 않았으면 세대별 스타팅 포켓몬을 보여 준다
-  const showingStarters = isEmptyFilter({ query: deferredQuery, generations, types })
+  // 검색어도 필터도 없으면 아무것도 보여 주지 않는다
+  const searching = !isEmptyFilter({ query: deferredQuery, generations, types })
   const results = useMemo(
     () =>
-      showingStarters
-        ? starterCharacters(indexed)
-        : filterCharacters(indexed, { query: deferredQuery, generations, types }),
-    [indexed, showingStarters, deferredQuery, generations, types],
+      searching ? filterCharacters(indexed, { query: deferredQuery, generations, types }) : [],
+    [indexed, searching, deferredQuery, generations, types],
   )
   // 대체 팩이면 세대·타입이 없으므로 필터를 숨긴다
   const showFilters = data?.pack === 'pokemon'
 
   return (
-    <PageLayout
-      {...(subtitle === undefined
-        ? { headerLeft: <BackHeader title={strings.picker.pokemonTitle} onBack={onBack} /> }
-        : { subtitle })}
-      className="gap-3"
-    >
-      {subtitle !== undefined && <h1 className="text-xl">{strings.picker.pokemonTitle}</h1>}
+    <div className="flex flex-col gap-3">
       <label className="sr-only" htmlFor="pokemon-search">
         {strings.picker.searchLabel}
       </label>
@@ -89,11 +64,18 @@ export function PokemonPickerPage({
         onValueChange={setQuery}
         placeholder={strings.picker.searchPlaceholder}
         autoComplete="off"
+        // 편지 form 안에 있으므로 Enter가 편지 보내기가 되지 않게 막는다
+        onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
       />
 
       {showFilters && (
         <div className="flex flex-col gap-2">
-          <ChipRow label={strings.picker.generation}>
+          {/* 1~5세대 아래에 6~9세대를 두 줄로 놓는다 */}
+          <div
+            role="group"
+            aria-label={strings.picker.generation}
+            className="grid grid-cols-5 gap-1"
+          >
             {GENERATIONS.map((generation) => (
               <ToggleChip
                 key={generation}
@@ -102,27 +84,24 @@ export function PokemonPickerPage({
                 onPressedChange={() => setGenerations((prev) => toggle(prev, generation))}
               />
             ))}
-          </ChipRow>
-          <ChipRow label={strings.picker.type}>
+          </div>
+          {/* 18종이라 넘기지 않고 9개씩 두 줄로 모두 보여 준다 */}
+          <div role="group" aria-label={strings.picker.type} className="grid grid-cols-9 gap-1">
             {TYPES.map((type) => (
               <ToggleChip
                 key={type}
                 label={strings.pokemonTypes[type]}
+                iconUrl={typeIconUrl(type)}
                 pressed={types.includes(type)}
                 onPressedChange={() => setTypes((prev) => toggle(prev, type))}
               />
             ))}
-          </ChipRow>
+          </div>
         </div>
       )}
 
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span aria-live="polite">
-          {data &&
-            (showingStarters
-              ? strings.picker.starters
-              : strings.picker.resultCount(results.length))}
-        </span>
+        <span aria-live="polite">{data && strings.picker.resultCount(results.length)}</span>
         {(generations.length > 0 || types.length > 0) && (
           <button
             type="button"
@@ -138,23 +117,28 @@ export function PokemonPickerPage({
       </div>
 
       {isError && <p className="py-10 text-center">{strings.picker.loadError}</p>}
-      {data && results.length === 0 && (
-        <p className="py-10 text-center text-muted-foreground">{strings.picker.empty}</p>
-      )}
-      <VirtualGrid
-        items={results}
-        columns={3}
-        rowHeight={124}
-        getKey={(character) => character.characterId}
-        className="h-[55svh]"
-        renderItem={(character) => (
-          <PokemonCell
-            character={character}
-            selected={character.characterId === selectedId}
-            onSelect={() => openConfirm(character)}
+      {/* 결과가 없거나 적어도 두 줄 높이를 지켜, 검색 중에 화면이 들썩이지 않게 한다 */}
+      <div className="min-h-62">
+        {data && searching && results.length === 0 && (
+          <p className="py-10 text-center text-muted-foreground">{strings.picker.empty}</p>
+        )}
+        {results.length > 0 && (
+          <VirtualGrid
+            items={results}
+            columns={3}
+            rowHeight={124}
+            getKey={(character) => character.characterId}
+            className="max-h-80"
+            renderItem={(character) => (
+              <PokemonCell
+                character={character}
+                selected={character.characterId === selectedId}
+                onSelect={() => openConfirm(character)}
+              />
+            )}
           />
         )}
-      />
+      </div>
       <PokemonConfirmDialog
         candidate={candidate}
         onCancel={() => setCandidate(null)}
@@ -163,25 +147,6 @@ export function PokemonPickerPage({
           onSelect(character, shiny)
         }}
       />
-      {/* 서비스 헤더를 쓰는 화면은 뒤로 버튼과 제목을 본문에 둔다 */}
-      {subtitle !== undefined && (
-        <PixelButton
-          border={pixelBorder.dialog}
-          fill={pixelFill}
-          className="sticky bottom-3 mt-auto shrink-0"
-          onClick={onBack}
-        >
-          {strings.common.back}
-        </PixelButton>
-      )}
-    </PageLayout>
-  )
-}
-
-function ChipRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
-      {children}
     </div>
   )
 }
@@ -198,14 +163,19 @@ function PokemonCell({
   return (
     <button
       type="button"
-      onClick={onSelect}
+      onClick={() => {
+        track('character_select', {
+          target_type: 'friend',
+          pokemon_dex_no: character.dexNo,
+          pokemon_name: character.name,
+        })
+        onSelect()
+      }}
       aria-pressed={selected}
       // 리전폼은 이름이 같으므로 이미지로 구분한다 (POL-CHR-06). 스크린리더용으로만 도감 번호를 붙인다
       aria-label={`${character.name} No.${character.dexNo}${character.form === 'base' ? '' : ` ${character.form}`}`}
-      className={cn(
-        'flex h-full w-full flex-col items-center justify-center rounded-xl border-2',
-        selected ? 'border-primary bg-primary/5' : 'border-transparent',
-      )}
+      // 지금 고른 포켓몬도 따로 꾸미지 않는다. 선택 상태는 화면 읽기(aria-pressed)로만 알린다
+      className="flex h-full w-full flex-col items-center justify-center"
     >
       {/* 고정 크기라 스크롤 중에 칸이 흔들리지 않는다 */}
       <PixelImage

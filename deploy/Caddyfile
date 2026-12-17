@@ -33,6 +33,20 @@
 		file_server
 	}
 
+	# 유나이트·포켓몬 트리는 링크 미리보기 설명이 다른 HTML을 준다. FE 빌드가 만든다 (frontend/og-pages.ts)
+	@uniteTree path /unite-tree /unite-tree/*
+	handle @uniteTree {
+		root * /srv
+		rewrite * /unite-tree.html
+		file_server
+	}
+	@pokemonTree path /pokemon /pokemon/*
+	handle @pokemonTree {
+		root * /srv
+		rewrite * /pokemon.html
+		file_server
+	}
+
 	# 나머지는 FE 정적 파일. 없는 경로(/me 등)는 index.html로 돌려 SPA가 처리한다
 	handle {
 		root * /srv

@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ApiError } from '@/api/client'
 import { configQuery, pokemonTreeQuery, reportPublicLetter } from '@/api/queries'
 import type { PokemonTreeResponse } from '@/api/types'
@@ -13,8 +14,8 @@ import { PageLayout } from '@/components/layout/PageLayout'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
 import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
-import { DecorationPager } from '@/components/tree/DecorationPager'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
+import { ShareButton } from '@/components/tree/ShareButton'
 import { strings } from '@/config/strings'
 import { useIdleLine } from '@/hooks/useIdleLine'
 import { useNow } from '@/hooks/useNow'
@@ -60,6 +61,7 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
           <FittedTreeScene
             decorations={decorations}
             now={now}
+            pager={data && { page: data.page, onPageChange: setPage }}
             // 걷는 포켓몬을 누를 때마다 대사가 바뀐다
             walker={
               data && {
@@ -82,15 +84,10 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
         <>
           {/* 화면 읽기용 제목. 친구 트리처럼 눈에 보이는 제목은 두지 않는다 (#260) */}
           <h1 className="sr-only">{strings.pokemonTree.treeTitle(data.pokemon.name)}</h1>
-          {data.letterCount > 0 && (
-            <>
-              {data.decorations.some((letter) => letter.mine) && (
-                <p className="text-center text-sm text-muted-foreground">
-                  {strings.pokemonTree.mineHint}
-                </p>
-              )}
-              <DecorationPager page={data.page} onPageChange={setPage} />
-            </>
+          {data.decorations.some((letter) => letter.mine) && (
+            <p className="text-center text-sm text-muted-foreground">
+              {strings.pokemonTree.mineHint}
+            </p>
           )}
 
           {openLetter &&
@@ -115,6 +112,16 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
 
       <div className="flex flex-col gap-2">
         {data && <WriteEntry dexNo={dexNo} tree={data} />}
+        {data && (
+          <ShareButton
+            // 다른 포켓몬으로 바뀌면 "복사했어요" 안내를 지운다
+            key={dexNo}
+            path={`/pokemon/${dexNo}`}
+            title={strings.pokemonTree.shareTitle}
+            targetType="pokemon"
+            variant="secondary"
+          />
+        )}
         {/* 트리 찾기로 돌아간다. 공유 링크로 바로 들어와도 갈 곳이 있게 브라우저 기록 대신 주소로 간다 */}
         <PixelButton border={pixelBorder.dialog} fill={pixelFill} asChild>
           <Link to="/pokemon">{strings.common.back}</Link>
@@ -149,7 +156,11 @@ function WriteEntry({ dexNo, tree }: { dexNo: number; tree: PokemonTreeResponse 
       {blockedReason === null || !tree.me ? (
         tree.acceptingLetters && (
           <PixelActionButton asChild>
-            <Link to="/pokemon/$dexNo/write" params={{ dexNo: String(dexNo) }}>
+            <Link
+              to="/pokemon/$dexNo/write"
+              params={{ dexNo: String(dexNo) }}
+              data-track="write_entry_pokemon"
+            >
               {strings.pokemonTree.writeEntry(name)}
             </Link>
           </PixelActionButton>
@@ -168,6 +179,7 @@ function WriteEntry({ dexNo, tree }: { dexNo: number; tree: PokemonTreeResponse 
 
 /** 없는 도감 번호 (404 POKEMON_NOT_FOUND) */
 function PokemonNotFound() {
+  useTrackOnce('error_view', { error_code: 'POKEMON_NOT_FOUND' })
   return (
     <PageLayout className="items-center justify-center gap-3 text-center">
       <NoIndex />

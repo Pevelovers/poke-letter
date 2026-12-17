@@ -58,8 +58,6 @@ app ──▶ web:8081 (내부 전용) 에서 FE index.html을 받아 5분 동�
    docker compose run --rm app --spring.profiles.active=seed
    ```
 
-   완료 로그가 나와도 명령이 끝나지 않으면 `Ctrl+C`로 빠져나온다. 데이터는 이미 저장됐다 (예약 작업 스레드 때문에 프로세스가 남는 문제)
-
    유나이트 포켓몬 목록은 이미지 폴더가 있어야 들어간다. 이미지는 저장소에 넣지 않으므로 Mac에서 서버로 올린 뒤 따로 넣는다
 
    ```bash
@@ -105,6 +103,24 @@ docker compose up -d --build
 ```
 
 바뀐 이미지의 컨테이너만 다시 뜬다. 앱이 다시 뜨는 몇 초 동안 접속이 끊기고, 로그인 세션은 서버 메모리에 있어 **모두 다시 로그인해야 한다**. 스키마 변경은 앱이 시작할 때 Flyway가 적용한다.
+
+**배포할 때 하는 일:** DB 백업(`$HOME/pokeletter-backup/predeploy`에 최근 5개) → 지금 이미지에 `prev` 이름표 → 코드 받기 → 빌드·재시작 → API와 첫 화면(JS 파일까지) 확인. 백업이 실패하면 아무것도 바꾸지 않고 끝낸다. `--rollback`은 백업하지 않는다.
+
+### 출시 버전 태그
+
+확인을 마친 커밋에 태그를 달아 두면, 뒤의 배포가 꼬여도 그 버전으로 돌아갈 수 있다. `prev`는 한 단계만 되돌린다.
+
+```bash
+# 내 컴퓨터에서. 운영에 배포돼 확인한 커밋에 단다
+git switch main && git pull
+git tag -a v2026.12.18 -m "출시 버전" && git push origin v2026.12.18
+```
+
+되돌릴 때는 서버에서 `./deploy.sh v2026.12.18`, 또는 Actions의 "Deploy → Run workflow"에 태그를 넣는다. DB 마이그레이션은 되돌아가지 않는다.
+
+### 배포 승인
+
+GitHub **Settings → Environments → production → Required reviewers**에 사람을 넣으면, 병합해도 승인 전까지 배포가 기다린다. 여러 명을 넣어도 **한 명의 승인**으로 배포된다.
 
 ## 자동 배포 (GitHub Actions)
 
@@ -185,6 +201,81 @@ APP_IMAGE=pokeletter-app:prev WEB_IMAGE=pokeletter-web:prev docker compose up -d
 - **DB 마이그레이션은 되돌아가지 않는다.** 새 버전이 Flyway 마이그레이션을 적용했다면, 이전 앱이 새 스키마에서 시작하는지(`ddl-auto: validate`) 로그로 확인한다. 실패하면 백업에서 복구해야 하므로 마이그레이션이 든 배포는 직전에 백업을 받는다
 - 쓰지 않는 이미지가 쌓이면 `docker image prune`으로 지운다. `prev`처럼 이름이 붙은 이미지는 지워지지 않는다
 
+## 백업과 복구
+
+스크립트는 서버의 `deploy/`에서 실행한다. 백업 파일에는 개인정보가 들어 있어 소유자만 읽게 만든다.
+
+### 백업
+
+```bash
+./backup.sh                  # $HOME/pokeletter-backup 에 저장하고 최근 7개만 남긴다
+```
+
+매일 새벽 4시 30분(KST, 탈퇴 계정 삭제가 끝난 뒤)에 돌린다. 서버 시간대를 `timedatectl`로 먼저 확인한다. 아래는 서버가 UTC일 때다. `crontab -e`(vim)에 넣는다.
+
+```
+30 19 * * * cd $HOME/poke-letter/deploy && ./backup.sh >> $HOME/pokeletter-backup.log 2>&1
+```
+
+**VM 밖 보관 (IN-4):** VM을 잃으면 VM 안의 백업도 잃는다. OCI 콘솔에서 비공개 버킷을 만들고, **쓰기 전용** 사전 인증 요청(대상: 버킷, "객체 쓰기 허용", 만료 2027-03-31)을 만들어 그 URL(`/o/`로 끝남)을 `.env`의 `BACKUP_UPLOAD_URL`에 넣는다. 버킷에는 7일 뒤 삭제하는 수명 주기 규칙을 건다. URL은 비밀이다.
+
+VM 밖 보관을 아직 못 했으면 적어도 출시 전후에 Mac으로 내려받는다.
+
+```bash
+scp -i ~/.ssh/pokeletter.key "ubuntu@<VM IP>:pokeletter-backup/*.sql.gz" ~/Documents/pokeletter-backup/
+```
+
+### 복구
+
+```bash
+./restore.sh ~/pokeletter-backup/<파일>.sql.gz   # 확인 문구 restore 를 입력한다
+```
+
+지금 상태를 먼저 백업한 뒤, 앱을 내리고 DB를 새로 만들어 파일을 넣고 앱을 다시 띄운다. **백업 뒤에 쓰인 편지는 사라진다.** 앱이 다시 떠서 로그인 세션도 모두 끊긴다. 백업보다 새 마이그레이션이 있으면 앱이 시작할 때 다시 적용한다.
+
+### 출시 전 테스트 데이터 삭제
+
+QA가 끝난 뒤 출시 직전에 한 번 한다. 계정, 트리, 모든 편지, 신고, 답장을 연 기록을 지우고 시드 데이터는 남긴다. 2026-12-18이 지나면 실행되지 않는다.
+
+1. 친구들에게 QA가 끝났고 데이터를 지운다고 알린다
+2. `./reset-test-data.sh` → 지금 개수를 확인하고 `delete all`을 입력한다. 지우기 전에 백업을 만든다
+3. 지운 뒤 개수가 0이고 시드 데이터(캐릭터, 볼, 유나이트, 답장 문구)가 남았는지 본다
+4. 사이트에서 유나이트 트리가 비어 있고, 로그인하면 닉네임부터 다시 정하는지 확인한다
+5. 테스트 데이터가 든 백업(이 단계까지의 파일)은 출시 뒤 지운다
+
+### 서비스 종료 때
+
+3/23 종료 뒤 DB와 함께 VM의 백업 폴더, Mac에 내려받은 파일, 버킷의 객체를 모두 지운다 (PV-4).
+
+## 디스코드 알림
+
+`alert.sh`가 API 응답, DB 응답, 디스크 사용량, app의 ERROR 로그를 확인해 디스코드로 알린다 (#345, #347). 로그 내용은 보내지 않고 건수만 보낸다. 서버 지표 기록(#122)과는 별개다.
+
+1. 디스코드에서 채널 편집 → 연동 → 웹후크 → 새 웹후크 → URL 복사
+2. 서버의 `deploy/.env`에 `DISCORD_WEBHOOK_URL=<복사한 URL>`을 넣는다. URL은 비밀이므로 커밋하거나 대화방에 붙이지 않는다
+3. 시험 메시지를 보낸다
+
+```bash
+cd ~/poke-letter/deploy && ./alert.sh --test
+```
+
+4. `crontab -e`(편집기는 vim)를 열고 아래 줄을 넣으면 5분마다 확인한다
+
+```
+*/5 * * * * $HOME/poke-letter/deploy/alert.sh >> $HOME/pokeletter-alert.log 2>&1
+```
+
+| 메시지 | 뜻 | 다시 알림 |
+|---|---|---|
+| 서비스가 응답하지 않습니다 | 웹이나 앱 문제 | 30분마다 |
+| DB가 응답하지 않습니다 | mysql 문제. `docker compose ps`, `docker compose logs mysql` | 30분마다 |
+| 디스크 사용량이 N%입니다 | 85% 이상. `df -h /`, `docker image prune` | 6시간마다 |
+| app 에러 로그 N건 | `docker compose logs app \| grep ERROR` | 새 에러가 있을 때 |
+
+- 앞의 세 가지는 정상으로 돌아오면 한 번 더 알린다
+- 재배포하면 컨테이너가 새로 만들어져, 직전 확인 뒤부터 재배포 전까지의 에러는 세지 못한다
+- **서버가 통째로 꺼지면 알림도 오지 않는다.** 외부 접속 감시 서비스로 보완한다
+
 ## 공유 링크 미리보기 확인
 
 `/t/*`는 app이 FE `index.html`에 트리별 메타 태그를 끼워 돌려준다 (#87). app과 web은 같은 커밋에서 함께 빌드되므로 따로 순서를 맞출 필요는 없다. app만 #87 이전 버전으로 되돌리면 공유 링크가 빈 화면이 되니, 되돌릴 때는 Caddyfile의 `handle /t/*` 블록도 함께 지운다.
@@ -192,7 +283,7 @@ APP_IMAGE=pokeletter-app:prev WEB_IMAGE=pokeletter-web:prev docker compose up -d
 배포한 뒤 아래를 확인한다. `<트리ID>`는 실제 트리의 공유 링크에서 가져온다.
 
 ```bash
-# og:title이 "<닉네임> 의 트리에 메시지를 남겨 주세요"이고, FE 스크립트(/assets/...)가 들어 있어야 한다
+# og:title이 "<닉네임>의 트리에 마음을 남겨주세요"이고, FE 스크립트(/assets/...)가 들어 있어야 한다
 curl -s https://<사이트 주소>/t/<트리ID> | grep -E 'og:title|/assets/'
 # 검색 제외 헤더가 있어야 한다: x-robots-tag: noindex, nofollow
 curl -sI https://<사이트 주소>/t/<트리ID> | grep -i x-robots-tag
@@ -202,6 +293,22 @@ curl -m 5 http://<사이트 주소>:8081/
 ```
 
 브라우저로 같은 링크를 열면 트리 화면이 떠야 한다. app 로그에 `FE index.html을 받지 못해`가 계속 남으면 web의 8081 블록이나 `FE_INDEX_URL`(기본 `http://web:8081/index.html`)을 확인한다. FE를 다시 배포하면 app은 5분 안에 새 index.html을 받는다.
+
+## 이용 통계 (GTM → GA4)
+
+FE는 이벤트를 `dataLayer`에 넣기만 한다(기능 정의서 F-ANL). GA4로 보내는 설정은 GTM에서 한 번 한다. 계정에는 2단계 인증을 켠다.
+
+1. [Google Analytics](https://analytics.google.com)에서 속성과 웹 데이터 스트림을 만들고 측정 ID(`G-...`)를 적는다
+   - 데이터 보관 기간: **2개월**
+   - 데이터 스트림의 **향상된 측정은 끈다.** 켜 두면 GA가 트리 ID가 든 주소를 직접 읽는다
+2. [Google Tag Manager](https://tagmanager.google.com)에서 웹 컨테이너를 만들고 ID(`GTM-...`)를 적는다
+3. 변수 → 새 "데이터 영역 변수"를 만든다. 이름과 키를 같게 한다: `page_location`, `page_path`, `page_referrer`, `page_title`, `target_type`, `letter_kind`, `pokemon_dex_no`, `pokemon_name`, `ball_id`, `provider`, `method`, `pick`, `source`, `place`, `page_number`, `error_code`, `button_id`
+4. 태그 "Google 태그": 태그 ID는 측정 ID. 구성 설정에 `send_page_view`=`false`, `page_location`·`page_referrer`·`page_title`은 3의 변수를 넣는다. 트리거는 Initialization - All Pages
+5. 트리거 "맞춤 이벤트": 이벤트 이름 `.+`, **정규 표현식 사용**. "일부 맞춤 이벤트"를 골라 조건을 `Event` "정규 표현식과 일치하지 않음" `^gtm\.`로 둔다
+6. 태그 "Google 애널리틱스: GA4 이벤트": 측정 ID, 이벤트 이름 `{{Event}}`, 이벤트 매개변수에 3의 변수를 모두 넣는다. 단, `source`는 매개변수 이름을 `select_source`로 바꿔 넣는다(값은 `{{source}}`). GA4가 `source`를 유입 경로로 해석하기 때문이다. 트리거는 5
+7. "미리보기"로 확인한 뒤 **제출(게시)** 한다
+8. 서버 `deploy/.env`에 `GTM_ID=GTM-...`를 넣고 web을 다시 빌드한다: `docker compose up -d --build web`
+9. GA4 관리 → 맞춤 정의에서 `pokemon_name`, `pokemon_dex_no`, `target_type`, `button_id`, `error_code` 등을 **맞춤 측정기준(이벤트 범위)**으로 등록한다. 등록하기 전의 값은 보고서에 나오지 않는다
 
 ## 로컬에서 시험
 

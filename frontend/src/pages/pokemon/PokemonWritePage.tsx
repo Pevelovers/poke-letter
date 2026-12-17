@@ -1,7 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useNavigate } from '@tanstack/react-router'
+import { Navigate, useNavigate } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
+import { track } from '@/lib/analytics'
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ApiError } from '@/api/client'
 import {
   ballsQuery,
@@ -18,11 +20,11 @@ import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PixelImage } from '@/components/common/PixelImage'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { LetterForm } from '@/components/message/LetterForm'
+import { BallPicker } from '@/components/picker/BallPicker'
 import { spriteSize } from '@/config/assets'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
 import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
-import { DecorationPager } from '@/components/tree/DecorationPager'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { useRandomInit } from '@/hooks/useRandomInit'
@@ -64,6 +66,7 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
   const ball = balls?.balls.find((item) => item.ballId === draft.ballId)
 
   const [formError, setFormError] = useState<string>()
+  const [pickingBall, setPickingBall] = useState(false)
   // 욕설로 한 번 거절된 내용. 고치지 않고 다시 누르면 막고, 고치면 마스킹을 허용해 보낸다 (POL-FLT-07)
   const [rejected, setRejected] = useState<string | null>(null)
   // 두 번 눌러도 한 번만 보낸다. 상태 갱신을 기다리지 않는 동기 플래그다
@@ -81,6 +84,8 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
     void navigate({ to: '/me' })
   }
 
+  useTrackOnce('letter_start', { target_type: 'pokemon', pokemon_dex_no: dexNo })
+
   const mutation = useMutation({
     mutationFn: (variables: { requestId: string; ballId: number; allowMasking: boolean }) =>
       writePublicLetter(dexNo, {
@@ -89,7 +94,13 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
         ballId: variables.ballId,
         allowMasking: variables.allowMasking,
       }),
-    onSuccess: (result) => {
+    onSuccess: (result, sent) => {
+      track('letter_send', {
+        target_type: 'pokemon',
+        pokemon_dex_no: dexNo,
+        pokemon_name: tree.data?.pokemon.name,
+        ball_id: sent.ballId,
+      })
       const reservedBefore = tree.data?.me?.replyReserved ?? false
       clear(key)
       void queryClient.invalidateQueries({ queryKey: queryKeys.pokemonTrees })
@@ -103,6 +114,11 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
     },
     // 실패하면 쓰던 내용은 그대로 남는다
     onError: (error) => {
+      track('letter_error', {
+        target_type: 'pokemon',
+        pokemon_dex_no: dexNo,
+        error_code: error instanceof ApiError ? error.code : 'NETWORK',
+      })
       if (!(error instanceof ApiError)) {
         setFormError(strings.pokemonWrite.failed)
       } else if (error.status === 401) {
@@ -184,6 +200,7 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
           <FittedTreeScene
             decorations={decorations}
             now={now}
+            pager={data && { page: data.page, onPageChange: setPage }}
             walker={data && { imageUrl: data.pokemon.imageUrl, name, onPress: nextLine }}
             onDecorationClick={(decoration) =>
               setOpenLetter({ letterId: decoration.messageId, nickname: decoration.nickname })
@@ -199,7 +216,6 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
       {tree.isError && !tree.data && (
         <p className="py-20 text-center">{strings.common.networkError}</p>
       )}
-      {data && data.letterCount > 0 && <DecorationPager page={data.page} onPageChange={setPage} />}
       {tree.data?.me && (
         <LetterForm
           id={FORM_ID}
@@ -212,16 +228,20 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
             )
           }
           contentLabel={strings.pokemonWrite.content}
-          contentPlaceholder={strings.pokemonWrite.contentPlaceholder}
+          contentPlaceholder={name ? strings.pokemonWrite.contentPlaceholder(name) : ''}
           content={draft.content}
           onContentChange={(content) => update(key, { content })}
           picks={[
             {
-              link: (props) => (
-                <Link
-                  to="/pokemon/$dexNo/write/ball"
-                  params={{ dexNo: String(dexNo) }}
-                  {...props}
+              onToggle: () => setPickingBall((open) => !open),
+              open: pickingBall,
+              panel: (
+                <BallPicker
+                  selectedId={draft.ballId}
+                  onSelect={(picked) => {
+                    update(key, { ballId: picked.ballId })
+                    setPickingBall(false)
+                  }}
                 />
               ),
               label: strings.pokemonWrite.ball,

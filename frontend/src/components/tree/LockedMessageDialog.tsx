@@ -1,11 +1,6 @@
 import { DeleteMessageButton } from '@/components/tree/DeleteMessageButton'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { ContentDialog } from '@/components/common/ContentDialog'
+import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { strings } from '@/config/strings'
 
 interface LockedMessageDialogProps {
@@ -28,21 +23,19 @@ export function LockedMessageDialog({
   onDeleted,
 }: LockedMessageDialogProps) {
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="flex flex-col items-center gap-3 text-center sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="text-lg">{strings.message.from(nickname)}</DialogTitle>
-          <DialogDescription>{strings.me.lockedMessage}</DialogDescription>
-        </DialogHeader>
-        <DeleteMessageButton
-          treeId={treeId}
-          messageId={messageId}
-          onDeleted={() => {
-            onDeleted?.()
-            onClose()
-          }}
-        />
-      </DialogContent>
-    </Dialog>
+    <ContentDialog onClose={onClose} className="items-center text-center">
+      <DialogHeader>
+        <DialogTitle className="text-lg">{strings.message.from(nickname)}</DialogTitle>
+        <DialogDescription>{strings.me.lockedMessage}</DialogDescription>
+      </DialogHeader>
+      <DeleteMessageButton
+        treeId={treeId}
+        messageId={messageId}
+        onDeleted={() => {
+          onDeleted?.()
+          onClose()
+        }}
+      />
+    </ContentDialog>
   )
 }

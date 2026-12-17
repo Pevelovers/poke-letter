@@ -17,7 +17,7 @@ describe('MyTreePage', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
     await userEvent.click(screen.getByRole('button', { name: /의 트리 만들기/ }))
 
-    expect(await screen.findByRole('heading', { name: '지우 의 트리' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '지우의 트리' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '공유하기' })).toBeInTheDocument()
     // 장식 수 문구는 없앴다. 트리 장식은 목록으로 확인한다 (#234)
     expect(screen.queryByText(/장식 \d+개/)).not.toBeInTheDocument()
@@ -36,7 +36,7 @@ describe('MyTreePage', () => {
     await userEvent.type(input, '지우')
     await userEvent.click(screen.getByRole('button', { name: '확인' }))
     await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
-    expect(screen.getByRole('button', { name: '지우 의 트리 만들기' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '지우의 트리 만들기' })).toBeEnabled()
 
     await userEvent.type(input, '개')
     expect(screen.getByRole('button', { name: '트리 만들기' })).toBeDisabled()
@@ -48,10 +48,10 @@ describe('MyTreePage', () => {
     await userEvent.type(await screen.findByLabelText('닉네임'), '지우')
     await userEvent.click(screen.getByRole('button', { name: '확인' }))
     // 확인하면 문구는 바뀌지만, 체크하기 전에는 꺼져 있다
-    expect(screen.getByRole('button', { name: '지우 의 트리 만들기' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '지우의 트리 만들기' })).toBeDisabled()
 
     await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
-    expect(screen.getByRole('button', { name: '지우 의 트리 만들기' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '지우의 트리 만들기' })).toBeEnabled()
   })
 
   it('처리방침 보기를 누르면 화면 이동 없이 본문을 보여 준다', async () => {
@@ -74,9 +74,9 @@ describe('MyTreePage', () => {
     await userEvent.type(await screen.findByLabelText('닉네임'), '지우')
     await userEvent.click(screen.getByRole('button', { name: '확인' }))
     await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
-    await userEvent.dblClick(screen.getByRole('button', { name: '지우 의 트리 만들기' }))
+    await userEvent.dblClick(screen.getByRole('button', { name: '지우의 트리 만들기' }))
 
-    await screen.findByRole('heading', { name: '지우 의 트리' })
+    await screen.findByRole('heading', { name: '지우의 트리' })
     expect(
       spy.mock.calls.filter(([path, options]) => path === '/trees' && options?.method === 'POST'),
     ).toHaveLength(1)

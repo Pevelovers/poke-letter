@@ -39,7 +39,7 @@ public class User {
 
 	/**
 	 * 트리 주인 닉네임, 1~10자 (POL-TRE-02). 로그인 직후에는 없고 트리를 만들 때 한 번 정한다. 필터를 통과한 값만
-	 * 저장한다 (POL-FLT-06). 화면에는 "{닉네임} 의 트리"로 보인다.
+	 * 저장한다 (POL-FLT-06). 화면에는 "{닉네임}의 트리"로 보인다.
 	 */
 	@Column(length = 10)
 	private String nickname;

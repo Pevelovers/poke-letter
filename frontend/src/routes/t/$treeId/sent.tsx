@@ -19,6 +19,6 @@ export const Route = createFileRoute('/t/$treeId/sent')({
 
 function SentRoute() {
   const { treeId } = Route.useParams()
-  const { pokemon, shiny, ball } = Route.useSearch()
-  return <SentPage treeId={treeId} pokemon={pokemon} shiny={shiny} ballId={ball} />
+  const { pokemon, shiny } = Route.useSearch()
+  return <SentPage treeId={treeId} pokemon={pokemon} shiny={shiny} />
 }

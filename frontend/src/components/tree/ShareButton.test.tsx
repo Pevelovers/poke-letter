@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import { ShareButton } from './ShareButton'
 
-const URL = `${window.location.origin}/t/aB3dE5fG7h`
+const sharedUrl = (method: string) => `${window.location.origin}/t/aB3dE5fG7h?s=${method}f`
 
 function mockPointer(coarse: boolean) {
   vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: coarse } as MediaQueryList))
@@ -31,7 +31,13 @@ describe('ShareButton', () => {
       value: { writeText },
       configurable: true,
     })
-    render(<ShareButton treeId="aB3dE5fG7h" treeName="지우의 트리" />)
+    render(
+      <ShareButton
+        path="/t/aB3dE5fG7h"
+        title="지우의 트리에 마음을 남겨주세요"
+        targetType="friend"
+      />,
+    )
     return user
   }
 
@@ -42,7 +48,7 @@ describe('ShareButton', () => {
     await user.click(screen.getByRole('button', { name: '공유하기' }))
 
     expect(share).not.toHaveBeenCalled()
-    expect(writeText).toHaveBeenCalledWith(URL)
+    expect(writeText).toHaveBeenCalledWith(sharedUrl('c'))
     expect(await screen.findByText('링크를 복사했어요')).toBeInTheDocument()
   })
 
@@ -52,7 +58,10 @@ describe('ShareButton', () => {
 
     await user.click(screen.getByRole('button', { name: '공유하기' }))
 
-    expect(share).toHaveBeenCalledWith({ title: '지우의 트리에 메시지를 남겨 주세요', url: URL })
+    expect(share).toHaveBeenCalledWith({
+      title: '지우의 트리에 마음을 남겨주세요',
+      url: sharedUrl('w'),
+    })
     expect(writeText).not.toHaveBeenCalled()
   })
 
@@ -64,6 +73,6 @@ describe('ShareButton', () => {
     await user.click(screen.getByRole('button', { name: '공유하기' }))
 
     expect(await screen.findByText(/복사하지 못했어요/)).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: '공유 링크' })).toHaveValue(URL)
+    expect(screen.getByRole('textbox', { name: '공유 링크' })).toHaveValue(sharedUrl('c'))
   })
 })

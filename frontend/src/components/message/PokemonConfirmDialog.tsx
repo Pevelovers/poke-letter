@@ -1,16 +1,11 @@
+import { useEffect } from 'react'
+
+import { track } from '@/lib/analytics'
 import type { Character } from '@/api/types'
 import { PixelImage } from '@/components/common/PixelImage'
 import { Sparkle } from '@/components/common/Sparkle'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
+import { AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 
@@ -32,50 +27,46 @@ export function PokemonConfirmDialog({
   onConfirm,
   onCancel,
 }: PokemonConfirmDialogProps) {
+  // 고르거나 랜덤으로 뽑아 색이 다른 포켓몬이 나오면 한 번 센다
+  useEffect(() => {
+    if (!candidate?.shiny) return
+    const { dexNo, name } = candidate.character
+    track('shiny_win', { pokemon_dex_no: dexNo, pokemon_name: name, source: 'choose' })
+  }, [candidate])
+
   return (
-    <AlertDialog open={candidate !== null} onOpenChange={(open) => !open && onCancel()}>
-      {/* size="sm"이면 PC 폭에서도 왼쪽 정렬로 바뀌지 않고 가운데 정렬을 유지한다 */}
-      <AlertDialogContent size="sm">
-        {candidate && (
+    <ConfirmDialog
+      open={candidate !== null}
+      onClose={onCancel}
+      header={
+        candidate && (
           <>
-            <AlertDialogHeader className="place-items-center text-center">
-              <Sparkle active={candidate.shiny}>
-                <PixelImage
-                  src={
-                    candidate.shiny
-                      ? candidate.character.shinyImageUrl
-                      : candidate.character.imageUrl
-                  }
-                  alt={candidate.character.name}
-                  width={spriteSize.pokemon.width}
-                  height={spriteSize.pokemon.height}
-                  scale={2}
-                  loading="eager"
-                />
-              </Sparkle>
-              <AlertDialogDescription className="font-game text-2xl text-foreground">
-                {candidate.shiny
-                  ? strings.picker.shinyName(candidate.character.name)
-                  : candidate.character.name}
-              </AlertDialogDescription>
-              <AlertDialogTitle className="text-xl font-normal">
-                {strings.picker.confirmTitle}
-              </AlertDialogTitle>
-            </AlertDialogHeader>
-            <AlertDialogFooter className="grid grid-cols-2 gap-2">
-              <AlertDialogCancel className="h-11 font-game text-base">
-                {strings.picker.no}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                className="h-11 font-game text-base"
-                onClick={() => onConfirm(candidate)}
-              >
-                {strings.picker.yes}
-              </AlertDialogAction>
-            </AlertDialogFooter>
+            <Sparkle active={candidate.shiny}>
+              <PixelImage
+                src={
+                  candidate.shiny ? candidate.character.shinyImageUrl : candidate.character.imageUrl
+                }
+                alt={candidate.character.name}
+                width={spriteSize.pokemon.width}
+                height={spriteSize.pokemon.height}
+                scale={2}
+                loading="eager"
+              />
+            </Sparkle>
+            <AlertDialogDescription className="font-game text-2xl text-foreground">
+              {candidate.shiny
+                ? strings.picker.shinyName(candidate.character.name)
+                : candidate.character.name}
+            </AlertDialogDescription>
+            <AlertDialogTitle className="text-xl font-normal">
+              {strings.picker.confirmTitle}
+            </AlertDialogTitle>
           </>
-        )}
-      </AlertDialogContent>
-    </AlertDialog>
+        )
+      }
+      cancelLabel={strings.picker.no}
+      confirmLabel={strings.picker.yes}
+      onConfirm={() => candidate && onConfirm(candidate)}
+    />
   )
 }

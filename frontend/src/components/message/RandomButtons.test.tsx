@@ -44,7 +44,7 @@ describe('작성 화면의 랜덤 버튼 (#236)', () => {
     expect(useDraftStore.getState().drafts.demoTree01?.characterId).toBe(initial)
     await userEvent.click(within(dialog).getByRole('button', { name: '예' }))
 
-    expect(await screen.findByText('이상해씨 · 이로치')).toBeInTheDocument()
+    expect(await screen.findByText('색이 다른 이상해씨')).toBeInTheDocument()
     expect(useDraftStore.getState().drafts.demoTree01).toMatchObject({
       characterId: 100,
       shiny: true,
@@ -74,7 +74,10 @@ describe('작성 화면의 랜덤 버튼 (#236)', () => {
     renderRoute('/t/demoTree01/write')
     const button = await screen.findByRole('button', { name: '볼을 랜덤으로 고르기' })
     await vi.waitFor(() => expect(button).toBeEnabled())
-    const before = useDraftStore.getState().drafts.demoTree01?.ballId
+    // 화면을 열 때 무작위로 채운 볼이 우연히 겹치지 않게 첫 번째 볼(몬스터볼)로 정해 둔다
+    await vi.waitFor(() => expect(useDraftStore.getState().drafts.demoTree01?.ballId).toBeTruthy())
+    useDraftStore.getState().update('demoTree01', { ballId: 4 })
+    const before = 4
     // 볼이 하나가 아니므로, 지금 볼과 다른 볼이 나올 때까지 난수를 지정한다
     mockRandomValues([5])
 

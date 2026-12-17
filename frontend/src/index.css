@@ -299,9 +299,14 @@
 .pokemon-jump {
   animation: pokemon-jump 0.9s linear;
 }
+/* 편지를 보낸 뒤: 제자리에서 계속 뛴다 */
+.pokemon-jump-loop {
+  animation: pokemon-jump 0.9s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   .pokemon-hop,
-  .pokemon-jump {
+  .pokemon-jump,
+  .pokemon-jump-loop {
     animation: none;
   }
 }
@@ -399,4 +404,21 @@
   select {
     font-size: 16px;
   }
+}
+
+/*
+ * 우표 (유나이트 트리 장식). 가장자리를 반지름 --r 의 반원 톱니로 잘라 낸다.
+ * 왼쪽 절반은 주황, 오른쪽 절반은 보라다. 마스크가 그림자도 자르므로 그림자는 바깥 요소에 준다
+ */
+.stamp {
+  --r: 4px;
+
+  width: 60px;
+  height: 60px;
+  padding: var(--r);
+  background: linear-gradient(90deg, #fb7a24 50%, #8346e5 50%);
+  mask:
+    radial-gradient(50% 50%, #0000 66%, #000 67%) round var(--r) var(--r) / calc(2 * var(--r))
+      calc(2 * var(--r)),
+    conic-gradient(#000 0 0) content-box;
 }

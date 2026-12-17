@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ApiError } from '@/api/client'
 import { configQuery, treeQuery } from '@/api/queries'
 import type { Decoration } from '@/api/types'
@@ -11,7 +12,6 @@ import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { NoIndex } from '@/components/common/NoIndex'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { Button } from '@/components/ui/button'
-import { DecorationPager } from '@/components/tree/DecorationPager'
 import { PokemonPeekDialog } from '@/components/tree/PokemonPeekDialog'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
@@ -26,6 +26,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...treeQuery(treeId, page), placeholderData: keepPreviousData })
   useRevealRefetch(config?.revealAt, tree.data?.revealed)
+  useTrackOnce('error_view', { error_code: 'TREE_FULL' }, tree.data?.full === true)
 
   if (tree.error instanceof ApiError && tree.error.status === 404) {
     return <TreeNotFound />
@@ -52,6 +53,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
           <FittedTreeScene
             decorations={tree.data.decorations}
             now={now}
+            pager={{ page: tree.data.page, onPageChange: setPage }}
             // 공개 후 볼을 누르면 담긴 포켓몬을 보여 준다. 내용은 주인만 읽는다 (#72)
             onDecorationClick={tree.data.revealed ? setPeek : undefined}
           />
@@ -66,7 +68,6 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
         <>
           <h1 className="sr-only">{strings.common.treeTitle(tree.data.ownerNickname)}</h1>
           {peek && <PokemonPeekDialog decoration={peek} onClose={() => setPeek(null)} />}
-          <DecorationPager page={tree.data.page} onPageChange={setPage} />
 
           {tree.data.full ? (
             // 가득 찬 트리는 버튼 대신 안내만 보여 준다 (D-03, F-TRE-09)
@@ -75,7 +76,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
             </p>
           ) : (
             <PixelActionButton asChild>
-              <Link to="/t/$treeId/write" params={{ treeId }}>
+              <Link to="/t/$treeId/write" params={{ treeId }} data-track="write_entry_friend">
                 {strings.treeView.leaveMessage}
               </Link>
             </PixelActionButton>
@@ -97,6 +98,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
 
 /** 없는 트리 (오타, 탈퇴한 트리). US-03 E6 */
 function TreeNotFound() {
+  useTrackOnce('error_view', { error_code: 'TREE_NOT_FOUND' })
   return (
     <PageLayout className="items-center justify-center gap-3 text-center">
       <NoIndex />

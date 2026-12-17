@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
+import { strings } from '@/config/strings'
 import { mockLogin } from '@/api/mock/handlers'
 import type { PokemonTreeResponse, WritePublicLetterRequest } from '@/api/types'
 import { renderRoute } from '@/test/render'
@@ -61,7 +62,7 @@ describe('포켓몬에게 편지 쓰기', () => {
     renderRoute('/pokemon/7/write')
 
     await screen.findByLabelText('편지')
-    expect(screen.getByRole('banner')).toHaveTextContent('— 꼬부기 의 트리')
+    expect(screen.getByRole('banner')).toHaveTextContent('— 꼬부기의 트리')
     expect(screen.getByTestId('scene-background')).toBeInTheDocument()
     const random = screen.getByRole('button', { name: '볼을 랜덤으로 고르기' })
     await waitFor(() => expect(random).toBeEnabled())
@@ -72,7 +73,8 @@ describe('포켓몬에게 편지 쓰기', () => {
     const { router } = renderRoute('/pokemon/7/write')
 
     expect(await screen.findByText(/이번 시간대에 3\/3통 더 보낼 수 있어요/)).toBeInTheDocument()
-    expect(screen.getByText('보내는 사람: 지우')).toBeInTheDocument()
+    // 닉네임은 /me 응답에서 오고, 위의 한도 안내(트리 응답)보다 늦게 올 수 있다
+    expect(await screen.findByText('보내는 사람: 지우')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('편지'), '꼬부기야 메리 크리스마스!')
     await userEvent.click(screen.getByRole('button', { name: '보내기' }))
 
@@ -81,6 +83,17 @@ describe('포켓몬에게 편지 쓰기', () => {
     ).toBeInTheDocument()
     // 답장이 온다는 것은 알리지 않는다 (서프라이즈)
     expect(screen.queryByText(/답장/)).not.toBeInTheDocument()
+
+    // 제자리에서 계속 뛰고, 누르면 기뻐하는 대사로 바뀐다
+    const walker = screen.getByRole('button', { name: '꼬부기 점프시키기' })
+    expect(walker).toHaveClass('pokemon-jump-loop')
+    await userEvent.click(walker)
+    const cheers = strings.pokemonSent.cheerLines.map((line) => line('꼬부기'))
+    expect(
+      screen.getByText(
+        (_, element) => element?.tagName === 'P' && cheers.includes(element.textContent ?? ''),
+      ),
+    ).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('link', { name: '꼬부기 트리 보기' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/pokemon/7'))

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 
+import { track } from '@/lib/analytics'
 import { ApiError } from '@/api/client'
 import { createTree, queryKeys } from '@/api/queries'
 import { PixelActionButton } from '@/components/common/PixelActionButton'
@@ -29,7 +30,10 @@ export function CreateTreeForm() {
 
   const mutation = useMutation({
     mutationFn: createTree,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.me }),
+    onSuccess: () => {
+      track('tree_create')
+      return queryClient.invalidateQueries({ queryKey: queryKeys.me })
+    },
     onError: (cause) => {
       // 거절돼도 입력한 닉네임은 지우지 않아 바로 고칠 수 있게 한다 (US-01 E1)
       if (cause instanceof ApiError && cause.code === 'INAPPROPRIATE_NICKNAME') {
