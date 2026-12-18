@@ -36,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -55,6 +56,9 @@ class MessageBoxApiTests {
 
 	/** 2026-12-25T00:00:00+09:00 */
 	private static final Instant REVEAL = Instant.parse("2026-12-24T15:00:00Z");
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	@Autowired
 	MockMvc mockMvc;
@@ -99,15 +103,15 @@ class MessageBoxApiTests {
 	// --- 열어 보기
 
 	@Test
-	void 트리_주인은_공개_후에_내용과_포켓몬을_오래된_순으로_본다() throws Exception {
-		Message first = add(tree, "이슬", "메리 크리스마스!", true);
+	void 트리_주인은_공개_후에_내용과_포켓몬을_최신순으로_본다() throws Exception {
 		add(tree, "웅이", "새해 복 많이", false);
+		Message latest = add(tree, "이슬", "메리 크리스마스!", true);
 
 		mockMvc.perform(get("/api/v1/trees/{treeId}/messages", tree.getPublicId()).with(loginAs(owner)))
 			.andExpect(status().isOk())
 			.andExpect(header().string("Cache-Control", "no-store"))
 			.andExpect(jsonPath("$.messages", hasSize(2)))
-			.andExpect(jsonPath("$.messages[0].messageId").value(first.getId()))
+			.andExpect(jsonPath("$.messages[0].messageId").value(latest.getId()))
 			.andExpect(jsonPath("$.messages[0].nickname").value("이슬"))
 			.andExpect(jsonPath("$.messages[0].content").value("메리 크리스마스!"))
 			.andExpect(jsonPath("$.messages[0].shiny").value(true))
@@ -130,13 +134,15 @@ class MessageBoxApiTests {
 			add(tree, "작성자" + i, "내용", false);
 		}
 
+		jdbc.update("update messages set created_at = ? where tree_id = ?", "2026-12-24 12:00:00", tree.getId());
+
 		mockMvc
 			.perform(get("/api/v1/trees/{treeId}/messages", tree.getPublicId()).param("page", "2")
 				.param("size", "2")
 				.with(loginAs(owner)))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.messages", hasSize(1)))
-			.andExpect(jsonPath("$.messages[0].nickname").value("작성자4"))
+			.andExpect(jsonPath("$.messages[0].nickname").value("작성자0"))
 			.andExpect(jsonPath("$.page.totalPages").value(3));
 	}
 

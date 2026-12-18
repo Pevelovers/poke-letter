@@ -206,7 +206,11 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
         revealed,
         messageCount: tree.messages.length,
         full: tree.messages.length >= MAX_MESSAGES,
-        decorations: tree.messages
+        decorations: [...tree.messages]
+          .sort(
+            (a, b) =>
+              Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.messageId - a.messageId,
+          )
           .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
           .map((message) => ({
             messageId: message.messageId,

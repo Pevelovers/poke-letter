@@ -62,7 +62,7 @@ public final class TreeDtos {
 	 * @param hideMessageCount 주인이 설정한 방문자용 편지 수 비공개 여부
 	 * @param messageCount 받은 메시지 수
 	 * @param full 메시지가 최대치(200개)면 {@code true} (F-TRE-09)
-	 * @param decorations 이 페이지의 장식. 오래된 순 (POL-TRE-04)
+	 * @param decorations 이 페이지의 장식. 최신순 (POL-TRE-04)
 	 * @param companions 트리 옆 포켓몬. 현재 빈 배열 (#110)
 	 * @param replies 포켓몬 답장 장식. 트리 주인에게만 넣고 방문자 응답에는 필드째 없다 (POL-PUB-08). 페이지 없이 전부,
 	 * {@code repliedAt} 오름차순. 공개 전에는 빈 배열이다

@@ -18,8 +18,8 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
 	@EntityGraph(attributePaths = { "ball", "character" })
 	Optional<Message> findByTreeIdAndRequestId(Long treeId, String requestId);
 
-	/** 트리 화면의 장식 한 페이지. 오래된 순 (POL-TRE-04). 볼과 캐릭터를 함께 읽는다. */
+	/** 트리 화면의 장식 한 페이지. 최신순 (POL-TRE-04). 볼과 캐릭터를 함께 읽는다. */
 	@EntityGraph(attributePaths = { "ball", "character" })
-	Page<Message> findByTreeIdOrderByCreatedAtAscIdAsc(Long treeId, Pageable pageable);
+	Page<Message> findByTreeIdOrderByCreatedAtDescIdDesc(Long treeId, Pageable pageable);
 
 }
