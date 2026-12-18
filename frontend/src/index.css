@@ -468,8 +468,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .delibird-hop,
-  .snowflake {
+  .delibird-hop {
     animation: none;
   }
 }
