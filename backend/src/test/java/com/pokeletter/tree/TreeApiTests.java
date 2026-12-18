@@ -321,17 +321,17 @@ class TreeApiTests {
 	}
 
 	@Test
-	void 장식은_오래된_순으로_10개씩_넘겨_본다() throws Exception {
+	void 장식은_최신순으로_10개씩_넘겨_본다() throws Exception {
 		Tree tree = treeOf("지우");
 		List<Message> messages = addMessages(tree, 11);
 
 		mockMvc.perform(get("/api/v1/trees/{treeId}", tree.getPublicId()))
 			.andExpect(jsonPath("$.decorations", hasSize(10)))
-			.andExpect(jsonPath("$.decorations[0].messageId").value(messages.getFirst().getId()))
+			.andExpect(jsonPath("$.decorations[0].messageId").value(messages.getLast().getId()))
 			.andExpect(jsonPath("$.messageCount").value(11))
 			.andExpect(jsonPath("$.page.totalPages").value(2));
 		mockMvc.perform(get("/api/v1/trees/{treeId}", tree.getPublicId()).param("page", "1"))
-			.andExpect(jsonPath("$.decorations[*].messageId").value(contains(messages.getLast().getId().intValue())))
+			.andExpect(jsonPath("$.decorations[*].messageId").value(contains(messages.getFirst().getId().intValue())))
 			.andExpect(jsonPath("$.page.number").value(1));
 	}
 

@@ -199,7 +199,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 
 **주인 또는 공개 트리 응답**
 
-쿼리: `page` (0부터, 기본 0), 페이지당 10개 (A-04)
+쿼리: `page` (0부터, 기본 0), 페이지당 10개 (A-04). 친구 편지 장식은 최신순(`createdAt DESC, messageId DESC`)으로 정렬한 뒤 페이지를 나눈다.
 
 ```json
 {
@@ -319,7 +319,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 ### `GET /trees/{treeId}/messages` — 메시지 열어 보기 (트리 주인)
 
-쿼리: `page`(0부터), `size`(기본 20, 1~50. 범위 밖이면 `400 INVALID_INPUT`). 오래된 순(`createdAt`, 같으면 먼저 저장된 순) (POL-TRE-04)
+쿼리: `page`(0부터), `size`(기본 20, 1~50. 범위 밖이면 `400 INVALID_INPUT`). 최신순(`createdAt DESC, messageId DESC`) (POL-TRE-04)
 
 공개 전 → `403 NOT_REVEALED`
 공개 후 →

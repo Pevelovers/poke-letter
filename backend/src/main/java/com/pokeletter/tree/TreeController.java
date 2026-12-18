@@ -77,7 +77,7 @@ class TreeController {
 	}
 
 	@Operation(summary = "트리 보기",
-			description = "비공개 방문자는 page와 공개 시각에 관계없이 무작위 볼 10개만 받고 편지 수, 페이지, 답장은 생략한다. 그 외에는 장식을 오래된 순으로 10개씩 제공한다 (POL-TRE-04). "
+			description = "비공개 방문자는 page와 공개 시각에 관계없이 무작위 볼 10개만 받고 편지 수, 페이지, 답장은 생략한다. 그 외에는 장식을 최신순으로 10개씩 제공한다 (POL-TRE-04). "
 					+ "메시지 내용은 공개 여부와 상관없이 없고, 공개 전에는 장식의 character가 null이다 (POL-RVL-01, 03). "
 					+ "공개 시각 경계에서 캐시된 응답을 쓰지 않도록 Cache-Control: no-store")
 	@ApiResponse(responseCode = "200", description = "성공")

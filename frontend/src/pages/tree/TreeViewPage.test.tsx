@@ -44,6 +44,8 @@ describe('TreeViewPage', () => {
     const title = await screen.findByRole('heading', { name: '지우의 트리' })
     expect(screen.getByRole('link', { name: '메인으로' })).toHaveAttribute('href', '/')
     expect(title).toHaveClass('sr-only')
+    const ornaments = within(screen.getByRole('list', { name: '장식' })).getAllByRole('listitem')
+    expect(within(ornaments[0]).getByLabelText('썰매의 장식')).toBeInTheDocument()
     expect(screen.queryByText(/장식 \d+개/)).not.toBeInTheDocument()
     expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(10)
     expect(screen.getByRole('link', { name: '편지 남기기' })).toHaveAttribute(
@@ -63,6 +65,7 @@ describe('TreeViewPage', () => {
 
   it('공개 전에는 볼만 달고, 이로치가 든 볼은 반짝인다', async () => {
     renderRoute('/t/demoTree01')
+    await userEvent.click(await screen.findByRole('button', { name: '다음 장식' }))
 
     const shinyOrnament = await screen.findByLabelText('피카츄친구의 장식 (색이 다른 포켓몬)')
     expect(shinyOrnament.querySelector('[data-shiny="true"]')).not.toBeNull()
@@ -73,6 +76,7 @@ describe('TreeViewPage', () => {
   it('공개 후에도 볼을 달고, 볼을 누르면 포켓몬과 이름만 보여 준다 (내용 없음)', async () => {
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/t/demoTree01')
+    await userEvent.click(await screen.findByRole('button', { name: '다음 장식' }))
 
     // 트리에는 포켓몬이 아니라 볼이 그대로 달려 있다
     expect((await screen.findAllByRole('img', { name: '몬스터볼' })).length).toBeGreaterThan(0)
@@ -93,6 +97,7 @@ describe('TreeViewPage', () => {
   it('이로치 볼을 누르면 이로치 이미지를 보여 준다', async () => {
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/t/demoTree01')
+    await userEvent.click(await screen.findByRole('button', { name: '다음 장식' }))
 
     await userEvent.click(await screen.findByLabelText('피카츄친구의 장식 (색이 다른 포켓몬)'))
 

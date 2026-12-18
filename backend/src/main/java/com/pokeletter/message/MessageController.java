@@ -67,7 +67,7 @@ class MessageController {
 	}
 
 	@Operation(summary = "메시지 열어 보기",
-			description = "트리 주인만 공개 후에 본다 (POL-RVL-01, 03). 오래된 순 (POL-TRE-04). 로그인 필요")
+			description = "트리 주인만 공개 후에 본다 (POL-RVL-01, 03). 최신순 (POL-TRE-04). 로그인 필요")
 	@ApiResponse(responseCode = "200", description = "성공")
 	@ApiResponse(responseCode = "400", description = "page가 음수이거나 size가 1~50 밖 (INVALID_INPUT)")
 	@ApiResponse(responseCode = "401", description = "로그인 필요 (UNAUTHORIZED)")

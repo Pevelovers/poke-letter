@@ -185,7 +185,7 @@ class TreeService {
 			return new PrivateTreeResponse(publicId, tree.getOwner().getNickname(), false, revealed, true, full,
 					randomDecorations(), List.of());
 		}
-		Page<Message> messages = messageRepository.findByTreeIdOrderByCreatedAtAscIdAsc(tree.getId(),
+		Page<Message> messages = messageRepository.findByTreeIdOrderByCreatedAtDescIdDesc(tree.getId(),
 				PageRequest.of(page, PAGE_SIZE));
 		long messageCount = messages.getTotalElements();
 		List<Decoration> decorations = messages.stream().map(message -> toDecoration(message, revealed)).toList();

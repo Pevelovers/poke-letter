@@ -19,16 +19,16 @@ describe('임시 시계 (목 모드 테스트 도구)', () => {
   it('"12/25로"를 누르면 공개 후 화면으로 바뀌고, "오늘로"로 되돌아온다', async () => {
     renderRoute('/t/demoTree01')
     // 공개 전에는 볼을 눌러도 열리지 않아 버튼이 아니다. 공개 후에는 볼이 눌리는 버튼이 된다 (디데이 표시는 없앴다, #234)
-    await screen.findByLabelText('이슬의 장식')
-    expect(screen.queryByRole('button', { name: '이슬의 장식' })).not.toBeInTheDocument()
+    await screen.findByLabelText('썰매의 장식')
+    expect(screen.queryByRole('button', { name: '썰매의 장식' })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '12/25로' }))
-    expect(await screen.findByRole('button', { name: '이슬의 장식' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '썰매의 장식' })).toBeInTheDocument()
     expect(screen.getByText(/임시 시각 12\. 25\. 00:00/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: '오늘로' }))
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: '이슬의 장식' })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('button', { name: '썰매의 장식' })).not.toBeInTheDocument(),
     )
   })
 

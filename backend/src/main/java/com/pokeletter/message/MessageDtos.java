@@ -42,7 +42,7 @@ public final class MessageDtos {
 			CharacterView character, BallView ball, String createdAt) {
 	}
 
-	/** {@code GET /api/v1/trees/{treeId}/messages} 응답. 오래된 순 (POL-TRE-04). */
+	/** {@code GET /api/v1/trees/{treeId}/messages} 응답. 최신순 (POL-TRE-04). */
 	public record MessagePage(List<MessageView> messages, PageInfo page) {
 	}
 

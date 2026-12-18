@@ -48,12 +48,12 @@ public class MessageBoxService {
 		this.clock = clock;
 	}
 
-	/** 내 트리의 메시지 목록. 오래된 순이고, 같은 시각이면 먼저 저장된 순이다. */
+	/** 내 트리의 메시지 목록. 최신순이고, 같은 시각이면 나중에 저장된 순이다. */
 	@Transactional(readOnly = true)
 	public MessagePage list(String publicTreeId, Long viewerId, int page, int size) {
 		Tree tree = ownedTree(publicTreeId, viewerId);
 		requireRevealed();
-		Page<Message> messages = messageRepository.findByTreeIdOrderByCreatedAtAscIdAsc(tree.getId(),
+		Page<Message> messages = messageRepository.findByTreeIdOrderByCreatedAtDescIdDesc(tree.getId(),
 				PageRequest.of(page, size));
 		return new MessagePage(messages.stream().map(MessageBoxService::toView).toList(),
 				new PageInfo(page, size, messages.getTotalPages()));
