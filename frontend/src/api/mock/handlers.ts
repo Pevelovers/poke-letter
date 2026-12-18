@@ -152,6 +152,24 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     },
   ],
   [
+    'PATCH',
+    /^\/trees\/([A-Za-z0-9]{10})\/settings$/,
+    (state, [treeId], body) => {
+      const tree = state.trees[treeId]
+      if (!tree?.ownerProvider || tree.ownerProvider !== state.provider || state.loggedOut) {
+        throw new ApiError(403, { code: 'FORBIDDEN', message: '권한이 없어요.' })
+      }
+      const hideMessageCount = (body as { hideMessageCount?: unknown })?.hideMessageCount
+      if (typeof hideMessageCount !== 'boolean')
+        throw new ApiError(400, { code: 'INVALID_INPUT', message: '입력값을 확인해 주세요.' })
+      saveMockState({
+        ...state,
+        trees: { ...state.trees, [treeId]: { ...tree, hideMessageCount } },
+      })
+      return { hideMessageCount }
+    },
+  ],
+  [
     'GET',
     /^\/trees\/([A-Za-z0-9]{10})$/,
     (state, [treeId], _body, query): TreeResponse => {
@@ -165,9 +183,25 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const totalPages = Math.max(1, Math.ceil(tree.messages.length / PAGE_SIZE))
       const revealed = isMockRevealed(REVEAL_AT)
       const isOwner = tree.ownerProvider !== null && tree.ownerProvider === state.provider
+      const hideMessageCount = tree.hideMessageCount ?? false
+      if (hideMessageCount && !isOwner) {
+        return {
+          treeId,
+          ownerNickname: tree.ownerNickname,
+          isOwner,
+          hideMessageCount,
+          revealed,
+          full: tree.messages.length >= MAX_MESSAGES,
+          companions: [],
+          decorations: Array.from({ length: PAGE_SIZE }, () => ({
+            ball: mockBalls[Math.floor(Math.random() * mockBalls.length)],
+          })),
+        }
+      }
       return {
         treeId: tree.treeId,
         ownerNickname: tree.ownerNickname,
+        hideMessageCount,
         isOwner,
         revealed,
         messageCount: tree.messages.length,

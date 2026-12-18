@@ -10,6 +10,7 @@ import { isDaytimeInSeoul } from '@/lib/time'
 import { LANDING_TREE_SCALE, TREE_SCENE_HEIGHT } from '@/lib/tree-geometry'
 import { cn } from '@/lib/utils'
 
+import { BallImage } from '@/components/tree/BallImage'
 import { Ornament } from './Ornament'
 
 /**
@@ -56,7 +57,7 @@ const treeStyle = {
 } as CSSProperties
 
 interface TreeSceneProps {
-  decorations?: Decoration[]
+  decorations?: (Decoration | Pick<Decoration, 'ball'>)[]
   /** 볼 대신 트리에 달 장식 (유나이트 우표). 주면 `decorations` 대신 같은 자리에 순서대로 단다 */
   ornaments?: ReadonlyArray<{ key: number; node: ReactNode }>
   /** 장식 자리. 볼보다 큰 장식을 달 때 바꾼다. 좌표 기준은 `SLOTS`와 같고 트리 밖으로 나가도 된다 */
@@ -91,16 +92,29 @@ export function TreeScene({
   const [treeImageFailed, setTreeImageFailed] = useState(false)
   const items =
     ornaments ??
-    decorations.map((decoration) => ({
-      key: decoration.messageId,
-      node: (
-        <Ornament
-          decoration={decoration}
-          size={BALL_SIZE}
-          onClick={onDecorationClick && (() => onDecorationClick(decoration))}
-        />
-      ),
-    }))
+    decorations.map((decoration, index) =>
+      'messageId' in decoration
+        ? {
+            key: decoration.messageId,
+            node: (
+              <Ornament
+                decoration={decoration}
+                size={BALL_SIZE}
+                onClick={onDecorationClick && (() => onDecorationClick(decoration))}
+              />
+            ),
+          }
+        : {
+            key: index,
+            node: (
+              <BallImage
+                src={decoration.ball.imageUrl}
+                alt={decoration.ball.name}
+                size={BALL_SIZE}
+              />
+            ),
+          },
+    )
 
   return (
     <div

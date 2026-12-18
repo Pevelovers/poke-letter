@@ -8,6 +8,49 @@ import { renderRoute } from '@/test/render'
 describe('MyTreePage', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it('관리 창에서 탈퇴와 편지 수 공개 설정을 관리한다', async () => {
+    await client.apiRequest('/trees', { method: 'POST', body: { nickname: '지우' } })
+    renderRoute('/me')
+    await userEvent.click(await screen.findByRole('button', { name: '내 트리 관리' }))
+    const toggle = await screen.findByRole('switch', { name: '트리 비공개' })
+    expect(screen.getByRole('dialog', { name: '내 트리 관리' })).toHaveAccessibleDescription(
+      '편지 수와 보낸 사람 이름을 숨길 수 있어요.',
+    )
+    expect(toggle).not.toBeChecked()
+    expect(screen.getByRole('button', { name: '탈퇴하기' })).toBeInTheDocument()
+    await waitFor(() => expect(toggle).toBeEnabled())
+    const effect = document.getElementById(toggle.getAttribute('aria-describedby')!)
+    expect(effect).toHaveClass('whitespace-pre-line')
+    const visible =
+      '방문자에게 장식볼과 보낸 사람 이름이 보여요.\n12월 25일부터는 맡긴 포켓몬도 볼 수 있어요.\n편지 내용은 나만 읽을 수 있어요.'
+    expect(effect?.textContent).toBe(visible)
+    await userEvent.click(toggle)
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(effect?.textContent).toBe(
+      '방문자에게는 무작위 장식볼 10개만 보여요.\n보낸 사람 이름과 맡긴 포켓몬은 숨겨져요.\n12월 25일 이후에도 그대로 유지돼요.',
+    )
+    await waitFor(() => expect(toggle).toBeEnabled())
+    await userEvent.click(toggle)
+    await waitFor(() => expect(toggle).not.toBeChecked())
+    expect(effect?.textContent).toBe(visible)
+  })
+
+  it('설정 저장이 실패하면 공개 상태를 유지하고 재시도할 수 있다', async () => {
+    await client.apiRequest('/trees', { method: 'POST', body: { nickname: '지우' } })
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
+      options?.method === 'PATCH' ? Promise.reject(new Error('offline')) : original(path, options),
+    )
+    renderRoute('/me')
+    await userEvent.click(await screen.findByRole('button', { name: '내 트리 관리' }))
+    const toggle = await screen.findByRole('switch', { name: '트리 비공개' })
+    await waitFor(() => expect(toggle).toBeEnabled())
+    await userEvent.click(toggle)
+    expect(await screen.findByRole('alert')).toHaveTextContent('설정을 저장하지 못했어요')
+    expect(toggle).not.toBeChecked()
+    expect(toggle).toBeEnabled()
+  })
+
   it('트리가 없으면 닉네임을 받아 트리를 만들고 공유 버튼을 보여 준다', async () => {
     renderRoute('/me')
 

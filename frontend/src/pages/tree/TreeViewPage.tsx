@@ -53,9 +53,9 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
           <FittedTreeScene
             decorations={tree.data.decorations}
             now={now}
-            pager={{ page: tree.data.page, onPageChange: setPage }}
+            pager={tree.data.page && { page: tree.data.page, onPageChange: setPage }}
             // 공개 후 볼을 누르면 담긴 포켓몬을 보여 준다. 내용은 주인만 읽는다 (#72)
-            onDecorationClick={tree.data.revealed ? setPeek : undefined}
+            onDecorationClick={tree.data.page && tree.data.revealed ? setPeek : undefined}
           />
         ),
       })}
@@ -67,7 +67,9 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
       {tree.data && (
         <>
           <h1 className="sr-only">{strings.common.treeTitle(tree.data.ownerNickname)}</h1>
-          {peek && <PokemonPeekDialog decoration={peek} onClose={() => setPeek(null)} />}
+          {tree.data.page && peek && (
+            <PokemonPeekDialog decoration={peek} onClose={() => setPeek(null)} />
+          )}
 
           {tree.data.full ? (
             // 가득 찬 트리는 버튼 대신 안내만 보여 준다 (D-03, F-TRE-09)

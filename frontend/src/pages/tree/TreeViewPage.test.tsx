@@ -10,6 +10,33 @@ import { renderRoute } from '@/test/render'
 describe('TreeViewPage', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it('비공개 트리는 공개일 이후에도 이름과 열기, 페이지 없이 볼만 10개 보여 준다', async () => {
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation(async (path, options) =>
+      path.startsWith('/trees/')
+        ? {
+            treeId: 'demoTree01',
+            ownerNickname: '지우',
+            isOwner: false,
+            hideMessageCount: true,
+            revealed: true,
+            full: false,
+            companions: [],
+            decorations: Array.from({ length: 10 }, () => ({
+              ball: { ballId: 4, name: '몬스터볼', imageUrl: '/ball.png' },
+            })),
+          }
+        : original(path, options),
+    )
+    renderRoute('/t/demoTree01')
+    const list = within(await screen.findByRole('list', { name: '장식' }))
+    expect(list.getAllByRole('img', { name: '몬스터볼' })).toHaveLength(10)
+    expect(list.queryByRole('button')).toBeNull()
+    expect(screen.queryByText(/undefined/)).toBeNull()
+    expect(screen.queryByRole('button', { name: /다음/ })).toBeNull()
+    expect(screen.getByRole('link', { name: '편지 남기기' })).toBeInTheDocument()
+  })
+
   it('장식과 편지 남기기 버튼을 보여 주고, 제목·장식 수·디데이는 화면에 두지 않는다 (#234)', async () => {
     renderRoute('/t/demoTree01')
 
