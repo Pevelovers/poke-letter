@@ -49,6 +49,28 @@ public final class MessageDtos {
 	public record PageInfo(int number, int size, int totalPages) {
 	}
 
+	/**
+	 * {@code GET /api/v1/trees/{treeId}/collection} 응답. 받은 포켓몬 모아보기 (F-CHR-03, POL-CHR-05).
+	 * 트리당 편지가 최대 200통이라 페이지를 나누지 않는다.
+	 *
+	 * @param items 도감 순서({@code characters.sort_order})로, 같은 포켓몬이면 일반이 이로치보다 앞이다
+	 * @param distinctCount 묶음 수. 이로치는 따로 센다 (POL-CHR-12)
+	 */
+	public record CollectionView(List<CollectionItem> items, int distinctCount) {
+	}
+
+	/**
+	 * 같은 캐릭터·이로치 여부로 묶은 받은 포켓몬 하나.
+	 *
+	 * @param character 이로치면 {@code imageUrl}이 이로치 이미지다
+	 * @param times 받은 편지 수
+	 * @param senders 편지마다 보낸 사람 닉네임, 받은 순. 같은 닉네임도 합치지 않아 개수가 {@code times}와 같다
+	 * @param firstReceivedAt 처음 받은 시각, ISO-8601 KST ({@code +09:00})
+	 */
+	public record CollectionItem(CharacterView character, boolean shiny, int times, List<String> senders,
+			String firstReceivedAt) {
+	}
+
 	public record BallView(int ballId, String name, String imageUrl) {
 	}
 

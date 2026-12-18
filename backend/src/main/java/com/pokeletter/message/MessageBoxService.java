@@ -7,6 +7,8 @@ import com.pokeletter.global.error.ApiException;
 import com.pokeletter.global.error.ErrorCode;
 import com.pokeletter.message.MessageDtos.BallView;
 import com.pokeletter.message.MessageDtos.CharacterView;
+import com.pokeletter.message.MessageDtos.CollectionItem;
+import com.pokeletter.message.MessageDtos.CollectionView;
 import com.pokeletter.message.MessageDtos.MessagePage;
 import com.pokeletter.message.MessageDtos.MessageView;
 import com.pokeletter.message.MessageDtos.PageInfo;
@@ -15,6 +17,11 @@ import com.pokeletter.tree.TreeRepository;
 import java.time.Clock;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -31,6 +38,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class MessageBoxService {
 
 	private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+
+	/** 도감 순서({@code sort_order}), 같은 포켓몬이면 일반 먼저. 묶음은 비어 있지 않다. */
+	private static final Comparator<List<Message>> COLLECTION_ORDER = Comparator
+		.comparing((List<Message> group) -> group.getFirst().getCharacter().getSortOrder())
+		.thenComparing(group -> group.getFirst().isShiny());
 
 	private final TreeRepository treeRepository;
 
@@ -67,6 +79,38 @@ public class MessageBoxService {
 		return toView(find(tree, messageId));
 	}
 
+	/**
+	 * 받은 포켓몬 모아보기 (F-CHR-03). 같은 캐릭터·이로치 여부로 묶고 받은 횟수와 보낸 사람을 붙인다 (POL-CHR-05, 12).
+	 * 친구 편지만 센다. 포켓몬 답장은 다른 표라 들어가지 않는다. 전체 도감·수집률·빈칸은 주지 않는다.
+	 */
+	@Transactional(readOnly = true)
+	public CollectionView collection(String publicTreeId, Long viewerId) {
+		Tree tree = ownedTree(publicTreeId, viewerId);
+		requireRevealed();
+		// 받은 순으로 읽으므로 묶음 안의 보낸 사람과 첫 시각도 받은 순이다
+		Map<CollectionKey, List<Message>> groups = new LinkedHashMap<>();
+		for (Message message : messageRepository.findAllByTreeIdOrderByCreatedAtAscIdAsc(tree.getId())) {
+			groups.computeIfAbsent(new CollectionKey(message.getCharacter().getId(), message.isShiny()),
+					key -> new ArrayList<>())
+				.add(message);
+		}
+		List<CollectionItem> items = groups.values()
+			.stream()
+			.sorted(COLLECTION_ORDER)
+			.map(MessageBoxService::toItem)
+			.toList();
+		return new CollectionView(items, items.size());
+	}
+
+	private record CollectionKey(int characterId, boolean shiny) {
+	}
+
+	private static CollectionItem toItem(List<Message> messages) {
+		Message first = messages.getFirst();
+		return new CollectionItem(toCharacterView(first.getCharacter(), first.isShiny()), first.isShiny(),
+				messages.size(), messages.stream().map(Message::getNickname).toList(), formatKst(first));
+	}
+
 	/** 영구 삭제. 공개 전에도 할 수 있다 (POL-MSG-06). */
 	@Transactional
 	public void delete(String publicTreeId, Long viewerId, long messageId) {
@@ -95,13 +139,20 @@ public class MessageBoxService {
 	}
 
 	private static MessageView toView(Message message) {
-		PackCharacter character = message.getCharacter();
-		String imageUrl = message.isShiny() ? ShinySprite.urlOf(character.getImageUrl()) : character.getImageUrl();
 		return new MessageView(message.getId(), message.getNickname(), message.getContent(), message.isShiny(),
-				new CharacterView(character.getId(), character.getNameKo(), imageUrl),
+				toCharacterView(message.getCharacter(), message.isShiny()),
 				new BallView(message.getBall().getId(), message.getBall().getNameKo(),
 						message.getBall().getImageUrl()),
-				message.getCreatedAt().atZone(KST).toOffsetDateTime().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME));
+				formatKst(message));
+	}
+
+	private static CharacterView toCharacterView(PackCharacter character, boolean shiny) {
+		String imageUrl = shiny ? ShinySprite.urlOf(character.getImageUrl()) : character.getImageUrl();
+		return new CharacterView(character.getId(), character.getNameKo(), imageUrl);
+	}
+
+	private static String formatKst(Message message) {
+		return message.getCreatedAt().atZone(KST).toOffsetDateTime().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
 	}
 
 }
