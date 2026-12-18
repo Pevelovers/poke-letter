@@ -47,7 +47,7 @@ function makeFlakes(seed: number): Flake[] {
  * 누르면 바로 제자리에서 짧고 낮게 두 번 뛰고, 2초 뒤 장면에 작은 흰 눈송이가 내리기 시작해 30초 동안 내린다.
  * 그칠 때는 마지막 1.5초 동안 서서히 사라진다.
  * 눈이 시작될 때 `onMessageChange(true)`로 알려 대화상자 문구를 5초 동안 바꾸게 하고, 끝나면 `false`로 되돌린다.
- * 한 번 누르면 눈이 그칠 때까지 다시 눌러도 새로 시작하지 않는다. 동작 줄이기를 켜면 뛰거나 눈이 내리지 않는다
+ * 한 번 누르면 눈이 그칠 때까지 다시 눌러도 새로 시작하지 않는다. 동작 줄이기를 켜면 점프를 생략한다
  */
 export function DelibirdSnow({ onMessageChange }: { onMessageChange: (show: boolean) => void }) {
   const [flakes, setFlakes] = useState<Flake[]>([])
@@ -71,7 +71,7 @@ export function DelibirdSnow({ onMessageChange }: { onMessageChange: (show: bool
     setHopping(!reduceMotion)
     later(600, () => setHopping(false))
     later(SNOW_DELAY_MS, () => {
-      setFlakes(reduceMotion ? [] : makeFlakes(runs.current))
+      setFlakes(makeFlakes(runs.current))
       onMessageChange(true)
     })
     later(SNOW_DELAY_MS + MESSAGE_DURATION_MS, () => onMessageChange(false))
