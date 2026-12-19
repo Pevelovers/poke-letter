@@ -316,6 +316,79 @@ class ReplyApiTests {
 			.andExpect(status().isForbidden());
 	}
 
+	// --- 트리 옆 포켓몬 (companions)
+
+	@Test
+	void 트리_주인이_연_답장의_포켓몬만_연_순서로_누구나_본다() throws Exception {
+		letter(owner, 385, kst("2026-12-19T10:00:00"));
+		letter(owner, 25, kst("2026-12-20T10:00:00"));
+		letter(owner, 26, kst("2026-12-21T10:00:00"));
+		now(kst("2026-12-25T00:05:00"));
+		mockMvc.perform(post(OPEN_PATH, TREE_ID, 25).with(loginAs(owner)).with(csrf())).andExpect(status().isOk());
+		now(kst("2026-12-25T00:10:00"));
+		mockMvc.perform(post(OPEN_PATH, TREE_ID, 385).with(loginAs(owner)).with(csrf())).andExpect(status().isOk());
+
+		// 라이츄는 답장을 열지 않아 없다. 답장이 달린 순서가 아니라 연 순서다
+		for (RequestPostProcessor viewer : new RequestPostProcessor[] { request -> request, loginAs(visitor),
+				loginAs(owner) }) {
+			mockMvc.perform(get("/api/v1/trees/{treeId}", TREE_ID).with(viewer))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.companions", hasSize(2)))
+				.andExpect(jsonPath("$.companions[0].dexNo").value(25))
+				.andExpect(jsonPath("$.companions[0].pokemon.dexNo").value(25))
+				.andExpect(jsonPath("$.companions[0].pokemon.name").value("피카츄"))
+				.andExpect(jsonPath("$.companions[0].pokemon.imageUrl").value("https://raw/sprites/pokemon/25.png"))
+				.andExpect(jsonPath("$.companions[0].pokemon.shinyImageUrl")
+					.value("https://raw/sprites/pokemon/shiny/25.png"))
+				.andExpect(jsonPath("$.companions[1].dexNo").value(385));
+		}
+	}
+
+	@Test
+	void 연_답장이_없으면_빈_배열이다() throws Exception {
+		letter(owner, 385, kst("2026-12-19T10:00:00"));
+		now(REVEAL);
+
+		mockMvc.perform(get("/api/v1/trees/{treeId}", TREE_ID))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.companions", hasSize(0)));
+	}
+
+	@Test
+	void 편지가_숨겨져_답장이_사라지면_빠지고_되돌리면_다시_나온다() throws Exception {
+		PublicLetter only = letter(owner, 385, kst("2026-12-19T10:00:00"));
+		letter(owner, 25, kst("2026-12-20T10:00:00"));
+		now(kst("2026-12-25T00:05:00"));
+		mockMvc.perform(post(OPEN_PATH, TREE_ID, 385).with(loginAs(owner)).with(csrf())).andExpect(status().isOk());
+		now(kst("2026-12-25T00:10:00"));
+		mockMvc.perform(post(OPEN_PATH, TREE_ID, 25).with(loginAs(owner)).with(csrf())).andExpect(status().isOk());
+
+		hidden(only, true);
+		mockMvc.perform(get("/api/v1/trees/{treeId}", TREE_ID))
+			.andExpect(jsonPath("$.companions", hasSize(1)))
+			.andExpect(jsonPath("$.companions[0].dexNo").value(25));
+
+		hidden(only, false);
+		mockMvc.perform(get("/api/v1/trees/{treeId}", TREE_ID))
+			.andExpect(jsonPath("$.companions", hasSize(2)))
+			.andExpect(jsonPath("$.companions[0].dexNo").value(385));
+	}
+
+	@Test
+	void 편지_수를_비공개로_둔_트리도_방문자가_트리_옆_포켓몬을_본다() throws Exception {
+		letter(owner, 385, kst("2026-12-19T10:00:00"));
+		now(kst("2026-12-25T00:05:00"));
+		mockMvc.perform(post(OPEN_PATH, TREE_ID, 385).with(loginAs(owner)).with(csrf())).andExpect(status().isOk());
+		mockMvc.perform(patch("/api/v1/trees/" + TREE_ID + "/settings").with(loginAs(owner)).with(csrf())
+			.contentType("application/json").content("{\"hideMessageCount\":true}")).andExpect(status().isOk());
+
+		mockMvc.perform(get("/api/v1/trees/{treeId}", TREE_ID).with(loginAs(visitor)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.hideMessageCount").value(true))
+			.andExpect(jsonPath("$.companions", hasSize(1)))
+			.andExpect(jsonPath("$.companions[0].pokemon.name").value("지라치"));
+	}
+
 	private User user(String providerUserId, String nickname) {
 		User user = new User(Provider.KAKAO, providerUserId);
 		user.assignNickname(nickname);
