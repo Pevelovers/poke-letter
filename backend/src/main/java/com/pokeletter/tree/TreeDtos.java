@@ -2,6 +2,7 @@ package com.pokeletter.tree;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.pokeletter.publicletter.ReplyDtos.Companion;
 import com.pokeletter.publicletter.ReplyDtos.ReplyDecoration;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
@@ -63,7 +64,8 @@ public final class TreeDtos {
 	 * @param messageCount 받은 메시지 수
 	 * @param full 메시지가 최대치(200개)면 {@code true} (F-TRE-09)
 	 * @param decorations 이 페이지의 장식. 최신순 (POL-TRE-04)
-	 * @param companions 트리 옆 포켓몬. 현재 빈 배열 (#110)
+	 * @param companions 트리 옆 포켓몬. 트리 주인이 연 답장 중 숨겨지지 않은 답장의 포켓몬 전부, {@code openedAt} 오름차순. 누구나
+	 * 받는다 (POL-CMP-08, 09). 공개 전에는 빈 배열이다
 	 * @param replies 포켓몬 답장 장식. 트리 주인에게만 넣고 방문자 응답에는 필드째 없다 (POL-PUB-08). 페이지 없이 전부,
 	 * {@code repliedAt} 오름차순. 공개 전에는 빈 배열이다
 	 */
@@ -91,10 +93,6 @@ public final class TreeDtos {
 	}
 
 	public record TreeCharacter(int characterId, String name, String imageUrl) {
-	}
-
-	/** 트리 주인이 배치한 포켓몬 (POL-CMP). */
-	public record Companion(int slot, boolean shiny, TreeCharacter character) {
 	}
 
 	/**

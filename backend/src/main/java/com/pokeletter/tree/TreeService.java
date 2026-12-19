@@ -183,17 +183,17 @@ class TreeService {
 		if (tree.isHideMessageCount() && !isOwner) {
 			boolean full = messageRepository.countByTreeId(tree.getId()) >= Tree.MAX_MESSAGES;
 			return new PrivateTreeResponse(publicId, tree.getOwner().getNickname(), false, revealed, true, full,
-					randomDecorations(), List.of());
+					randomDecorations(), replyService.companions(tree.getOwner().getId()));
 		}
 		Page<Message> messages = messageRepository.findByTreeIdOrderByCreatedAtDescIdDesc(tree.getId(),
 				PageRequest.of(page, PAGE_SIZE));
 		long messageCount = messages.getTotalElements();
 		List<Decoration> decorations = messages.stream().map(message -> toDecoration(message, revealed)).toList();
-		// 트리 옆 포켓몬(companions)은 #110에서 채운다. 지금은 항상 비어 있다 (POL-CMP)
 		// 답장은 트리 주인에게만 준다. 방문자면 null이라 필드째 빠진다 (POL-PUB-08)
 		var replies = isOwner ? replyService.decorations(tree.getOwner().getId()) : null;
 		return new TreeResponse(tree.getPublicId(), tree.getOwner().getNickname(), isOwner, revealed,
-				tree.isHideMessageCount(), messageCount, messageCount >= Tree.MAX_MESSAGES, decorations, List.of(),
+				tree.isHideMessageCount(), messageCount, messageCount >= Tree.MAX_MESSAGES, decorations,
+				replyService.companions(tree.getOwner().getId()),
 				replies,
 				new PageInfo(page, PAGE_SIZE, messages.getTotalPages()));
 	}

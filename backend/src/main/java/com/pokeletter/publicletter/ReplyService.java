@@ -11,6 +11,7 @@ import com.pokeletter.global.error.ApiException;
 import com.pokeletter.global.error.ErrorCode;
 import com.pokeletter.publicletter.PokemonTreeDtos.BallView;
 import com.pokeletter.publicletter.PokemonTreeDtos.PokemonView;
+import com.pokeletter.publicletter.ReplyDtos.Companion;
 import com.pokeletter.publicletter.ReplyDtos.ReplyDecoration;
 import com.pokeletter.publicletter.ReplyDtos.ReplyView;
 import com.pokeletter.tree.Tree;
@@ -24,6 +25,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -102,6 +104,43 @@ public class ReplyService {
 			.sorted(Comparator.comparing(Reply::repliedAt).thenComparing(Reply::dexNo))
 			.map(reply -> new ReplyDecoration(reply.dexNo(), pokemon.get(reply.dexNo()), ball,
 					openings.containsKey(reply.dexNo()), formatKst(reply.repliedAt())))
+			.toList();
+	}
+
+	/**
+	 * 트리 옆 포켓몬: 트리 주인이 연 답장 중 지금 숨겨지지 않은 답장의 포켓몬 전부, {@code openedAt} 오름차순 (같으면 도감 번호 순).
+	 * 방문자도 받는다 (POL-CMP-08, 09). 편지가 숨겨져 답장이 사라지면 빠지고, 숨김을 되돌리면 다시 들어온다. 서버는 무작위를
+	 * 하지 않는다 (POL-CMP-10, 11). 트리 보기 트랜잭션 안에서 부른다.
+	 *
+	 * <p>트리 보기마다 불리므로 공개 전에는 조회하지 않고, 연 답장이 없으면 쿼리 한 번으로 끝낸다.
+	 */
+	@Transactional(readOnly = true)
+	public List<Companion> companions(Long ownerId) {
+		if (!appProperties.isRevealed(clock.instant())) {
+			return List.of();
+		}
+		List<ReplyOpening> openings = openingRepository.findAllByIdUserId(ownerId);
+		if (openings.isEmpty()) {
+			return List.of();
+		}
+		Set<Integer> visible = letterRepository.findReplySources(ownerId)
+			.stream()
+			.map(ReplySource::dexNo)
+			.collect(Collectors.toSet());
+		List<ReplyOpening> shown = openings.stream()
+			.filter(opening -> visible.contains(opening.getId().getDexNo()))
+			.sorted(Comparator.comparing(ReplyOpening::getOpenedAt)
+				.thenComparing(opening -> opening.getId().getDexNo()))
+			.toList();
+		if (shown.isEmpty()) {
+			return List.of();
+		}
+		Map<Integer, PokemonView> pokemon = pokemonByDexNo(
+				shown.stream().map(opening -> opening.getId().getDexNo()).toList());
+		return shown.stream()
+			.map(opening -> opening.getId().getDexNo())
+			.filter(pokemon::containsKey)
+			.map(dexNo -> new Companion(dexNo, pokemon.get(dexNo)))
 			.toList();
 	}
 

@@ -28,4 +28,11 @@ public final class ReplyDtos {
 	public record ReplyView(int dexNo, PokemonView pokemon, String text, String repliedAt, String openedAt) {
 	}
 
+	/**
+	 * 트리 옆 포켓몬 하나. {@code GET /api/v1/trees/{treeId}}의 {@code companions} 항목이다 (POL-CMP-08~12). 6마리 고르기와
+	 * 이로치는 FE가 새로고침마다 뽑는다.
+	 */
+	public record Companion(int dexNo, PokemonView pokemon) {
+	}
+
 }
