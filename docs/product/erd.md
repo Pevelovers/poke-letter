@@ -40,6 +40,7 @@ erDiagram
         varchar provider "KAKAO | GOOGLE | NAVER"
         varchar provider_user_id
         varchar nickname "1~10자, 트리 만들 때 정함, 변경 불가, 중복 허용"
+        boolean pokemon_letters_private "NULL 미선택, TRUE 나만 보기, FALSE 공개"
         datetime withdrawn_at "탈퇴 신청 시각, NULL이면 정상"
         datetime created_at "KST"
     }
@@ -148,6 +149,7 @@ erDiagram
 | provider | `varchar(10)` | NOT NULL, CHECK (`KAKAO`,`GOOGLE`,`NAVER`) | POL-ACC-04 |
 | provider_user_id | `varchar(255)` | NOT NULL, **utf8mb4_bin** (대소문자 구분) | 제공자 고유 ID. 로그에 남기지 않음 (POL-PRV-05) |
 | nickname | `varchar(10)` | NULL, CHECK (공백만 불가) | 트리 주인 닉네임. 로그인 직후에는 없고 트리를 만들 때 한 번 정한다. 바꿀 수 없다. 필터(욕설, 운영자 사칭 단어)를 통과한 값만 저장 (POL-TRE-02, POL-FLT-06). **UNIQUE를 걸지 않는다**: 닉네임은 겹쳐도 되고 사람은 `id`와 (`provider`, `provider_user_id`)로 구분한다 (TD-15). V2 (#58) |
+| pokemon_letters_private | `boolean` | NULL, 기본값 지정 없음 | 미선택(NULL)은 나만 보기로 처리한다. TRUE는 나만 보기 선택, FALSE는 공개 선택이다 (V7, POL-PUB-14) |
 | withdrawn_at | `datetime(6)` | NULL | (TD-10, V4) 탈퇴 신청 시각. NULL이면 정상, 값이 있으면 7일 유예 중이라 없는 사람처럼 숨긴다. 7일 안에 로그인하면 NULL로 되돌린다. 하루 한 번 도는 작업이 7일 지난 계정을 실제 삭제한다 (POL-PRV-03) |
 | created_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)`, KST | |
 
@@ -421,6 +423,7 @@ UPDATE public_letters SET hidden = false, reviewed_at = NOW(6) WHERE id = :id;
 | ~~(계획) 이후 버전 `tree_companions`~~ | 2026-12-03 계획 삭제. 함께 지낼 포켓몬을 없앴다 (TD-06) |
 | `V4__add_withdrawal_public_letters_replies_reports.sql` | `users.withdrawn_at` 추가, `public_letters`·`reply_openings`·`reply_texts`(공통 문구 한 줄)·`public_letter_reports` 표와 위 제약·인덱스 (TD-02·09·10·17·18·24, #102) |
 | `V5__add_unite_characters_letters_reports.sql` | `unite_characters`·`unite_letters`·`unite_letter_reports` 표와 위 제약·인덱스 (TD-17·19·20·22, #103). 데이터는 시드 #118 |
+| `V7__add_pokemon_letters_private.sql` | `users.pokemon_letters_private` 추가. 기존 회원은 NULL 유지 (#366) |
 | (시드) `seed` 프로필 (`SeedRunner`) | PokéAPI → characters, balls, 유나이트 이미지 폴더 + PokéAPI → unite_characters. 실행: `./gradlew bootRun --args='--spring.profiles.active=seed'`, 배포는 `java -jar backend.jar --spring.profiles.active=seed`. 배포 환경에서 1회 실행, 다시 실행해도 같은 결과(idempotent). 끝나도 프로세스가 종료되지 않는 문제가 있다(#160). 세대는 `pokemon-form` → `version_group` → `generation`, 타입은 `pokemon.types`에서 받는다 (POL-CHR-07) |
 
 ## 용량 추정

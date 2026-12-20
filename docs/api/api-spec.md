@@ -47,6 +47,7 @@
 | 400 | `INAPPROPRIATE_NICKNAME` | 트리 주인 닉네임, **유나이트 편지 작성자 닉네임**(사칭 단어만, 2026-12-04 TD-30)에 욕설·음담패설이나 **운영자 사칭 단어**("운영자", "관리자", "포케레터", "PokéLetter", "admin" 등, 2026-12-03 TD-15)가 있음. 감지된 단어는 응답에 넣지 않는다 (POL-FLT-06, POL-TRE-02). 2026-12-01 `INAPPROPRIATE_NAME`에서 변경 (#58) |
 | 401 | `UNAUTHORIZED` | 로그인 필요 |
 | 403 | `FORBIDDEN` | 내 트리가 아님, CSRF 실패 |
+| 403 | `LETTER_PRIVATE` | 작성자 외의 사람이 나만 보기 포켓몬 편지를 요청함. 본문은 반환하지 않는다 |
 | 403 | `NOT_REVEALED` | 공개 시각 전에 내용을 요청함 |
 | 404 | `TREE_NOT_FOUND` / `MESSAGE_NOT_FOUND` / `CHARACTER_NOT_FOUND` / `BALL_NOT_FOUND` | 트리 주인이 탈퇴를 신청해 7일 유예 중이면 그 트리도 `TREE_NOT_FOUND`다 (POL-PRV-03) |
 | 404 | `POKEMON_NOT_FOUND` / `LETTER_NOT_FOUND` / `REPLY_NOT_FOUND` / `UNITE_CHARACTER_NOT_FOUND` | 공용 트리의 도감 번호, 공용 편지, 답장이 없음. 숨긴 편지와 탈퇴 유예 중인 작성자의 편지도 없는 것으로 본다 (6장) |
@@ -138,9 +139,13 @@ OAuth 앱 등록 결과 (2026-11-18)
   "provider": "kakao",
   "nickname": "지우",
   "tree": { "treeId": "aB3dE5fG7h", "ownerNickname": "지우", "messageCount": 12 },
-  "withdrawalCancelled": false
+  "withdrawalCancelled": false,
+  "pokemonLettersPrivate": true,
+  "pokemonLettersAsked": false
 }
 ```
+- `pokemonLettersPrivate`는 나만 보기이거나 아직 고르지 않았으면 `true`다.
+- `pokemonLettersAsked`는 설정을 한 번이라도 저장했으면 `true`다. `false`일 때만 공개 후 답장을 읽고 닫으면 공개 여부를 묻는다.
 - `withdrawalCancelled`: 이번 로그인에서 탈퇴 신청이 취소됐으면 로그인 뒤 처음 한 번만 `true`. FE는 "탈퇴 신청이 취소되었어요"를 보여 준다 (위 "탈퇴 유예 중 로그인")
 - `nickname`: 트리 주인 닉네임. 트리를 만들 때 정하므로 트리가 없으면 `null` (#58)
 - 트리가 없으면 `"tree": null`
@@ -150,6 +155,19 @@ OAuth 앱 등록 결과 (2026-11-18)
 ### `POST /auth/logout` — 로그아웃 (로그인, CSRF)
 
 `204 No Content`
+
+### `PATCH /me/settings` — 포켓몬에게 쓴 편지 공개 설정 (로그인, CSRF)
+
+요청과 성공 응답(`200 OK`)은 같은 형태다.
+
+```json
+{ "pokemonLettersPrivate": true }
+```
+
+- `true`면 나만 보기, `false`면 공개다. 같은 값을 저장해도 `pokemonLettersAsked`가 `true`가 된다.
+- 이미 쓴 편지와 앞으로 쓸 편지 전체에 적용하며 1/31 이후에도 변경할 수 있다. 유나이트 편지에는 적용하지 않는다.
+- 누락, `null`, 불리언 외의 값(문자열 `"true"`, 숫자 `1` 포함)은 `400 INVALID_INPUT`이다.
+- 비로그인과 탈퇴 유예 중인 계정의 남은 세션은 `401 UNAUTHORIZED`, CSRF 검증 실패는 `403 FORBIDDEN`이다.
 
 ### `DELETE /me` — 탈퇴 신청 (로그인, CSRF)
 
@@ -483,7 +501,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   "acceptingLetters": true,
   "letterCount": 42,
   "decorations": [
-    { "letterId": 9001, "nickname": "하늘", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": true, "createdAt": "2026-12-19T21:14:00+09:00" }
+    { "letterId": 9001, "nickname": "하늘", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": false, "locked": true, "createdAt": "2026-12-19T21:14:00+09:00" }
   ],
   "me": { "limit": 3, "sentInWindow": 1, "sentToThisPokemonInWindow": true, "windowEndsAt": "2026-12-20T00:00:00+09:00", "replyReserved": true, "nicknameRequired": false },
   "page": { "number": 0, "size": 10, "totalPages": 5 }
@@ -493,6 +511,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - **편지가 없는 포켓몬도 `200 OK`다.** `letterCount = 0`, 빈 `decorations` → FE는 **빈 트리를 보여 주고 안내 문구는 두지 않는다**. 편지 쓰기 버튼은 그대로 둔다 (MR-10, 2026-12-16 #289, 이전: "아직 지라치 트리가 없어요. 첫 편지를 보내 보세요" 문구). 없는 도감 번호면 `404 POKEMON_NOT_FOUND`
 - **내용은 이 응답에 없다.** 공개 후에는 장식을 눌러 아래 "편지 열기"로 읽는다
 - `mine`: 로그인한 사람이 쓴 편지면 `true`. 비로그인이면 항상 `false`
+- `locked`는 공개 시각과 관계없이 작성자가 나만 보기이고 조회자가 작성자가 아닐 때만 `true`다. 쓰기 응답의 `letter`에도 포함한다. 닉네임과 볼은 그대로 보이며 편지 수, 트리 목록, 인기 순위, 답장, 신고와 자동 숨김에는 영향이 없다.
 - **`me`: 로그인했을 때만 넣고, 비로그인이면 필드째 뺀다.** 쓰기 전에 한도를 알려 주기 위한 칸이다 (2026-12-04 결정)
   - **구간:** 한도는 3시간 구간마다 새로 센다. 구간은 0·3·6·9·12·15·18·21시(KST)에 시작한다 (2026-12-16 변경 #272, 이전: 0·6·12·18시 6시간 구간 #174, 그 전: KST 자정 기준 하루). 인기 순위와 같은 구간이다
   - `limit`(3), `sentInWindow`: 이번 구간에 보낸 공용 편지 수. 숨긴 편지도 센다(한도는 보낸 횟수다)
@@ -503,13 +522,16 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   - FE는 `sentInWindow >= limit`이거나 `sentToThisPokemonInWindow`면 "편지 쓰기" 버튼을 막고 이유를 보여 준다 (US-14 E1·E2)
 - 이 응답은 로그인 여부에 따라 달라지므로 공유 캐시에 두지 않는다
 
-### `GET /pokemon-trees/{dexNo}/letters/{letterId}` — 편지 열기 (누구나, 공개 후)
+### `GET /pokemon-trees/{dexNo}/letters/{letterId}` — 편지 열기 (공개 후, 나만 보기는 작성자만)
 
 ```json
 { "letterId": 9001, "nickname": "하늘", "content": "지라치야 메리 크리스마스!", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": true, "createdAt": "2026-12-19T21:14:00+09:00" }
 ```
-- 공개 전 `403 NOT_REVEALED` (POL-PUB-06). 공개 후 도착한 편지는 바로 열 수 있다
-- 숨긴 편지, 탈퇴 유예 중인 작성자의 편지, 다른 트리의 편지면 `404 LETTER_NOT_FOUND`
+아래 순서로 검사한다 (POL-PUB-06, 14). **BREAKING CHANGE (#365)** 공개 시각 이후에도 기본적으로 작성자만 읽을 수 있다.
+
+1. 2026-12-25 00:00 KST 전에는 작성자도 `403 NOT_REVEALED`.
+2. 없거나 숨긴 편지, 탈퇴 유예 중인 작성자의 편지, 다른 트리의 편지면 `404 LETTER_NOT_FOUND`.
+3. 나만 보기 편지라면 비로그인과 다른 회원에게 내용 없이 `403 LETTER_PRIVATE`. 작성자가 공개를 선택하면 누구나 읽을 수 있다.
 
 ### `POST /pokemon-trees/{dexNo}/letters` — 편지 쓰기 (로그인, CSRF)
 
@@ -520,7 +542,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 응답 `201 Created` (처음 저장) · `200 OK` (같은 `requestId` 재요청)
 ```json
 {
-  "letter": { "letterId": 9001, "nickname": "하늘", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": true, "createdAt": "2026-12-19T21:14:00+09:00" },
+  "letter": { "letterId": 9001, "nickname": "하늘", "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "mine": true, "locked": false, "createdAt": "2026-12-19T21:14:00+09:00" },
   "me": { "limit": 3, "sentInWindow": 2, "sentToThisPokemonInWindow": true, "windowEndsAt": "2026-12-20T00:00:00+09:00", "replyReserved": true, "nicknameRequired": false }
 }
 ```
@@ -699,6 +721,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 | 엔드포인트 | 누구나 | 로그인 | 트리 주인 | 공개 후만 |
 |---|---|---|---|---|
 | `GET /config` | ✓ | | | |
+| `PATCH /me/settings` | | ✓ | | |
 | `GET /me` | | ✓ | | |
 | `POST /auth/logout`, `DELETE /me` | | ✓ | | |
 | `POST /trees` | | ✓ | | |
@@ -709,7 +732,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 | `DELETE /trees/{id}/messages/{messageId}` | | | ✓ | |
 | `GET /trees/{id}/messages/export` | | | ✓ | ✓ |
 | `GET /pokemon-trees`, `GET /pokemon-trees/popular`, `GET /pokemon-trees/{dexNo}`, `GET /landing` | ✓ | | | |
-| `GET /pokemon-trees/{dexNo}/letters/{letterId}` | ✓ | | | ✓ |
+| `GET /pokemon-trees/{dexNo}/letters/{letterId}` | 공개 선택한 편지만 | | | ✓ |
 | `POST /pokemon-trees/{dexNo}/letters`, `POST /public-letters/{id}/reports` | | ✓ | | |
 | `POST /trees/{id}/replies/{dexNo}/open` | | | ✓ | ✓ |
 | `GET /unite-characters`, `GET /unite-tree`, `POST /unite-tree/letters` | ✓ | | | |
