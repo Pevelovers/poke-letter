@@ -46,9 +46,11 @@ public final class PokemonTreeDtos {
 	 *
 	 * @param nickname 작성자 계정 닉네임 (MR-01)
 	 * @param mine 로그인한 사람이 쓴 편지면 {@code true}
+	 * @param locked 공개 시각과 무관하게, 다른 사람이 쓴 나만 보기 편지면 {@code true}
 	 * @param createdAt 보낸 시각, ISO-8601 KST ({@code +09:00})
 	 */
-	public record LetterDecoration(long letterId, String nickname, BallView ball, boolean mine, String createdAt) {
+	public record LetterDecoration(long letterId, String nickname, BallView ball, boolean mine, boolean locked,
+			String createdAt) {
 	}
 
 	/**

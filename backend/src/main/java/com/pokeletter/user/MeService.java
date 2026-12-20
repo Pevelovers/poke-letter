@@ -1,5 +1,7 @@
 package com.pokeletter.user;
 
+import com.pokeletter.global.error.ApiException;
+import com.pokeletter.global.error.ErrorCode;
 import com.pokeletter.message.MessageRepository;
 import com.pokeletter.tree.TreeRepository;
 import java.time.Clock;
@@ -40,7 +42,16 @@ class MeService {
 					.map(tree -> new MeResponse.TreeSummary(tree.getPublicId(), user.getNickname(),
 							messageRepository.countByTreeId(tree.getId())))
 					.orElse(null),
-				withdrawalCancelled));
+				withdrawalCancelled, user.arePokemonLettersPrivate(), user.hasChosenPokemonLetterPrivacy()));
+	}
+
+	/** 탈퇴 신청과 같은 행을 잠근 뒤 계정 상태를 확인한다. 편지 접수 마감 후에도 변경할 수 있다. */
+	@Transactional
+	void updateSettings(Long userId, boolean pokemonLettersPrivate) {
+		User user = userRepository.findByIdForUpdate(userId)
+			.filter(account -> !account.isWithdrawing())
+			.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHORIZED));
+		user.setPokemonLettersPrivate(pokemonLettersPrivate);
 	}
 
 	/**
@@ -49,7 +60,7 @@ class MeService {
 	 */
 	@Transactional
 	void withdraw(Long userId) {
-		userRepository.findById(userId).ifPresent(user -> user.requestWithdrawal(clock.instant()));
+		userRepository.findByIdForUpdate(userId).ifPresent(user -> user.requestWithdrawal(clock.instant()));
 	}
 
 }
