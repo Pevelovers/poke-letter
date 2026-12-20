@@ -116,12 +116,14 @@ export const pokemonTreeQuery = (dexNo: number, page: number) =>
     queryFn: () => apiRequest<PokemonTreeResponse>(`/pokemon-trees/${dexNo}`, { query: { page } }),
   })
 
-/** 공개 후 편지 하나 열기. 내용은 바뀌지 않으므로 다시 받지 않는다 */
+/** 공개 후 편지 하나 열기. 열 때마다 작성자의 현재 설정을 확인한다 */
 export const publicLetterQuery = (dexNo: number, letterId: number) =>
   queryOptions({
     queryKey: queryKeys.publicLetter(dexNo, letterId),
     queryFn: () => apiRequest<PublicLetterResponse>(`/pokemon-trees/${dexNo}/letters/${letterId}`),
-    staleTime: Infinity,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
   })
 
 /** 공용 편지 신고 (로그인, CSRF). 사유는 없고, 다시 신고해도 같은 결과다 (명세 6장) */

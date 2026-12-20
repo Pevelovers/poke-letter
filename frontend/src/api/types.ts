@@ -22,6 +22,8 @@ export interface MeResponse {
   tree: { treeId: string; ownerNickname: string; messageCount: number } | null
   /** 탈퇴 유예 중 로그인해 탈퇴 신청이 취소됐으면 로그인 뒤 처음 한 번만 true (TD-10, #105) */
   withdrawalCancelled: boolean
+  pokemonLettersPrivate?: boolean
+  pokemonLettersAsked?: boolean
 }
 
 export interface CreateTreeRequest {
@@ -224,6 +226,7 @@ export interface PublicLetterDecoration {
   ball: BallView
   /** 로그인한 사람이 쓴 편지. 비로그인이면 항상 false */
   mine: boolean
+  locked?: boolean
   createdAt: string
 }
 

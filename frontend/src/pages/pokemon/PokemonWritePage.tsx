@@ -304,6 +304,11 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
           <PublicLetterDialog
             dexNo={dexNo}
             letterId={openLetter.letterId}
+            nickname={openLetter.nickname}
+            locked={
+              data.decorations.find((letter) => letter.letterId === openLetter.letterId)?.locked
+            }
+            returnTo={returnHere}
             loggedIn={data.me !== undefined}
             onClose={() => setOpenLetter(null)}
           />

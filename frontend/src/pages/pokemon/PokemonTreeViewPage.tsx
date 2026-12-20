@@ -95,6 +95,11 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
               <PublicLetterDialog
                 dexNo={dexNo}
                 letterId={openLetter.letterId}
+                nickname={openLetter.nickname}
+                locked={
+                  data.decorations.find((letter) => letter.letterId === openLetter.letterId)?.locked
+                }
+                returnTo={`/pokemon/${dexNo}`}
                 loggedIn={data.me !== undefined}
                 onClose={() => setOpenLetter(null)}
               />

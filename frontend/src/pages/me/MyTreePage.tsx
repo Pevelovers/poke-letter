@@ -6,6 +6,8 @@ import { ApiError } from '@/api/client'
 import { configQuery, meQuery, treeQuery } from '@/api/queries'
 import type { Decoration, MeResponse, ReplyDecoration } from '@/api/types'
 import { LogoutButton } from '@/components/auth/LogoutButton'
+import { PokemonPrivacyDialog } from '@/pages/me/PokemonPrivacy'
+import { usePokemonPrivacy } from '@/pages/me/usePokemonPrivacy'
 import { TreeSettings } from '@/pages/me/TreeSettings'
 import { WithdrawButton } from '@/components/auth/WithdrawButton'
 import { TypingDialog } from '@/components/common/TypingDialog'
@@ -50,7 +52,7 @@ export function MyTreePage() {
 
   // 트리가 있으면 랜딩과 같은 장면(배경 + 트리) 화면이다. 없으면 닉네임 입력 화면이다
   if (me.data?.tree) {
-    return <MyTree tree={me.data.tree} withdrawalCancelled={me.data.withdrawalCancelled} />
+    return <MyTree me={me.data} tree={me.data.tree} />
   }
 
   return (
@@ -113,14 +115,10 @@ function toReplyDecoration(reply: ReplyDecoration): Decoration {
  * 배치 규칙 (#114): 답장을 앞쪽 페이지에 10개씩 먼저 달고, 그 뒤 페이지부터 친구 메시지를 10개씩 단다.
  * 답장은 12/25에 한꺼번에 오는 새 소식이라 첫 화면에 보이게 한다. 공개 전에는 답장이 없어 지금과 같다
  */
-function MyTree({
-  tree,
-  withdrawalCancelled,
-}: {
-  tree: NonNullable<MeResponse['tree']>
-  withdrawalCancelled: boolean
-}) {
+function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tree']> }) {
   const [page, setPage] = useState(0)
+  const privacy = usePokemonPrivacy(me)
+  const [prompt, setPrompt] = useState<{ name: string; dexNo: number } | null>(null)
   const [openDexNo, setOpenDexNo] = useState<number | null>(null)
   const [openMessage, setOpenMessage] = useState<{ messageId: number; nickname: string } | null>(
     null,
@@ -179,7 +177,7 @@ function MyTree({
       }
     >
       <h1 className="sr-only">{strings.common.treeTitle(tree.ownerNickname)}</h1>
-      <WithdrawalCancelledNotice show={withdrawalCancelled} />
+      <WithdrawalCancelledNotice show={me.withdrawalCancelled} />
 
       {replies.length > 0 && (
         <p className="text-center text-sm text-muted-foreground">
@@ -215,10 +213,38 @@ function MyTree({
           />
         ))}
       {openDexNo !== null && (
-        <ReplyDialog treeId={tree.treeId} dexNo={openDexNo} onClose={() => setOpenDexNo(null)} />
+        <ReplyDialog
+          treeId={tree.treeId}
+          dexNo={openDexNo}
+          onClose={(name) => {
+            setOpenDexNo(null)
+            if (
+              name &&
+              revealed &&
+              privacy.available &&
+              me.pokemonLettersAsked === false &&
+              !privacy.save.isPending
+            ) {
+              privacy.save.reset()
+              setPrompt({ name, dexNo: openDexNo })
+            }
+          }}
+        />
       )}
 
-      <TreeSettings treeId={tree.treeId} hidden={first?.hideMessageCount} />
+      {prompt && revealed && (
+        <PokemonPrivacyDialog
+          pokemon={prompt}
+          save={privacy.save}
+          onClose={() => setPrompt(null)}
+        />
+      )}
+      <TreeSettings
+        privacy={privacy}
+        revealed={revealed}
+        treeId={tree.treeId}
+        hidden={first?.hideMessageCount}
+      />
     </PageLayout>
   )
 }
