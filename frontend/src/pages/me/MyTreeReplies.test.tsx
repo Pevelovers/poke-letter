@@ -2,9 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
-import { loadMockState } from '@/api/mock/db'
+import { loadMockState, saveMockState } from '@/api/mock/db'
 import { mockLogin } from '@/api/mock/handlers'
-import type { CreateTreeResponse } from '@/api/types'
+import type { CreateTreeResponse, TreeResponse } from '@/api/types'
 import { renderRoute } from '@/test/render'
 
 /** 카카오로 로그인해 트리를 만들고 친구 메시지 하나를 받아 둔다. 목의 고정 데이터에 내 공용 편지(피카츄)가 있다 */
@@ -37,19 +37,117 @@ describe('내 트리의 포켓몬 답장', () => {
 
     expect(await screen.findByLabelText('이슬의 장식')).toBeInTheDocument()
     expect(screen.queryByLabelText(/피카츄의 장식/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: '편지 종류' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/포켓몬 답장|포켓몬 트리 구경하기/)).not.toBeInTheDocument()
   })
 
-  it('공개 후에는 답장을 앞쪽 페이지에 달고, 친구 메시지는 다음 페이지에 단다', async () => {
+  it('안 읽은 답장을 먼저 보여 주고 키보드로 친구 편지와 전환한다', async () => {
     await ownerWithFriendMessage()
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/me')
 
     expect(await screen.findByLabelText('피카츄의 장식 (새 답장)')).toBeInTheDocument()
-    expect(screen.getByText(/포켓몬 답장 1통이 트리에 달렸어요/)).toBeInTheDocument()
+    expect(screen.queryByText(/트리에 달렸어요/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/이슬의 장식/)).not.toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole('button', { name: '다음 장식' }))
+    const replies = screen.getByRole('button', { name: '포켓몬 답장', pressed: true })
+    expect(replies).toHaveAccessibleDescription('새 답장')
+    expect(screen.getByRole('link', { name: '포켓몬 트리 구경하기' })).toHaveAttribute(
+      'href',
+      '/pokemon',
+    )
+    const friends = screen.getByRole('button', { name: '친구 편지', pressed: false })
+    friends.focus()
+    await userEvent.keyboard('{Enter}')
     expect(await screen.findByLabelText('이슬의 장식')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '포켓몬 트리 구경하기' })).not.toBeInTheDocument()
+    await userEvent.tab()
+    expect(replies).toHaveFocus()
+    await userEvent.keyboard(' ')
+    expect(await screen.findByLabelText(/피카츄의 장식/)).toBeInTheDocument()
+  })
+
+  it('공개 후에도 답장이 없으면 기존 친구 편지 화면만 보인다', async () => {
+    await ownerWithFriendMessage()
+    saveMockState({ ...loadMockState(), publicLetters: [] })
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    renderRoute('/me')
+    await screen.findByLabelText('이슬의 장식')
+    expect(screen.queryByRole('group', { name: '편지 종류' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/포켓몬 답장|포켓몬 트리 구경하기/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    { opened: true, ready: true },
+    { opened: false, ready: false },
+    { opened: false, ready: undefined },
+  ])('열 수 있는 새 답장이 없으면 친구 편지를 먼저 표시한다 %o', async ({ opened, ready }) => {
+    const treeId = await ownerWithFriendMessage()
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation(async (path, options) => {
+      const response = await original(path, options)
+      if (path !== '/trees/' + treeId) return response
+      const tree = response as TreeResponse
+      return { ...tree, replies: tree.replies?.map((reply) => ({ ...reply, opened, ready })) }
+    })
+    renderRoute('/me')
+    await screen.findByLabelText('이슬의 장식')
+    const replies = screen.getByRole('button', { name: '포켓몬 답장', pressed: false })
+    expect(replies).not.toHaveAccessibleDescription()
+    await userEvent.click(replies)
+    expect(await screen.findByLabelText(/피카츄의 장식/)).toBeInTheDocument()
+  })
+
+  it('친구 편지가 없어도 양쪽으로 오갈 수 있다', async () => {
+    mockLogin('kakao')
+    await client.apiRequest('/trees', { method: 'POST', body: { nickname: '지우' } })
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    renderRoute('/me')
+    await userEvent.click(await screen.findByRole('button', { name: '친구 편지' }))
+    expect(screen.getByRole('list', { name: '장식' })).toBeEmptyDOMElement()
+    await userEvent.click(screen.getByRole('button', { name: '포켓몬 답장' }))
+    await screen.findByLabelText(/피카츄의 장식/)
+  })
+
+  it('친구 편지와 답장을 각각 열 개씩 나누고 보던 쪽을 유지한다', async () => {
+    const id = await ownerWithFriendMessage()
+    const state = loadMockState()
+    const tree = state.trees[id]
+    const sample = state.publicLetters!.find((letter) => letter.mine)!
+    const messages = Array.from({ length: 11 }, (_, i) => ({
+      ...tree.messages[0],
+      messageId: i + 1,
+      nickname: '친구' + i,
+    }))
+    const publicLetters = [1, 4, 6, 7, 16, 25, 26, 37, 52, 54, 94].map((dexNo, i) => ({
+      ...sample,
+      dexNo,
+      letterId: i + 1,
+    }))
+    saveMockState({
+      ...state,
+      trees: { ...state.trees, [id]: { ...tree, messages } },
+      publicLetters,
+    })
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    renderRoute('/me')
+    const next = () => userEvent.click(screen.getByRole('button', { name: '다음 장식' }))
+    const count = () =>
+      within(screen.getByRole('list', { name: '장식' })).getAllByRole('listitem').length
+    await screen.findByLabelText(/이상해씨의 장식/)
+    expect(count()).toBe(10)
+    await next()
+    expect(count()).toBe(1)
+    await userEvent.click(screen.getByRole('button', { name: '친구 편지' }))
+    expect(count()).toBe(10)
+    await next()
+    await screen.findByLabelText('친구0의 장식')
+    expect(count()).toBe(1)
+    await userEvent.click(screen.getByRole('button', { name: '포켓몬 답장' }))
+    expect(screen.getByLabelText(/팬텀의 장식/)).toBeInTheDocument()
+    expect(count()).toBe(1)
+    await userEvent.click(screen.getByRole('button', { name: '친구 편지' }))
+    expect(await screen.findByLabelText('친구0의 장식')).toBeInTheDocument()
   })
 
   it('답장 장식을 누르면 답장을 열고, 연 뒤에는 새 답장 표시가 사라진다', async () => {
@@ -70,6 +168,9 @@ describe('내 트리의 포켓몬 답장', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '피카츄의 장식' })).toBeInTheDocument(),
     )
+    expect(
+      screen.getByRole('button', { name: '포켓몬 답장', pressed: true }),
+    ).not.toHaveAccessibleDescription()
   })
 
   async function readAndClose() {

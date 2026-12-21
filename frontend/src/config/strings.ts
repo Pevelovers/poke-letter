@@ -337,7 +337,9 @@ export const strings = {
     unread: '새 답장',
     title: (name: string) => `${name}의 답장`,
     openFailed: '답장을 열지 못했어요. 잠시 후 다시 시도해 주세요.',
-    repliesHint: (count: number) => `포켓몬 답장 ${count}통이 트리에 달렸어요. 눌러서 열어 보세요.`,
+    friends: '친구 편지',
+    replies: '포켓몬 답장',
+    browse: '포켓몬 트리 구경하기',
   },
   pokemonWrite: {
     title: (name: string) => `${name}에게 편지 쓰기`,
