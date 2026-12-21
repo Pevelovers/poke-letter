@@ -1,4 +1,7 @@
 spring:
+  web:
+    locale: ko_KR
+    locale-resolver: fixed
   application:
     name: poke-letter
   # 기본값은 루트 compose.yaml의 로컬 DB와 맞춘다. 운영 값은 환경 변수로 주입한다.
