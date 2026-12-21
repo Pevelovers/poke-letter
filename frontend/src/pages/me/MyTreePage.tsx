@@ -255,6 +255,12 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
         <p className="text-center text-sm text-muted-foreground">{strings.me.emptyTree}</p>
       )}
 
+      {revealed && (first?.messageCount ?? 0) > 0 && (
+        <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
+          <Link to="/me/collection">{strings.collection.open}</Link>
+        </PixelButton>
+      )}
+
       <ShareButton
         path={`/t/${tree.treeId}`}
         title={strings.me.shareTitle(strings.common.treeTitle(tree.ownerNickname))}

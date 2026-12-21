@@ -374,6 +374,14 @@ export const strings = {
       `${name}의 답장이 ${nickname}님의 트리에 도착했어요.`,
     backToTree: (name: string) => `${name} 트리 보기`,
   },
+  collection: {
+    open: '받은 포켓몬 보기',
+    title: '받은 포켓몬',
+    empty: '아직 받은 포켓몬이 없어요.',
+    locked: '받은 포켓몬은 12월 25일에 열려요.',
+    senders: '편지를 보낸 친구',
+    back: '내 트리로 돌아가기',
+  },
   me: {
     logout: '로그아웃',
     withdraw: {
