@@ -19,7 +19,7 @@ export interface TrackParams {
   method?: 'copy_link' | 'web_share'
   pick?: string
   source?: 'popular' | 'search' | 'auto' | 'random' | 'choose'
-  place?: 'landing' | 'pokemon_tree' | 'write' | 'sent'
+  place?: 'landing' | 'pokemon_tree' | 'write' | 'sent' | 'prompt' | 'settings'
   page_number?: number
   error_code?: string
   button_id?: string

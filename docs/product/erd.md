@@ -245,7 +245,7 @@ erDiagram
 | text | `varchar(500)` | NOT NULL | 답장 문구. `{nickname}`은 트리 주인 닉네임, `{pokemon}`은 포켓몬 이름으로 바꿔 보여 준다 |
 | updated_at | `datetime(6)` | NOT NULL, default `CURRENT_TIMESTAMP(6)` ON UPDATE, KST | 마지막으로 고친 시각 |
 
-- 답장 문구 = 그 포켓몬의 행이 있으면 그 문구, 없으면 공통 문구(`dex_no IS NULL`)
+- 답장 문구 = 그 포켓몬의 행이 있으면 그 문구, 없으면 공통 문구(`dex_no IS NULL`). 두 행이 모두 없으면 쓰는 중이다. 공통 행을 복원하면 고유 문구가 없는 답장도 즉시 열린다 (#380)
 - MySQL의 UNIQUE는 NULL을 여럿 허용하므로 공통 문구가 둘 이상이면 `id`가 가장 작은 것을 쓴다. 공통 문구는 하나만 두는 것을 원칙으로 한다
 - 공통 문구 한 줄은 V4 마이그레이션으로 넣었다: `{nickname}, 편지 고마워! 메리 크리스마스, 그리고 새해 복 많이 받아. — {pokemon}` (2026-12-04 사람이 정함). 고유 답장은 운영자가 SQL로 넣는다
 - 운영자 예: `INSERT INTO reply_texts (dex_no, text) VALUES (385, '{nickname}, 편지 고마워! 소원 하나를 꼭 이뤄 줄게. — {pokemon}');`

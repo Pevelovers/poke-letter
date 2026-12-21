@@ -98,12 +98,15 @@ public class ReplyService {
 			.stream()
 			.collect(Collectors.toMap(opening -> opening.getId().getDexNo(), Function.identity()));
 		BallView ball = replyBall();
+		// 문구 본문을 읽지 않고 목록 전체의 준비 여부를 한꺼번에 확인한다.
+		Set<Integer> ready = textRepository.existsByDexNoIsNull() ? pokemon.keySet()
+				: textRepository.findReadyDexNos(pokemon.keySet());
 		return sources.stream()
 			.filter(source -> pokemon.containsKey(source.dexNo()))
 			.map(source -> new Reply(source.dexNo(), repliedAt(source.firstLetterAt())))
 			.sorted(Comparator.comparing(Reply::repliedAt).thenComparing(Reply::dexNo))
 			.map(reply -> new ReplyDecoration(reply.dexNo(), pokemon.get(reply.dexNo()), ball,
-					openings.containsKey(reply.dexNo()), formatKst(reply.repliedAt())))
+					openings.containsKey(reply.dexNo()), ready.contains(reply.dexNo()), formatKst(reply.repliedAt())))
 			.toList();
 	}
 
@@ -146,7 +149,7 @@ public class ReplyService {
 
 	/**
 	 * 답장 열기. 확인 순서: 트리 있음({@code 404 TREE_NOT_FOUND}) → 트리 주인({@code 403 FORBIDDEN}) → 공개 시각 지남
-	 * ({@code 403 NOT_REVEALED}) → 답장 있음({@code 404 REPLY_NOT_FOUND}). 개인 트리 메시지 열기와 같은 순서다.
+	 * ({@code 403 NOT_REVEALED}) → 답장 있음({@code 404 REPLY_NOT_FOUND}). 마지막으로 문구를 확인한다 ({@code 409 REPLY_NOT_READY}).
 	 *
 	 * <p>처음 열 때만 {@code reply_openings}에 적는다. 같은 답장을 동시에 두 번 열면 한쪽이 기본 키에 걸리므로, 그때는 먼저
 	 * 적힌 기록을 다시 읽는다. 그래서 몇 번을 불러도 {@code openedAt}은 처음 연 시각이다.
@@ -179,18 +182,19 @@ public class ReplyService {
 		if (pokemon == null) {
 			throw new ApiException(ErrorCode.REPLY_NOT_FOUND);
 		}
+		String message = text(dexNo, owner.getNickname(), pokemon.name());
 		ReplyOpening opening = openingRepository.findById(new ReplyOpening.Key(owner.getId(), dexNo))
 			.orElseGet(() -> openingRepository.saveAndFlush(new ReplyOpening(owner.getId(), dexNo, now)));
-		return new ReplyView(dexNo, pokemon, text(dexNo, owner.getNickname(), pokemon.name()),
+		return new ReplyView(dexNo, pokemon, message,
 				formatKst(repliedAt(firstLetterAt)), formatKst(opening.getOpenedAt()));
 	}
 
 	/** 볼 때마다 현재 문구를 쓴다 (POL-PUB-09). 운영자가 문구를 고치면 이미 연 답장도 바뀐다. */
 	private String text(int dexNo, String nickname, String pokemonName) {
 		String template = textRepository.findByDexNo(dexNo)
-			.or(textRepository::findFirstByDexNoIsNull)
+			.or(textRepository::findFirstByDexNoIsNullOrderByIdAsc)
 			.map(ReplyText::getText)
-			.orElseThrow(() -> new IllegalStateException("공통 답장 문구(reply_texts.dex_no IS NULL)가 없다"));
+			.orElseThrow(() -> new ApiException(ErrorCode.REPLY_NOT_READY));
 		return template.replace("{nickname}", nickname).replace("{pokemon}", pokemonName);
 	}
 

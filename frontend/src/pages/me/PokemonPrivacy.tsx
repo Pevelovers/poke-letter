@@ -6,6 +6,7 @@ import { ContentDialog } from '@/components/common/ContentDialog'
 import { PixelButton } from '@/components/common/PixelButton'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { useTrackOnce } from '@/hooks/useTrackOnce'
 
 const label = '포켓몬에게 쓴 편지를 나만 보기'
 const errorMessage = '설정을 저장하지 못했어요. 다시 시도해 주세요.'
@@ -33,7 +34,7 @@ export function PokemonPrivacySwitch({
           fill={hidden ? undefined : pixelFill}
           className="h-11 w-24 shrink-0 gap-2"
           disabled={!available || save.isPending}
-          onClick={() => save.mutate(!hidden)}
+          onClick={() => save.mutate({ place: 'settings', pick: hidden ? 'public' : 'private' })}
         >
           {!available ? '—' : save.isPending ? '저장 중' : hidden ? '켜짐' : '꺼짐'}
         </PixelButton>
@@ -64,10 +65,13 @@ export function PokemonPrivacyDialog({
   save: PokemonPrivacy['save']
   onClose: () => void
 }) {
+  useTrackOnce('privacy_prompt_view', {})
   const shared = save.data?.pokemonLettersPrivate === false
   function dismiss() {
     if (save.isPending) return
-    if (!shared) save.mutate(true, { onError: () => save.reset() })
+    if (!shared) {
+      save.mutate({ place: 'prompt', pick: 'dismiss' }, { onError: () => save.reset() })
+    }
     onClose()
   }
   return (
@@ -101,14 +105,16 @@ export function PokemonPrivacyDialog({
             border={pixelBorder.dialog}
             fill={pixelFill}
             disabled={save.isPending}
-            onClick={() => save.mutate(true, { onSuccess: onClose })}
+            onClick={() =>
+              save.mutate({ place: 'prompt', pick: 'private' }, { onSuccess: onClose })
+            }
           >
             나만 보기
           </PixelButton>
           <PixelButton
             border={pixelBorder.green}
             disabled={save.isPending}
-            onClick={() => save.mutate(false)}
+            onClick={() => save.mutate({ place: 'prompt', pick: 'public' })}
           >
             보여 주기
           </PixelButton>
