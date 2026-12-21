@@ -166,6 +166,7 @@ class ReplyApiTests {
 			// 편지는 슈퍼볼로 보냈어도 답장은 몬스터볼
 			.andExpect(jsonPath("$.replies[1].ball.ballId").value(4))
 			.andExpect(jsonPath("$.replies[1].ball.name").value("몬스터볼"))
+			.andExpect(jsonPath("$.replies[1].ready").value(true))
 			.andExpect(jsonPath("$.replies[1].opened").value(false))
 			.andExpect(jsonPath("$.replies[1].repliedAt").value("2026-12-25T00:00:00+09:00"))
 			// 답장은 친구 편지 수에 넣지 않는다
@@ -314,6 +315,49 @@ class ReplyApiTests {
 			.andExpect(status().isUnauthorized());
 		mockMvc.perform(post(OPEN_PATH, TREE_ID, 385).with(loginAs(owner)))
 			.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void 문구가_없는_답장은_열리지_않고_문구를_넣으면_바로_열린다() throws Exception {
+		letter(owner, 25, BEFORE_REVEAL);
+		letter(owner, 385, BEFORE_REVEAL);
+		now(REVEAL);
+		entityManager.createNativeQuery("DELETE FROM reply_texts WHERE dex_no IS NULL").executeUpdate();
+		insertReplyText(385, "소원을 말해 줘");
+
+		mockMvc.perform(get("/api/v1/trees/{treeId}", TREE_ID).with(loginAs(owner)))
+			.andExpect(jsonPath("$.replies[0].dexNo").value(25))
+			.andExpect(jsonPath("$.replies[0].ready").value(false))
+			.andExpect(jsonPath("$.replies[1].ready").value(true));
+		mockMvc.perform(post(OPEN_PATH, TREE_ID, 25).with(loginAs(owner)).with(csrf()))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("REPLY_NOT_READY"))
+			.andExpect(jsonPath("$.text").doesNotExist());
+		mockMvc.perform(get("/api/v1/trees/{treeId}", TREE_ID).with(loginAs(owner)))
+			.andExpect(jsonPath("$.replies[0].opened").value(false))
+			.andExpect(jsonPath("$.companions", hasSize(0)));
+
+		insertReplyText(25, "피카!");
+		mockMvc.perform(get("/api/v1/trees/{treeId}", TREE_ID).with(loginAs(owner)))
+			.andExpect(jsonPath("$.replies[0].ready").value(true));
+		mockMvc.perform(post(OPEN_PATH, TREE_ID, 25).with(loginAs(owner)).with(csrf()))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.text").value("피카!"));
+	}
+
+	@Test
+	void 이미_연_답장도_문구가_사라지면_열람_기록을_유지하고_409를_준다() throws Exception {
+		letter(owner, 25, BEFORE_REVEAL);
+		now(REVEAL);
+		mockMvc.perform(post(OPEN_PATH, TREE_ID, 25).with(loginAs(owner)).with(csrf()))
+			.andExpect(status().isOk());
+		entityManager.createNativeQuery("DELETE FROM reply_texts WHERE dex_no IS NULL").executeUpdate();
+		mockMvc.perform(get("/api/v1/trees/{treeId}", TREE_ID).with(loginAs(owner)))
+			.andExpect(jsonPath("$.replies[0].opened").value(true))
+			.andExpect(jsonPath("$.replies[0].ready").value(false));
+		mockMvc.perform(post(OPEN_PATH, TREE_ID, 25).with(loginAs(owner)).with(csrf()))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("REPLY_NOT_READY"));
 	}
 
 	// --- 트리 옆 포켓몬 (companions)

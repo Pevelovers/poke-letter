@@ -50,6 +50,7 @@
 | 403 | `LETTER_PRIVATE` | 작성자 외의 사람이 나만 보기 포켓몬 편지를 요청함. 본문은 반환하지 않는다 |
 | 403 | `NOT_REVEALED` | 공개 시각 전에 내용을 요청함 |
 | 404 | `TREE_NOT_FOUND` / `MESSAGE_NOT_FOUND` / `CHARACTER_NOT_FOUND` / `BALL_NOT_FOUND` | 트리 주인이 탈퇴를 신청해 7일 유예 중이면 그 트리도 `TREE_NOT_FOUND`다 (POL-PRV-03) |
+| 409 | `REPLY_NOT_READY` | 고유 답장과 공통 문구가 모두 없어 아직 열 수 없음 (6장) |
 | 404 | `POKEMON_NOT_FOUND` / `LETTER_NOT_FOUND` / `REPLY_NOT_FOUND` / `UNITE_CHARACTER_NOT_FOUND` | 공용 트리의 도감 번호, 공용 편지, 답장이 없음. 숨긴 편지와 탈퇴 유예 중인 작성자의 편지도 없는 것으로 본다 (6장) |
 | 404 | `NOT_FOUND` | 알 수 없는 주소. 어느 엔드포인트에도 맞지 않는 경로를 요청함 ("요청한 주소를 찾을 수 없어요.") |
 | 409 | `TREE_ALREADY_EXISTS` | 이미 트리가 있음 (POL-TRE-01) |
@@ -235,7 +236,7 @@ OAuth 앱 등록 결과 (2026-11-18)
     { "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://.../sprites/pokemon/385.png", "shinyImageUrl": "https://.../sprites/pokemon/shiny/385.png" } }
   ],
   "replies": [
-    { "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "opened": false, "repliedAt": "2026-12-25T00:00:00+09:00" }
+    { "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "opened": false, "ready": false, "repliedAt": "2026-12-25T00:00:00+09:00" }
   ],
   "page": { "number": 0, "size": 10, "totalPages": 3 }
 }
@@ -561,7 +562,8 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
   | 409 | `LETTER_LIMIT` | 이번 구간에 3통을 이미 보냄 ("편지를 모두 보냈어요. 18시에 다시 보낼 수 있어요", 시각은 `windowEndsAt`) |
   | 409 | `POKEMON_LETTER_LIMIT` | 이번 구간에 이 포켓몬에게 이미 보냄 ("지라치에게는 18시에 다시 보낼 수 있어요") |
   | 403 | `LETTERS_CLOSED` | 1/31 이후 읽기 전용 (US-09) |
-  | 404 | `POKEMON_NOT_FOUND` / `BALL_NOT_FOUND` | 없는 도감 번호, 활성 볼이 아님 |
+  | 409 | `REPLY_NOT_READY` | 고유 답장과 공통 문구가 모두 없어 아직 열 수 없음 (6장) |
+| 404 | `POKEMON_NOT_FOUND` / `BALL_NOT_FOUND` | 없는 도감 번호, 활성 볼이 아님 |
   | 422 | `INAPPROPRIATE_CONTENT` | 개인 트리와 같다 |
 - 12/25 이후에 보내면 편지는 바로 공개되고, 처음 보낸 포켓몬이면 답장도 바로 트리 주인의 트리에 달린다 (MR-05)
 
@@ -571,7 +573,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 
 ```json
 "replies": [
-  { "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "opened": false, "repliedAt": "2026-12-25T00:00:00+09:00" }
+  { "dexNo": 385, "pokemon": { "dexNo": 385, "name": "지라치", "imageUrl": "https://...", "shinyImageUrl": "https://..." }, "ball": { "ballId": 4, "name": "몬스터볼", "imageUrl": "https://..." }, "opened": false, "ready": false, "repliedAt": "2026-12-25T00:00:00+09:00" }
 ]
 ```
 - 트리 주인에게만 넣고 방문자 응답에는 필드째 뺀다 (POL-PUB-08). 페이지 없이 전부, `repliedAt` 오름차순
@@ -579,6 +581,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - `repliedAt` = max(공개 시각, 그 포켓몬에게 보낸 숨기지 않은 편지 중 가장 이른 시각)
 - **`ball`은 항상 몬스터볼이다** (2026-12-04 결정). 대체 팩이면 일반 크리스마스 볼로 바꿔 준다
 - `opened`: 트리 주인이 이 답장을 열었는지(`reply_openings`에 있는지)
+- `ready` (#380)는 고유 답장이나 공통 문구가 있으면 `true`다. 요청마다 다시 계산한다. `false`여도 장식과 기존 `opened`는 유지한다. 이때 화면은 열기 요청 없이 쓰는 중으로 안내한다.
 - 답장 문구는 이 응답에 없다. 아래 "답장 열기"로 받는다
 - FE는 친구 편지 장식과 **같은 모양**으로 트리에 섞어 달고, 보낸 사람 자리에 `pokemon.name`을 보여 준다 (MR-03)
 
@@ -592,7 +595,8 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 ```
 - 처음 열면 `reply_openings`에 (사용자, 도감 번호, 시각)을 적는다. **다시 열어도 같은 응답이고 `openedAt`은 처음 연 시각 그대로다** (같은 요청을 여러 번 보내도 결과가 같다). 다시 읽을 때도 이 API를 쓴다
 - `text`: `reply_texts`에서 이 포켓몬의 고유 답장, 없으면 공통 문구. 문구 안의 `{nickname}`은 트리 주인 닉네임, `{pokemon}`은 포켓몬 이름으로 바꾼다. 볼 때마다 현재 문구를 쓴다 (POL-PUB-09)
-- 공개 전 `403 NOT_REVEALED`, 트리 주인이 아니면 `403 FORBIDDEN`, 답장이 없거나 숨겨졌으면 `404 REPLY_NOT_FOUND`
+- 확인 순서는 `404 TREE_NOT_FOUND` → `403 FORBIDDEN` → `403 NOT_REVEALED` → `404 REPLY_NOT_FOUND` (숨겨진 답장 포함) → `409 REPLY_NOT_READY`다.
+- 열 때 문구를 다시 확인한다. 두 문구가 모두 없으면 이미 연 답장도 `409`를 반환한다. 답장 내용은 보내지 않고 열람 기록은 추가하거나 변경하지 않는다. 처음 열지 못한 포켓몬은 `companions`에도 추가되지 않는다.
 - 트리 주인은 답장을 지울 수 없다. 삭제 API가 없다 (POL-PUB-07)
 
 ### 트리 옆 포켓몬 — `GET /trees/{treeId}`의 `companions` (누구나) · 출시 후 가능
