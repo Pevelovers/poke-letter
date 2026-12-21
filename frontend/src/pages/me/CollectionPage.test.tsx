@@ -31,7 +31,10 @@ describe('받은 포켓몬 보기', () => {
   it('친구 편지가 없으면 빈 상태를 안내한다', async () => {
     await owner()
     localStorage.setItem('pokeletter:mock-revealed', 'true')
-    renderRoute('/me/collection')
+    const { router } = renderRoute('/me')
+    await screen.findByText('내 트리 관리')
+    expect(screen.queryByRole('link', { name: '받은 포켓몬 보기' })).not.toBeInTheDocument()
+    await router.navigate({ to: '/me/collection' })
     expect(await screen.findByText('아직 받은 포켓몬이 없어요.')).toBeInTheDocument()
   })
 
@@ -58,15 +61,13 @@ describe('받은 포켓몬 보기', () => {
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/me')
     await userEvent.click(await screen.findByRole('link', { name: '받은 포켓몬 보기' }))
-    const regular = await screen.findByRole('button', { name: /피카츄.*×2/ })
-    expect(screen.getByRole('button', { name: '색이 다른 피카츄' })).toBeInTheDocument()
+    const regular = (await screen.findByText('피카츄')).closest('li')!
+    expect(regular).toHaveTextContent('이슬, 웅이')
+    expect(screen.getByText('색이 다른 피카츄').closest('li')).toHaveTextContent('로사')
+    expect(screen.queryByText(/×2/)).not.toBeInTheDocument()
+    expect(regular.querySelector('button')).toBeNull()
     const image = regular.querySelector('img')!
     fireEvent.error(image)
     expect(regular.querySelector('img')).toHaveAttribute('src', assets.defaultOrnament)
-    await userEvent.click(regular)
-    const dialog = await screen.findByRole('dialog')
-    expect(dialog).toHaveTextContent('이슬')
-    expect(dialog).toHaveTextContent('웅이')
-    expect(dialog).not.toHaveTextContent('로사')
   })
 })

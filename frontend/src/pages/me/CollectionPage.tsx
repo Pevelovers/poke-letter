@@ -4,12 +4,10 @@ import { z } from 'zod'
 
 import { ApiError, apiRequest } from '@/api/client'
 import { meQuery, queryKeys } from '@/api/queries'
-import { ContentDialog } from '@/components/common/ContentDialog'
 import { PixelButton } from '@/components/common/PixelButton'
 import { PixelImage } from '@/components/common/PixelImage'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PageLayout } from '@/components/layout/PageLayout'
-import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { strings } from '@/config/strings'
 import { spriteSize } from '@/config/assets'
 
@@ -55,43 +53,22 @@ export function CollectionPage() {
         <p>{copy.empty}</p>
       ) : (
         <ul className="grid grid-cols-3 gap-2">
-          {result.data.items.map(({ character, shiny, times, senders }) => {
+          {result.data.items.map(({ character, shiny, senders }) => {
             const name = shiny ? strings.picker.shinyName(character.name) : character.name
             return (
-              <li key={`${character.characterId}-${shiny}`}>
-                <ContentDialog
-                  className="overflow-y-auto text-center"
-                  trigger={
-                    <button
-                      type="button"
-                      className="relative flex h-full w-full flex-col items-center rounded-lg border bg-white pb-2 text-sm break-keep shadow-sm active:brightness-95"
-                    >
-                      <PixelImage
-                        src={character.imageUrl}
-                        alt=""
-                        {...spriteSize.pokemon}
-                        scale={1}
-                        className="h-auto max-w-full"
-                      />
-                      <span>{name}</span>
-                      {times > 1 && (
-                        <span className="absolute top-1 right-1 rounded bg-primary px-1 font-game text-primary-foreground">
-                          ×{times}
-                        </span>
-                      )}
-                    </button>
-                  }
-                >
-                  <DialogHeader>
-                    <DialogTitle>{name}</DialogTitle>
-                    <DialogDescription>{copy.senders}</DialogDescription>
-                  </DialogHeader>
-                  <ul className="space-y-1 break-all">
-                    {senders.map((sender, index) => (
-                      <li key={index}>{sender}</li>
-                    ))}
-                  </ul>
-                </ContentDialog>
+              <li
+                key={`${character.characterId}-${shiny}`}
+                className="flex flex-col items-center rounded-lg border bg-white p-2 text-sm break-words shadow-sm"
+              >
+                <PixelImage
+                  src={character.imageUrl}
+                  alt=""
+                  {...spriteSize.pokemon}
+                  scale={1}
+                  className="h-auto max-w-full"
+                />
+                <span>{name}</span>
+                <span className="text-muted-foreground">{senders.join(', ')}</span>
               </li>
             )
           })}
