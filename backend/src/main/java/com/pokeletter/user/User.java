@@ -48,6 +48,11 @@ public class User {
 	@Column(name = "withdrawn_at")
 	private Instant withdrawnAt;
 
+	/** 미선택(null)과 나만 보기(true)는 모두 작성자만 읽을 수 있다. */
+	@Column(name = "pokemon_letters_private")
+	@Getter(AccessLevel.NONE)
+	private Boolean pokemonLettersPrivate;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
@@ -55,6 +60,18 @@ public class User {
 	public User(Provider provider, String providerUserId) {
 		this.provider = provider;
 		this.providerUserId = providerUserId;
+	}
+
+	public boolean arePokemonLettersPrivate() {
+		return !Boolean.FALSE.equals(pokemonLettersPrivate);
+	}
+
+	boolean hasChosenPokemonLetterPrivacy() {
+		return pokemonLettersPrivate != null;
+	}
+
+	void setPokemonLettersPrivate(boolean value) {
+		pokemonLettersPrivate = value;
 	}
 
 	/** 탈퇴를 신청한다. 이미 신청했으면 처음 시각을 유지한다. */

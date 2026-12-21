@@ -66,7 +66,7 @@ class PokemonTreeController {
 	@Operation(summary = "포켓몬 트리 보기",
 			description = "누구나 부를 수 있다. 장식은 최근 편지부터 10개씩이고 편지 내용은 없다 (US-16). "
 					+ "편지가 없는 포켓몬도 200이고 letterCount가 0이다 (MR-10). me는 로그인했을 때만 있다. "
-					+ "로그인 여부에 따라 달라지므로 Cache-Control: no-store")
+					+ "locked는 공개 시각과 무관하게 타인의 나만 보기 편지일 때 true. Cache-Control: no-store")
 	@ApiResponse(responseCode = "200", description = "성공")
 	@ApiResponse(responseCode = "400", description = "page가 음수 (INVALID_INPUT)")
 	@ApiResponse(responseCode = "404", description = "없는 도감 번호 (POKEMON_NOT_FOUND)")
@@ -80,9 +80,9 @@ class PokemonTreeController {
 			.body(pokemonTreeService.view(dexNo, userId(principal), page));
 	}
 
-	@Operation(summary = "편지 열기", description = "누구나 부를 수 있다. 공개 후에만 연다 (POL-PUB-06). Cache-Control: no-store")
+	@Operation(summary = "편지 열기", description = "공개 후 작성자 또는 작성자가 공개한 경우에만 연다 (POL-PUB-06, 14). Cache-Control: no-store")
 	@ApiResponse(responseCode = "200", description = "성공")
-	@ApiResponse(responseCode = "403", description = "공개 전 (NOT_REVEALED)")
+	@ApiResponse(responseCode = "403", description = "공개 전 (NOT_REVEALED) 또는 타인의 나만 보기 편지 (LETTER_PRIVATE)")
 	@ApiResponse(responseCode = "404",
 			description = "없거나 숨긴 편지, 작성자가 탈퇴 유예 중, 다른 트리의 편지 (LETTER_NOT_FOUND)")
 	@GetMapping("/{dexNo}/letters/{letterId}")
@@ -96,6 +96,7 @@ class PokemonTreeController {
 
 	@Operation(summary = "포켓몬에게 편지 쓰기",
 			description = "로그인과 CSRF 필요. 닉네임은 계정 닉네임, 포켓몬은 트리가 정한다 (MR-01, 02). "
+					+ "응답의 letter는 트리 장식과 같은 형태이며 작성자 본인이므로 locked는 false. "
 					+ "처리 순서: 읽기 전용 확인 → 입력 검증 → 닉네임 확인 → 볼·포켓몬 확인 → 욕설 필터 → "
 					+ "같은 requestId면 200으로 처음 편지(한도를 세지 않음) → 구간 한도 → 저장 (TD-16). "
 					+ "한도는 KST 0·3·6·9·12·15·18·21시에 시작하는 3시간 구간마다 1인 3통, 같은 포켓몬 1통이고 숨긴 편지도 센다 "

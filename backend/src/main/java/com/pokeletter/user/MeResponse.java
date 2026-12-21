@@ -8,8 +8,11 @@ package com.pokeletter.user;
  * @param tree 내 트리. 없으면 {@code null}
  * @param withdrawalCancelled 이번 로그인에서 탈퇴 신청을 취소했으면 {@code true}. 로그인 뒤 처음 한 번만 {@code true}이고
  * FE는 "탈퇴 신청이 취소되었어요"를 보여 준다 (TD-10)
+ * @param pokemonLettersPrivate 나만 보기 또는 미선택이면 true
+ * @param pokemonLettersAsked 한 번이라도 설정을 저장했으면 true
  */
-public record MeResponse(String provider, String nickname, TreeSummary tree, boolean withdrawalCancelled) {
+public record MeResponse(String provider, String nickname, TreeSummary tree, boolean withdrawalCancelled,
+		boolean pokemonLettersPrivate, boolean pokemonLettersAsked) {
 
 	/**
 	 * @param treeId 공유 ID ({@code trees.public_id})
