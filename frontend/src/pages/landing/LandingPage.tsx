@@ -287,19 +287,20 @@ const LETTERS_CLOSE_AT = Date.parse('2027-01-31T00:00:00+09:00')
 function LetterNotice({ revealAt }: { revealAt: string }) {
   const now = useNow(1000).getTime()
   if (now >= LETTERS_CLOSE_AT) return null
-  if (now < Date.parse(revealAt)) {
-    return (
-      <Countdown
-        until={revealAt}
-        caption={strings.landing.countdownCaption}
-        label={strings.landing.countdownLabel}
-      />
-    )
-  }
   return (
-    <div role="status" className="mb-4 flex flex-col items-center gap-1 text-center">
-      <p className="font-game text-xl">{strings.landing.opened}</p>
-      <p className="text-sm text-muted-foreground">{strings.landing.deadline}</p>
+    <div className="min-h-[4.75rem]">
+      {now < Date.parse(revealAt) ? (
+        <Countdown
+          until={revealAt}
+          caption={strings.landing.countdownCaption}
+          label={strings.landing.countdownLabel}
+        />
+      ) : (
+        <div role="status" className="mb-4 flex flex-col items-center gap-1 text-center">
+          <p className="font-game text-xl">{strings.landing.opened}</p>
+          <p className="text-sm text-muted-foreground">{strings.landing.deadline}</p>
+        </div>
+      )}
     </div>
   )
 }
