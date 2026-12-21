@@ -5,6 +5,7 @@ import { strings } from '@/config/strings'
 
 interface LockedLetterDialogProps {
   nickname: string
+  privateLetter?: boolean
   /** 신고 호출. 포켓몬 편지와 유나이트 편지가 각자 넘긴다 */
   report: () => Promise<void>
   loggedIn: boolean
@@ -18,6 +19,7 @@ interface LockedLetterDialogProps {
  */
 export function LockedLetterDialog({
   nickname,
+  privateLetter,
   report,
   loggedIn,
   returnTo,
@@ -27,7 +29,9 @@ export function LockedLetterDialog({
     <ContentDialog onClose={onClose} className="items-center text-center">
       <DialogHeader>
         <DialogTitle className="text-lg">{strings.pokemonTree.lockedTitle(nickname)}</DialogTitle>
-        <DialogDescription>{strings.pokemonTree.lockedMessage}</DialogDescription>
+        <DialogDescription>
+          {privateLetter ? '쓴 사람만 볼 수 있는 편지예요.' : strings.pokemonTree.lockedMessage}
+        </DialogDescription>
       </DialogHeader>
       <ReportButton report={report} loggedIn={loggedIn} returnTo={returnTo} />
     </ContentDialog>

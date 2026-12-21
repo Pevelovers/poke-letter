@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
+import { ApiError } from '@/api/client'
+import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { publicLetterQuery, reportPublicLetter } from '@/api/queries'
 import { PixelImage } from '@/components/common/PixelImage'
@@ -12,6 +14,9 @@ import { strings } from '@/config/strings'
 interface PublicLetterDialogProps {
   dexNo: number
   letterId: number
+  nickname: string
+  locked?: boolean
+  returnTo: string
   loggedIn: boolean
   onClose: () => void
 }
@@ -20,11 +25,27 @@ interface PublicLetterDialogProps {
 export function PublicLetterDialog({
   dexNo,
   letterId,
+  nickname,
+  locked,
+  returnTo,
   loggedIn,
   onClose,
 }: PublicLetterDialogProps) {
-  const letter = useQuery(publicLetterQuery(dexNo, letterId))
+  const letter = useQuery({ ...publicLetterQuery(dexNo, letterId), enabled: !locked })
   useTrackOnce('reveal_open', { letter_kind: 'public' }, letter.isSuccess)
+
+  if (locked || (letter.error instanceof ApiError && letter.error.code === 'LETTER_PRIVATE')) {
+    return (
+      <LockedLetterDialog
+        privateLetter
+        nickname={nickname}
+        report={() => reportPublicLetter(letterId)}
+        loggedIn={loggedIn}
+        returnTo={returnTo}
+        onClose={onClose}
+      />
+    )
+  }
 
   return (
     <LetterDialog
@@ -34,7 +55,7 @@ export function PublicLetterDialog({
         description: strings.pokemonTree.findTitle,
       }}
     >
-      {letter.data && (
+      {letter.data && !letter.isFetching && !letter.isError && (
         <>
           <DialogHeader className="flex-row items-center gap-2">
             <PixelImage

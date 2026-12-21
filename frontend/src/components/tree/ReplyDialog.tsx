@@ -12,7 +12,7 @@ import { strings } from '@/config/strings'
 interface ReplyDialogProps {
   treeId: string
   dexNo: number
-  onClose: () => void
+  onClose: (pokemonName?: string) => void
 }
 
 /**
@@ -37,7 +37,7 @@ export function ReplyDialog({ treeId, dexNo, onClose }: ReplyDialogProps) {
 
   return (
     <LetterDialog
-      onClose={onClose}
+      onClose={() => onClose(reply?.pokemon.name)}
       className="items-center text-center"
       placeholder={{
         title: mutation.isError ? strings.reply.openFailed : strings.common.loading,

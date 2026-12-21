@@ -150,6 +150,29 @@ describe('포켓몬 트리 보기', () => {
     expect(screen.getByText('★ 표시는 내가 보낸 편지예요.')).toBeInTheDocument()
   })
 
+  it.each([true, false])(
+    '잠금 표시나 열기 거절이면 본문 없이 신고할 수 있다 (locked %s)',
+    async (locked) => {
+      localStorage.setItem('pokeletter:mock-revealed', 'true')
+      mockLogin('naver')
+      const original = client.apiRequest
+      const spy = vi.spyOn(client, 'apiRequest').mockImplementation((path, options) => {
+        if (!locked && path.includes('/letters/'))
+          return Promise.reject(new ApiError(403, { code: 'LETTER_PRIVATE', message: 'private' }))
+        return original(path, options)
+      })
+      renderRoute(locked ? '/pokemon/25' : '/pokemon/4')
+      const button = locked
+        ? await screen.findByLabelText('빛나의 장식')
+        : (await screen.findAllByRole('button', { name: /의 장식/ }))[0]
+      await userEvent.click(button)
+      expect(await screen.findByText('쓴 사람만 볼 수 있는 편지예요.')).toBeInTheDocument()
+      expect(screen.getByText('신고하기')).toBeInTheDocument()
+      expect(screen.queryByText('메리 크리스마스! 올해도 고마웠어.')).not.toBeInTheDocument()
+      expect(spy.mock.calls.some(([path]) => path.includes('/letters/'))).toBe(!locked)
+    },
+  )
+
   it('공개 후에는 장식을 눌러 편지를 연다', async () => {
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/pokemon/4')

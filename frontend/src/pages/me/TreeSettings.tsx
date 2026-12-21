@@ -1,16 +1,28 @@
+import { type PokemonPrivacy } from '@/pages/me/usePokemonPrivacy'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId } from 'react'
 
 import { apiRequest } from '@/api/client'
 import type { TreeResponse } from '@/api/types'
 import { queryKeys } from '@/api/queries'
+import { PokemonPrivacySwitch } from '@/pages/me/PokemonPrivacy'
 import { WithdrawButton } from '@/components/auth/WithdrawButton'
 import { ContentDialog } from '@/components/common/ContentDialog'
 import { PixelButton } from '@/components/common/PixelButton'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
-export function TreeSettings({ treeId, hidden }: { treeId: string; hidden?: boolean }) {
+export function TreeSettings({
+  treeId,
+  hidden,
+  privacy,
+  revealed,
+}: {
+  treeId: string
+  hidden?: boolean
+  privacy: PokemonPrivacy
+  revealed: boolean
+}) {
   const effectId = useId()
   const client = useQueryClient()
   const save = useMutation({
@@ -39,7 +51,7 @@ export function TreeSettings({ treeId, hidden }: { treeId: string; hidden?: bool
           내 트리 관리
         </button>
       }
-      className="text-center sm:max-w-sm"
+      className="overflow-y-auto text-center sm:max-w-sm"
     >
       <DialogHeader>
         <DialogTitle className="text-lg">내 트리 관리</DialogTitle>
@@ -78,6 +90,7 @@ export function TreeSettings({ treeId, hidden }: { treeId: string; hidden?: bool
           설정을 저장하지 못했어요. 다시 시도해 주세요.
         </p>
       )}
+      <PokemonPrivacySwitch privacy={privacy} revealed={revealed} />
       <WithdrawButton />
     </ContentDialog>
   )

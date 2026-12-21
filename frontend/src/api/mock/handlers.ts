@@ -97,6 +97,8 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       if (withdrawalCancelled) saveMockState({ ...state, withdrawnProvider: null })
       return {
         withdrawalCancelled,
+        pokemonLettersPrivate: state.pokemonLettersPrivate?.[provider] ?? true,
+        pokemonLettersAsked: state.pokemonLettersPrivate?.[provider] !== undefined,
         provider,
         nickname: tree?.ownerNickname ?? null,
         tree: tree
@@ -107,6 +109,24 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
             }
           : null,
       }
+    },
+  ],
+  [
+    'PATCH',
+    /^\/me\/settings$/,
+    (state, _params, body) => {
+      if (state.loggedOut || !state.provider) {
+        throw new ApiError(401, { code: 'UNAUTHORIZED', message: '로그인이 필요해요' })
+      }
+      const value = (body as { pokemonLettersPrivate?: unknown } | null)?.pokemonLettersPrivate
+      if (typeof value !== 'boolean') {
+        throw new ApiError(400, { code: 'INVALID_INPUT', message: 'pokemonLettersPrivate' })
+      }
+      saveMockState({
+        ...state,
+        pokemonLettersPrivate: { ...state.pokemonLettersPrivate, [state.provider]: value },
+      })
+      return { pokemonLettersPrivate: value }
     },
   ],
   [
@@ -384,7 +404,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
         letterCount: letters.length,
         decorations: letters
           .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
-          .map((letter) => publicDecoration(letter, loggedIn)),
+          .map((letter) => publicDecoration(letter, state)),
         ...(loggedIn && { me: quota(state, dexNo) }),
         page: {
           number: page,
@@ -401,8 +421,20 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const letter = lettersOf(state, Number(dexText)).find(
         (item) => item.letterId === Number(letterText),
       )
-      if (!letter) throw new Error('목 공용 편지가 없습니다')
-      return { ...publicDecoration(letter, state.provider !== null), content: letter.content }
+      if (!isMockRevealed(REVEAL_AT))
+        throw new ApiError(403, {
+          code: 'NOT_REVEALED',
+          message: '편지는 12월 25일에 열 수 있어요.',
+        })
+      if (!letter)
+        throw new ApiError(404, { code: 'LETTER_NOT_FOUND', message: '목 공용 편지가 없습니다' })
+      const { locked, ...decoration } = publicDecoration(letter, state)
+      if (locked)
+        throw new ApiError(403, {
+          code: 'LETTER_PRIVATE',
+          message: '쓴 사람만 볼 수 있는 편지예요.',
+        })
+      return { ...decoration, content: letter.content }
     },
   ],
   ['POST', /^\/public-letters\/(\d+)\/reports$/, (): undefined => undefined],
@@ -517,21 +549,22 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const request = body as WritePublicLetterRequest
       const letters = publicLettersOf(state)
       const existing = letters.find(
-        (letter) => letter.mine && letter.requestId === request.requestId,
+        (letter) => isMine(letter, state) && letter.requestId === request.requestId,
       )
       const letter: MockPublicLetter = existing ?? {
-        letterId: Math.max(...letters.map((item) => item.letterId)) + 1,
+        letterId: Math.max(0, ...letters.map((item) => item.letterId)) + 1,
         dexNo,
         nickname: findOwnedTree(state)?.ownerNickname ?? '나',
         content: request.content,
         ball: mockBalls.find((ball) => ball.ballId === request.ballId) ?? mockBalls[0],
         mine: true,
+        author: state.provider ?? 'kakao',
         requestId: request.requestId,
         createdAt: appNow().toISOString(),
       }
       const next = { ...state, publicLetters: existing ? letters : [...letters, letter] }
       if (!existing) saveMockState(next)
-      return { letter: publicDecoration(letter, true), me: quota(next, dexNo) }
+      return { letter: publicDecoration(letter, next), me: quota(next, dexNo) }
     },
   ],
 ]
@@ -541,7 +574,7 @@ function replyDecorations(state: MockState): ReplyDecoration[] {
   const dexNos = [
     ...new Set(
       publicLettersOf(state)
-        .filter((l) => l.mine)
+        .filter((l) => isMine(l, state))
         .map((l) => l.dexNo),
     ),
   ]
@@ -584,7 +617,7 @@ function quota(state: MockState, dexNo: number): PublicLetterQuota {
   const window = letterWindow(appNow())
   const mineInWindow = publicLettersOf(state).filter(
     (letter) =>
-      letter.mine &&
+      isMine(letter, state) &&
       Date.parse(letter.createdAt) >= window.start.getTime() &&
       Date.parse(letter.createdAt) < window.end.getTime(),
   )
@@ -593,16 +626,26 @@ function quota(state: MockState, dexNo: number): PublicLetterQuota {
     sentInWindow: mineInWindow.length,
     sentToThisPokemonInWindow: mineInWindow.some((letter) => letter.dexNo === dexNo),
     windowEndsAt: window.end.toISOString(),
-    replyReserved: lettersOf(state, dexNo).some((letter) => letter.mine),
+    replyReserved: lettersOf(state, dexNo).some((letter) => isMine(letter, state)),
     nicknameRequired: findOwnedTree(state) === undefined,
   }
 }
 
-function publicDecoration(
-  { content: _content, dexNo: _dexNo, ...letter }: MockPublicLetter,
-  loggedIn: boolean,
-) {
-  return { ...letter, mine: loggedIn && letter.mine }
+// 기존 목 데이터에서 내 편지로 표시한 편지는 카카오 계정에 속한다. 나머지 샘플은 공개 편지다.
+function authorOf(letter: MockPublicLetter) {
+  return letter.author ?? (letter.mine ? 'kakao' : undefined)
+}
+
+function isMine(letter: MockPublicLetter, state: MockState) {
+  return authorOf(letter) === state.provider
+}
+
+function publicDecoration(letter: MockPublicLetter, state: MockState) {
+  const { letterId, nickname, ball, createdAt } = letter
+  const author = authorOf(letter)
+  const mine = isMine(letter, state)
+  const locked = !mine && author !== undefined && state.pokemonLettersPrivate?.[author] !== false
+  return { letterId, nickname, ball, createdAt, mine, locked }
 }
 
 /** 트리를 대표하는 기본 폼 (명세 6장 pokemon 객체) */
