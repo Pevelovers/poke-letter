@@ -33,6 +33,15 @@ async function findSendButton() {
 describe('WritePage', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it.each([
+    [false, '12월 25일에 트리 주인이 열어 볼 수 있어요.'],
+    [true, '트리 주인이 바로 읽을 수 있어요.'],
+  ] as const)('전송 완료 화면이 트리 공개 여부를 따른다 (%s)', async (revealed, text) => {
+    if (revealed) localStorage.setItem('pokeletter:mock-revealed', 'true')
+    renderRoute(`/t/${TREE_ID}/sent`)
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
   it('포켓몬과 볼은 화면을 열 때 무작위로 채우고, 랜덤으로 보내기 체크는 없다', async () => {
     renderRoute(WRITE)
 

@@ -32,7 +32,11 @@ export function SentPage({ treeId, pokemon, shiny = false }: SentPageProps) {
           ? strings.sent.chosen(shiny ? strings.picker.shinyName(pokemon) : pokemon)
           : strings.sent.done}
       </h1>
-      <p className="text-muted-foreground">{strings.sent.description}</p>
+      {tree && (
+        <p className="text-muted-foreground">
+          {tree.revealed ? strings.sent.readable : strings.sent.description}
+        </p>
+      )}
 
       <div className="flex w-full flex-col gap-2">
         {/* 편지를 다 쓴 때가 내 트리를 권하기 가장 좋아, 내 트리 버튼을 위에 빨간색으로 둔다 */}

@@ -104,6 +104,9 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
       const reservedBefore = tree.data?.me?.replyReserved ?? false
       clear(key)
       void queryClient.invalidateQueries({ queryKey: queryKeys.pokemonTrees })
+      if (me.data?.tree) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.treeAll(me.data.tree.treeId) })
+      }
       void navigate({
         to: '/pokemon/$dexNo/sent',
         params: { dexNo: String(dexNo) },
