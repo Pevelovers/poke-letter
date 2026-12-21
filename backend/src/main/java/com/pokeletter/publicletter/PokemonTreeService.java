@@ -175,7 +175,7 @@ class PokemonTreeService {
 				new PageInfo(page, PAGE_SIZE, letters.getTotalPages()));
 	}
 
-	/** 편지 열기. 공개 전 {@code 403 NOT_REVEALED} → 보이는 편지가 이 트리에 있음 {@code 404 LETTER_NOT_FOUND}. */
+	/** 공개 시각, 이 트리에 보이는 편지인지, 작성자의 공개 설정 순서로 확인한다. */
 	@Transactional(readOnly = true)
 	LetterView open(int dexNo, long letterId, Long viewerId) {
 		if (!appProperties.isRevealed(clock.instant())) {
@@ -183,6 +183,9 @@ class PokemonTreeService {
 		}
 		PublicLetter letter = letterRepository.findVisible(letterId, dexNo)
 			.orElseThrow(() -> new ApiException(ErrorCode.LETTER_NOT_FOUND));
+		if (isLocked(letter, viewerId)) {
+			throw new ApiException(ErrorCode.LETTER_PRIVATE);
+		}
 		return new LetterView(letter.getId(), letter.getAuthor().getNickname(), letter.getContent(),
 				toBall(letter.getBall()), isMine(letter, viewerId), formatKst(letter.getCreatedAt()));
 	}
@@ -212,7 +215,11 @@ class PokemonTreeService {
 
 	private static LetterDecoration toDecoration(PublicLetter letter, Long viewerId) {
 		return new LetterDecoration(letter.getId(), letter.getAuthor().getNickname(), toBall(letter.getBall()),
-				isMine(letter, viewerId), formatKst(letter.getCreatedAt()));
+				isMine(letter, viewerId), isLocked(letter, viewerId), formatKst(letter.getCreatedAt()));
+	}
+
+	private static boolean isLocked(PublicLetter letter, Long viewerId) {
+		return !isMine(letter, viewerId) && letter.getAuthor().arePokemonLettersPrivate();
 	}
 
 	private static boolean isMine(PublicLetter letter, Long viewerId) {

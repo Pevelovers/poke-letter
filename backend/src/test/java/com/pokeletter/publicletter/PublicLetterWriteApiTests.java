@@ -101,6 +101,7 @@ class PublicLetterWriteApiTests {
 			.andExpect(jsonPath("$.letter.ball.ballId").value(4))
 			.andExpect(jsonPath("$.letter.ball.name").value("몬스터볼"))
 			.andExpect(jsonPath("$.letter.mine").value(true))
+			.andExpect(jsonPath("$.letter.locked").value(false))
 			.andExpect(jsonPath("$.letter.createdAt").value("2026-12-20T17:00:00+09:00"))
 			.andExpect(jsonPath("$.letter.content").doesNotExist())
 			.andExpect(jsonPath("$.me.limit").value(3))

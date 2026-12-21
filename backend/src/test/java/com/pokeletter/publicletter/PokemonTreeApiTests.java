@@ -2,9 +2,13 @@ package com.pokeletter.publicletter;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -30,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -244,6 +249,8 @@ class PokemonTreeApiTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.decorations[1].letterId").value(mine.getId()))
 			.andExpect(jsonPath("$.decorations[1].mine").value(true))
+			.andExpect(jsonPath("$.decorations[1].locked").value(false))
+			.andExpect(jsonPath("$.decorations[0].locked").value(true))
 			.andExpect(jsonPath("$.decorations[0].mine").value(false))
 			.andExpect(jsonPath("$.me.limit").value(3))
 			.andExpect(jsonPath("$.me.sentInWindow").value(2))
@@ -283,7 +290,8 @@ class PokemonTreeApiTests {
 	}
 
 	@Test
-	void 공개_후에는_누구나_편지를_연다() throws Exception {
+	void 공개를_선택한_편지는_공개_후에_누구나_연다() throws Exception {
+		savePrivacy(false);
 		PublicLetter letter = letter(sky, 25, "피카츄 메리 크리스마스!", kst("2026-12-19T21:14:00"));
 		now(REVEAL);
 
@@ -316,6 +324,99 @@ class PokemonTreeApiTests {
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.code").value("LETTER_NOT_FOUND"));
 		}
+	}
+
+	@Test
+	void 미선택은_나만_보기이고_공개와_비공개_전환은_기존_편지에도_적용된다() throws Exception {
+		PublicLetter letter = letter(sky, 25, "본문보호확인", BEFORE_REVEAL);
+		String path = "/api/v1/pokemon-trees/25/letters/" + letter.getId();
+		checkPrivacy(true, false);
+		now(REVEAL.minusSeconds(1));
+		mockMvc.perform(get(path).with(loginAs(sky)))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("NOT_REVEALED"));
+		mockMvc.perform(get("/api/v1/pokemon-trees/25/letters/999999"))
+			.andExpect(jsonPath("$.code").value("NOT_REVEALED"));
+
+		now(REVEAL);
+		assertPrivate(path);
+		savePrivacy(true);
+		checkPrivacy(true, true);
+		now(kst("2027-02-01T00:00:00"));
+		savePrivacy(false);
+		checkPrivacy(false, true);
+		mockMvc.perform(get("/api/v1/pokemon-trees/25"))
+			.andExpect(jsonPath("$.decorations[0].locked").value(false))
+			.andExpect(jsonPath("$.decorations[0].content").doesNotExist());
+		mockMvc.perform(get(path)).andExpect(jsonPath("$.content").value("본문보호확인"));
+		mockMvc.perform(get(path).with(loginAs(dew))).andExpect(jsonPath("$.content").value("본문보호확인"));
+		savePrivacy(true);
+		checkPrivacy(true, true);
+		assertPrivate(path);
+	}
+
+	private void assertPrivate(String path) throws Exception {
+		mockMvc.perform(get(path).with(loginAs(sky)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.content").value("본문보호확인"));
+		for (var viewer : new RequestPostProcessor[] { request -> request, loginAs(dew) }) {
+			mockMvc.perform(get("/api/v1/pokemon-trees/25").with(viewer))
+				.andExpect(jsonPath("$.letterCount").value(1))
+				.andExpect(jsonPath("$.decorations[0].nickname").value("하늘"))
+				.andExpect(jsonPath("$.decorations[0].locked").value(true))
+				.andExpect(content().string(not(containsString("본문보호확인"))));
+			mockMvc.perform(get(path).with(viewer))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.code").value("LETTER_PRIVATE"))
+				.andExpect(jsonPath("$.content").doesNotExist())
+				.andExpect(content().string(not(containsString("본문보호확인"))));
+		}
+	}
+
+	@Test
+	void 설정은_불리언만_허용한다() throws Exception {
+		for (String body : new String[] { "{}", "{\"pokemonLettersPrivate\":null}",
+				"{\"pokemonLettersPrivate\":\"true\"}", "{\"pokemonLettersPrivate\":1}" }) {
+			mockMvc.perform(patch("/api/v1/me/settings").with(loginAs(sky)).with(csrf())
+				.contentType(MediaType.APPLICATION_JSON).content(body))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+		}
+		checkPrivacy(true, false);
+	}
+
+	@Test
+	void 로그인과_CSRF가_필요하고_탈퇴_유예_중인_세션은_저장할_수_없다() throws Exception {
+		String body = "{\"pokemonLettersPrivate\":false}";
+		mockMvc.perform(patch("/api/v1/me/settings").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+		mockMvc.perform(patch("/api/v1/me/settings").with(loginAs(sky)).contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isForbidden())
+			.andExpect(jsonPath("$.code").value("FORBIDDEN"));
+		sky.requestWithdrawal(BEFORE_REVEAL);
+		entityManager.flush();
+		entityManager.clear();
+		mockMvc.perform(patch("/api/v1/me/settings").with(loginAs(sky)).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isUnauthorized())
+			.andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+	}
+
+	private void savePrivacy(boolean value) throws Exception {
+		mockMvc.perform(patch("/api/v1/me/settings").with(loginAs(sky)).with(csrf())
+			.contentType(MediaType.APPLICATION_JSON).content("{\"pokemonLettersPrivate\":" + value + "}"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.pokemonLettersPrivate").value(value));
+		entityManager.flush();
+		entityManager.clear();
+	}
+
+	private void checkPrivacy(boolean value, boolean asked) throws Exception {
+		mockMvc.perform(get("/api/v1/me").with(loginAs(sky)))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.pokemonLettersPrivate").value(value))
+			.andExpect(jsonPath("$.pokemonLettersAsked").value(asked));
 	}
 
 	private User user(String providerUserId, String nickname) {
