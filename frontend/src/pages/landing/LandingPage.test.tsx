@@ -216,6 +216,27 @@ describe('LandingPage 카운트다운 (#262)', () => {
     expect(screen.queryByText('편지 오픈까지')).not.toBeInTheDocument()
   })
 
+  it('켜 둔 화면에서 자정에 안내로 바뀌고 접수가 끝나면 사라진다', async () => {
+    const at = (iso: string) =>
+      act(() => useDevClock.getState().setOffset(Date.parse(iso) - Date.now()))
+    at('2026-12-24T23:59:59+09:00')
+    renderRoute('/')
+    await screen.findByRole('timer')
+    expect(screen.queryByText('편지가 열렸어요!')).not.toBeInTheDocument()
+    at('2026-12-25T00:00:00+09:00')
+    expect(screen.getByText('편지가 열렸어요!')).toBeInTheDocument()
+    expect(screen.getByText('1월 30일까지 편지를 보낼 수 있어요.')).toBeInTheDocument()
+    at('2027-01-31T00:00:00+09:00')
+    expect(screen.queryByText('편지가 열렸어요!')).not.toBeInTheDocument()
+  })
+
+  it('공개 후에도 보내기 단계에는 마감 안내를 표시하지 않는다', async () => {
+    useDevClock.getState().setOffset(8 * 86_400_000)
+    renderRoute('/?step=send')
+    await screen.findByRole('link', { name: '포켓몬' })
+    expect(screen.queryByText('편지가 열렸어요!')).not.toBeInTheDocument()
+  })
+
   it('편지가 열린 뒤에는 보이지 않는다', async () => {
     useDevClock.getState().setOffset(8 * 86_400_000)
     renderRoute('/')

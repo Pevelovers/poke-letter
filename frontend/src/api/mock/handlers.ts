@@ -562,6 +562,9 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     (state, [_treeId, dexText]): ReplyView => {
       const dexNo = Number(dexText)
       const pokemon = pokemonView(dexNo)
+      if (state.pendingReplies?.includes(dexNo)) {
+        throw new ApiError(409, { code: 'REPLY_NOT_READY', message: '아직 답장을 쓰는 중이에요.' })
+      }
       const openedAt = state.openedReplies?.[dexNo] ?? appNow().toISOString()
       saveMockState({ ...state, openedReplies: { ...state.openedReplies, [dexNo]: openedAt } })
       const nickname = findOwnedTree(state)?.ownerNickname ?? '친구'
@@ -617,7 +620,7 @@ function replyDecorations(state: MockState): ReplyDecoration[] {
     pokemon: pokemonView(dexNo),
     ball: mockBalls.find((ball) => ball.ballId === 4) ?? mockBalls[0],
     opened: state.openedReplies?.[dexNo] !== undefined,
-    ready: true,
+    ready: !state.pendingReplies?.includes(dexNo),
     repliedAt: REVEAL_AT,
   }))
 }

@@ -174,7 +174,7 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
   const [replyPage, setReplyPage] = useState(0)
   const privacy = usePokemonPrivacy(me)
   const [prompt, setPrompt] = useState<{ name: string; dexNo: number } | null>(null)
-  const [openDexNo, setOpenDexNo] = useState<number | null>(null)
+  const [openReply, setOpenReply] = useState<ReplyDecoration | null>(null)
   const [openMessage, setOpenMessage] = useState<{ messageId: number; nickname: string } | null>(
     null,
   )
@@ -230,7 +230,7 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
             if (decoration.messageId < 0) {
               // 마지막 새 답장을 열어도 목록 갱신으로 친구 편지 쪽으로 넘어가지 않는다.
               setSelected('replies')
-              setOpenDexNo(-decoration.messageId)
+              setOpenReply(replies.find((item) => item.dexNo === -decoration.messageId) ?? null)
             } else {
               setOpenMessage({ messageId: decoration.messageId, nickname: decoration.nickname })
             }
@@ -285,12 +285,12 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
             onDeleted={() => setFriendPage(0)}
           />
         ))}
-      {openDexNo !== null && (
+      {openReply !== null && (
         <ReplyDialog
           treeId={tree.treeId}
-          dexNo={openDexNo}
+          decoration={openReply}
           onClose={(name) => {
-            setOpenDexNo(null)
+            setOpenReply(null)
             if (
               name &&
               revealed &&
@@ -299,7 +299,7 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
               !privacy.save.isPending
             ) {
               privacy.save.reset()
-              setPrompt({ name, dexNo: openDexNo })
+              setPrompt({ name, dexNo: openReply.dexNo })
             }
           }}
         />

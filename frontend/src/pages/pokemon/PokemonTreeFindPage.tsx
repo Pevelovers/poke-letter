@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useDeferredValue, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
+import type { ReactNode } from 'react'
 import { scrollFog } from '@/lib/scroll-fog'
 import { track } from '@/lib/analytics'
 import { charactersQuery, pokemonTreesQuery, popularTreesQuery } from '@/api/queries'
@@ -125,11 +126,7 @@ export function PokemonTreeFindPage() {
               </p>
             )
           ) : (
-            // 목록은 장면 아래에서 따로 스크롤된다
-            <ul
-              ref={scrollFog}
-              className="scroll-fog flex max-h-[40svh] flex-col gap-2 overflow-y-auto overscroll-contain [--fog-size:40px]"
-            >
+            <ResultList key={deferredQuery} searching={searching}>
               {results.slice(0, MAX_RESULTS).map(({ character, letterCount }) => (
                 <PokemonTreeRow
                   key={character.dexNo}
@@ -138,7 +135,7 @@ export function PokemonTreeFindPage() {
                   source={searching ? 'search' : 'popular'}
                 />
               ))}
-            </ul>
+            </ResultList>
           )}
           {results.length > MAX_RESULTS && (
             <p className="text-center text-sm text-muted-foreground">
@@ -150,11 +147,64 @@ export function PokemonTreeFindPage() {
 
       {/* 랜딩의 "누구에게 보낼까?" 단계로 돌아간다. 브라우저 기록을 따라가면 방금 보던 트리로 갈 수 있어 주소로 간다 */}
       <PixelButton border={pixelBorder.dialog} fill={pixelFill} asChild>
-        <Link to="/" search={{ step: 'send' }} state={{ backToParent: true }}>
+        <Link
+          to="/"
+          data-track="find_back"
+          search={{ step: 'send' }}
+          state={{ backToParent: true }}
+        >
           {strings.common.back}
         </Link>
       </PixelButton>
     </PageLayout>
+  )
+}
+
+function ResultList({ searching, children }: { searching: boolean; children: ReactNode }) {
+  const list = useRef<HTMLUListElement>(null)
+  const offset = useRef(0)
+  const [expanded, setExpanded] = useState(false)
+  const [overflow, setOverflow] = useState(false)
+  const collapsed = searching && !expanded
+
+  useLayoutEffect(() => {
+    const element = list.current
+    if (!element) return
+    if (collapsed) return scrollFog(element, setOverflow)
+    if (expanded) {
+      // 목록 안에서 보던 위치만큼 페이지를 내려 같은 항목을 제자리에 둔다.
+      element.focus({ preventScroll: true })
+      if (offset.current) window.scrollBy({ top: offset.current, behavior: 'instant' })
+    }
+  }, [collapsed, expanded])
+
+  return (
+    <>
+      <ul
+        ref={list}
+        aria-label={searching ? strings.pokemonTree.searchLabel : strings.pokemonTree.popular}
+        tabIndex={expanded ? -1 : undefined}
+        className={
+          collapsed
+            ? 'scroll-fog flex max-h-[40svh] flex-col gap-2 overflow-y-auto overscroll-contain [--fog-size:40px]'
+            : 'flex flex-col gap-2'
+        }
+      >
+        {children}
+      </ul>
+      {collapsed && overflow && (
+        <PixelButton
+          border={pixelBorder.green}
+          data-track="find_show_all"
+          onClick={() => {
+            offset.current = list.current?.scrollTop ?? 0
+            setExpanded(true)
+          }}
+        >
+          {strings.pokemonTree.showAll}
+        </PixelButton>
+      )}
+    </>
   )
 }
 

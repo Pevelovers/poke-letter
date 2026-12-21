@@ -49,6 +49,8 @@ export const strings = {
     countdownLabel: '편지가 열리기까지 남은 시간',
     /** 카운트다운 숫자 위에 보이는 문구 */
     countdownCaption: '편지 오픈까지',
+    opened: '편지가 열렸어요!',
+    deadline: '1월 30일까지 편지를 보낼 수 있어요.',
     delibird: '딜리버드',
     delibirdLabel: '딜리버드를 눌러 눈 내리게 하기',
     /** 딜리버드를 누르고 2초 뒤부터 대화상자에 5초 동안 보인다 */
@@ -206,6 +208,7 @@ export const strings = {
     shareTitle: '모험을 함께한 동료에게 마음을 전하세요',
     findEntry: '포켓몬 트리 찾기',
     searchLabel: '포켓몬 이름, 도감 번호',
+    showAll: '전체 보기',
     searchPlaceholder: '포켓몬 이름, 초성, 도감 번호',
     popular: '인기 포켓몬',
     noResults: '찾는 포켓몬이 없어요.',
@@ -334,6 +337,7 @@ export const strings = {
     failed: '신고하지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   reply: {
+    pending: '답장을 쓰는 중이야. 조금만 기다려 줘!',
     unread: '새 답장',
     title: (name: string) => `${name}의 답장`,
     openFailed: '답장을 열지 못했어요. 잠시 후 다시 시도해 주세요.',
@@ -454,6 +458,7 @@ export const strings = {
     done: '편지를 보냈어요',
     dialog: (owner: string) => `${owner}에게 편지를 보냈어!`,
     description: '12월 25일에 트리 주인이 열어 볼 수 있어요.',
+    readable: '트리 주인이 바로 읽을 수 있어요.',
     backToTree: '트리 보러 가기',
     backToOwnerTree: (owner: string) => `${owner} 트리 보러 가기`,
     createMine: '나도 트리 만들기',
