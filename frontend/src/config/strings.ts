@@ -334,6 +334,7 @@ export const strings = {
     failed: '신고하지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
   reply: {
+    pending: '답장을 쓰는 중이야. 조금만 기다려 줘!',
     unread: '새 답장',
     title: (name: string) => `${name}의 답장`,
     openFailed: '답장을 열지 못했어요. 잠시 후 다시 시도해 주세요.',
