@@ -295,6 +295,41 @@ describe('내 트리의 포켓몬 답장', () => {
     ])
   })
 
+  it.each([false, true])(
+    '쓰는 중에는 읽지 않고 다음에 열 때 다시 확인한다 (목록 뒤 변경 %s)',
+    async (changed) => {
+      await ownerWithFriendMessage()
+      localStorage.setItem('pokeletter:mock-revealed', 'true')
+      window.dataLayer = []
+      const spy = vi.spyOn(client, 'apiRequest')
+      const pending = (dexNos: number[]) =>
+        saveMockState({ ...loadMockState(), pendingReplies: dexNos })
+      if (!changed) pending([25])
+      renderRoute('/me')
+      if (changed) {
+        await screen.findByLabelText(/피카츄의 장식/)
+        pending([25])
+      } else {
+        await userEvent.click(await screen.findByRole('button', { name: '포켓몬 답장' }))
+      }
+      await userEvent.click(await screen.findByLabelText(/피카츄의 장식/))
+      await screen.findByText('답장을 쓰는 중이야. 조금만 기다려 줘!')
+      expect(screen.getByRole('dialog', { name: '피카츄의 답장' })).toBeInTheDocument()
+      expect(spy.mock.calls.filter(([path]) => path.endsWith('/open'))).toHaveLength(
+        changed ? 1 : 0,
+      )
+      expect(loadMockState().openedReplies?.[25]).toBeUndefined()
+      expect(window.dataLayer.some((entry) => entry.event === 'reveal_open')).toBe(false)
+      pending([])
+      await userEvent.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await userEvent.click(await screen.findByLabelText('피카츄의 장식 (새 답장)'))
+      await screen.findByText(/지우, 편지 고마워!/)
+      await userEvent.keyboard('{Escape}')
+      expect(await screen.findByText('보여 주기')).toBeInTheDocument()
+    },
+  )
+
   it('답장을 불러오지 못하면 닫아도 묻지 않는다', async () => {
     await ownerWithFriendMessage()
     localStorage.setItem('pokeletter:mock-revealed', 'true')
