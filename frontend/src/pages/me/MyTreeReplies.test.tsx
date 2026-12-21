@@ -83,7 +83,11 @@ describe('내 트리의 포켓몬 답장', () => {
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/me')
     await readAndClose()
-    await screen.findByText('피카츄에게 쓴 편지를 다른 사람에게도 보여 줄까요?')
+    const title = await screen.findByText('포켓몬에게 쓴 편지를 다른 사람에게도 보여줄까요?')
+    expect(title.textContent).toBe('포켓몬에게 쓴 편지를\n다른 사람에게도 보여줄까요?')
+    expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
+      /^포켓몬에게 쓴 편지를 모두 누구나 읽을 수 있어요\./,
+    )
     if (choice === '보여 주기') {
       await userEvent.click(screen.getByRole('button', { name: choice }))
       expect(await screen.findByRole('link', { name: '피카츄 트리 보러 가기' })).toHaveAttribute(

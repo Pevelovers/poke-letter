@@ -73,15 +73,15 @@ export function PokemonPrivacyDialog({
   return (
     <ContentDialog onClose={dismiss} className="overflow-y-auto text-center break-keep sm:max-w-sm">
       <DialogHeader>
-        <DialogTitle className="px-5 text-lg">
-          {pokemon.name}에게 쓴 편지를 다른 사람에게도 보여 줄까요?
+        <DialogTitle className="px-5 text-lg whitespace-pre-line">
+          {'포켓몬에게 쓴 편지를\n다른 사람에게도 보여줄까요?'}
         </DialogTitle>
         <DialogDescription>
-          보여 주면 포켓몬에게 쓴 편지를 모두 누구나 읽을 수 있어요.
+          포켓몬에게 쓴 편지를 모두 누구나 읽을 수 있어요.
           <br />
           쓴 편지는 각 포켓몬 트리에서 ★ 표시로 확인할 수 있어요.
           <br />
-          나중에 '내 트리 관리'에서 바꿀 수 있어요.
+          나중에 ‘내 트리 관리’에서 바꿀 수 있어요.
         </DialogDescription>
       </DialogHeader>
       {save.isError && (
