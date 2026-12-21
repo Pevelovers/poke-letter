@@ -33,6 +33,7 @@ class ReplyController {
 	@ApiResponse(responseCode = "403", description = "트리 주인이 아님 또는 CSRF 토큰 없음 (FORBIDDEN), 공개 전 (NOT_REVEALED)")
 	@ApiResponse(responseCode = "404",
 			description = "트리 없음 (TREE_NOT_FOUND), 이 포켓몬에게 보낸 숨기지 않은 편지가 없음 (REPLY_NOT_FOUND)")
+	@ApiResponse(responseCode = "409", description = "고유 답장과 공통 문구가 모두 없어 열 수 없음 (REPLY_NOT_READY)")
 	@PostMapping("/api/v1/trees/{treeId}/replies/{dexNo}/open")
 	ResponseEntity<ReplyView> open(@AuthenticationPrincipal LoginPrincipal principal,
 			@Parameter(description = "공유 ID (영숫자 10자)") @PathVariable String treeId,

@@ -20,6 +20,8 @@ public enum ErrorCode {
 	LETTER_PRIVATE(HttpStatus.FORBIDDEN, "쓴 사람만 볼 수 있는 편지예요."),
 	LETTER_NOT_FOUND(HttpStatus.NOT_FOUND, "편지를 찾을 수 없어요."),
 	REPLY_NOT_FOUND(HttpStatus.NOT_FOUND, "답장을 찾을 수 없어요."),
+
+	REPLY_NOT_READY(HttpStatus.CONFLICT, "아직 답장을 쓰는 중이에요."),
 	TREE_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 트리가 있어요."),
 	TREE_FULL(HttpStatus.CONFLICT, "트리에 더 이상 메시지를 달 수 없어요."),
 	NICKNAME_REQUIRED(HttpStatus.CONFLICT, "닉네임을 먼저 정해 주세요."),
