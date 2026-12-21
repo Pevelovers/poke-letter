@@ -144,10 +144,18 @@ function LetterToggle({
             {strings.reply[kind]}
             {showDot && (
               <>
-                <span
+                <svg
                   aria-hidden
-                  className="absolute top-2.5 right-3 size-2 rounded-full bg-destructive ring-2 ring-background"
-                />
+                  className="absolute top-2 right-2.5 size-3.5"
+                  viewBox="0 0 7 7"
+                  shapeRendering="crispEdges"
+                >
+                  <path
+                    className="fill-background"
+                    d="M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1z"
+                  />
+                  <path className="fill-destructive" d="M2 1h3v1h1v3H5v1H2V5H1V2h1z" />
+                </svg>
                 <span className="sr-only" id={unreadId}>
                   {strings.reply.unread}
                 </span>
