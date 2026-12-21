@@ -130,6 +130,20 @@ git tag -a v2026.12.18 -m "출시 버전" && git push origin v2026.12.18
 
 GitHub **Settings → Environments → production → Required reviewers**에 사람을 넣으면, 병합해도 승인 전까지 배포가 기다린다. 여러 명을 넣어도 **한 명의 승인**으로 배포된다.
 
+### Caddyfile을 바꾼 배포
+
+`deploy/Caddyfile`은 web 이미지에 넣지 않고 compose가 붙이는 파일이다. FE가 바뀌지 않은 배포에서는 web 이미지가 같아 컨테이너가 다시 뜨지 않으므로, **Caddyfile만 바꾸면 `deploy.sh`나 자동 배포가 끝나도 새 설정이 적용되지 않는다.** 배포가 끝난 뒤 서버에서 web만 다시 띄운다.
+
+```bash
+cd ~/poke-letter/deploy
+docker compose run --rm --no-deps web caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker compose up -d --force-recreate --no-deps web
+```
+
+- 첫 줄은 설정 검사다. `Valid configuration`이 아니면 둘째 줄을 실행하지 않는다. 잘못된 설정으로 web이 다시 뜨면 사이트 전체가 멈춘다
+- web이 다시 뜨는 몇 초 동안 접속이 끊긴다. app은 그대로라 로그인은 유지된다. 인증서는 `caddy-data` 볼륨에 있어 다시 받지 않는다
+- `caddy reload`로는 부족할 수 있다. `git checkout`이 파일을 새로 만들어, 이미 떠 있는 컨테이너는 예전 파일을 계속 볼 수 있다
+
 ## 자동 배포 (GitHub Actions)
 
 `main`에 병합되고 CI(`ci.yml`)가 통과하면 `.github/workflows/deploy.yml`이 **그 커밋**을 운영 서버에 배포한다. 서버에서는 `deploy.sh`가 실행된다. Actions 탭에서 "Deploy → Run workflow"로 수동 배포(커밋·태그 지정, `--rollback`)도 할 수 있다.
@@ -140,6 +154,7 @@ GitHub **Settings → Environments → production → Required reviewers**에 �
 - **설정이 없으면** 실패하지 않고 건너뛴다 (`DEPLOY_SSH_KEY`가 없을 때)
 - 서버의 저장소는 배포한 커밋에 맞춰진다(분리 HEAD). 손으로 할 때는 `git pull` 대신 `./deploy.sh`를 쓴다
 - FE만 바뀐 배포는 web 컨테이너만 다시 뜨므로 로그인이 유지된다. BE가 바뀌면 앱이 다시 떠서 로그인이 풀린다
+- Caddyfile만 바뀐 배포는 자동으로 적용되지 않는다. 위의 "Caddyfile을 바꾼 배포"대로 web을 다시 띄운다
 
 ### 처음 한 번 준비
 

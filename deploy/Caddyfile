@@ -5,8 +5,12 @@
 
 	# 백엔드로 보내는 경로: API, OAuth 로그인 시작과 콜백
 	@backend path /api/* /oauth2/* /login/oauth2/*
+	# app으로 가는 두 곳 모두 Accept-Language를 뺀다. 언어 목록이 10개를 넘으면 Tomcat이 요청을 거절해 500이 난다 (#383)
+	# 서버는 이 헤더를 쓰지 않는다: 문구는 한국어로 직접 적혀 있고 언어는 ko_KR로 고정한다 (#381)
 	handle @backend {
-		reverse_proxy app:8080
+		reverse_proxy app:8080 {
+			header_up -Accept-Language
+		}
 	}
 
 	# 공유 링크. app이 FE index.html에 트리별 미리보기 메타 태그(og:title 등)를 끼워 돌려준다 (F-TRE-08, #87)
@@ -14,7 +18,9 @@
 	# 닉네임이 담긴 주소라 검색 결과에서 뺀다 (#187). robots.txt로 막지 않는다: 크롤러가 막히면 이 헤더를 못 읽는다
 	handle /t/* {
 		header X-Robots-Tag "noindex, nofollow"
-		reverse_proxy app:8080
+		reverse_proxy app:8080 {
+			header_up -Accept-Language
+		}
 	}
 
 	# 유나이트 포켓몬 이미지. 서버 폴더(compose.yaml의 /srv-unite)에서 내려준다 (#94)
