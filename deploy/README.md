@@ -270,6 +270,33 @@ QA가 끝난 뒤 출시 직전에 한 번 한다. 계정, 트리, 모든 편지,
 
 3/23 종료 뒤 DB와 함께 VM의 백업 폴더, Mac에 내려받은 파일, 버킷의 객체를 모두 지운다 (PV-4).
 
+## 포켓몬 답장을 쓰는 중으로 전환하기 (#380, #381)
+
+서버의 `ready`와 화면의 쓰는 중 안내가 모두 배포된 뒤에만 전환한다. 구버전 서버는 공통 문구가 없으면 500을 반환한다. 운영 DB에서 먼저 아래 조회만 실행한다. 첫 결과가 한 줄인지 확인하고 **복원 SQL을 VM 밖에 별도로 저장한다**. 결과가 없거나 여러 줄이면 전환을 멈추고 공통 문구부터 확인한다.
+
+```sql
+SELECT id, text, CONCAT('INSERT INTO reply_texts (dex_no, text) SELECT NULL, ',
+  'CONVERT(0x', HEX(text), ' USING utf8mb4) WHERE NOT EXISTS ',
+  '(SELECT 1 FROM reply_texts WHERE dex_no IS NULL);') AS restore_sql
+FROM reply_texts WHERE dex_no IS NULL ORDER BY id;
+
+-- 숨기지 않은 편지가 있지만 아직 고유 문구가 없는 포켓몬
+SELECT DISTINCT l.dex_no FROM public_letters l
+LEFT JOIN reply_texts t ON t.dex_no = l.dex_no
+WHERE l.hidden = FALSE AND t.id IS NULL ORDER BY l.dex_no;
+```
+
+12/24 23:59 KST까지 백업한 공통 문구를 제거한다. 아래 두 번째 조회가 0이고 삭제한 행이 한 줄일 때만 같은 세션에서 `COMMIT;`을 실행한다. 다르면 `ROLLBACK;`한다.
+
+```sql
+START TRANSACTION;
+DELETE FROM reply_texts WHERE dex_no IS NULL;
+SELECT ROW_COUNT() AS removed;
+SELECT COUNT(*) AS remaining FROM reply_texts WHERE dex_no IS NULL;
+```
+
+고유 문구를 추가하면 다음 요청부터 읽을 수 있다. 작성이 늦어지거나 구버전으로 되돌릴 때는 저장해 둔 `restore_sql`을 먼저 실행한다. 늦어도 2027-01-31 00:00 KST에 복원하고 첫 조회로 공통 행이 한 줄인지 확인한다. 앱 재시작은 필요 없다.
+
 ## 디스코드 알림
 
 `alert.sh`가 API 응답, DB 응답, 디스크 사용량, app의 ERROR 로그를 확인해 디스코드로 알린다 (#345, #347). 로그 내용은 보내지 않고 건수만 보낸다. 서버 지표 기록(#122)과는 별개다.
