@@ -93,13 +93,42 @@ describe('포켓몬 트리 찾기', () => {
   it('목록 아래 뒤로 버튼은 "누구에게 보낼까?"로 가고, 거기서 뒤로를 눌러도 되돌아오지 않는다', async () => {
     const { router } = renderRoute('/pokemon')
     const list = (await screen.findByRole('link', { name: /피카츄/ })).closest('ul')
-    expect(list).toHaveClass('max-h-[40svh]')
+    expect(list).not.toHaveClass('max-h-[40svh]')
+    expect(list).not.toHaveClass('scroll-fog')
+    expect(screen.getByRole('link', { name: '뒤로' })).toHaveAttribute('data-track', 'find_back')
 
     await userEvent.click(screen.getByRole('link', { name: '뒤로' }))
     await userEvent.click(await screen.findByRole('button', { name: '뒤로' }))
 
     await waitFor(() => expect(router.state.location.search).toEqual({}))
     expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('긴 검색 결과만 펼치고 검색어를 바꾸면 다시 접는다', async () => {
+    const height = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(240)
+    renderRoute('/pokemon')
+    await screen.findByRole('list', { name: strings.pokemonTree.popular })
+    expect(screen.queryByText('전체 보기')).not.toBeInTheDocument()
+    const input = screen.getByRole('searchbox')
+    await userEvent.type(input, 'ㅍ')
+    const expand = await screen.findByRole('button', { name: '전체 보기' })
+    expect(expand).toHaveAttribute('data-track', 'find_show_all')
+    expect(screen.getByRole('list', { name: strings.pokemonTree.searchLabel })).toHaveClass(
+      'scroll-fog',
+      'max-h-[40svh]',
+    )
+    await userEvent.click(expand)
+    expect(screen.getByRole('list', { name: strings.pokemonTree.searchLabel })).toHaveFocus()
+    expect(screen.getByRole('list', { name: strings.pokemonTree.searchLabel })).not.toHaveClass(
+      'scroll-fog',
+    )
+    expect(screen.queryByText('전체 보기')).not.toBeInTheDocument()
+    await userEvent.type(input, 'ㅋ')
+    expect(await screen.findByText('전체 보기')).toBeInTheDocument()
+    height.mockReturnValue(100)
+    await userEvent.type(input, 'ㅊ')
+    await waitFor(() => expect(screen.queryByText('전체 보기')).not.toBeInTheDocument())
   })
 
   it('확인을 누르면 검색 결과가 잘 보이게 검색 칸까지 내린다', async () => {

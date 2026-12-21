@@ -8,7 +8,7 @@ const FOG_SIZE = 'var(--fog-size, 24px)'
  * `scroll-fog` 클래스(index.css)와 함께 ref로 넘긴다. 내용이 다 보이면 흐려지지 않는다.
  * 돌려주는 함수는 감시를 멈춘다 (React 19 ref 정리 함수)
  */
-export function scrollFog(element: HTMLElement | null) {
+export function scrollFog(element: HTMLElement | null, onOverflow?: (visible: boolean) => void) {
   if (!element) return
 
   const update = () => {
@@ -16,6 +16,7 @@ export function scrollFog(element: HTMLElement | null) {
     // 확대한 화면에서는 소수점 때문에 끝까지 내려도 1px 안쪽이 남을 수 있다
     const above = scrollTop > 1
     const below = scrollHeight - clientHeight - scrollTop > 1
+    onOverflow?.(above || below)
     element.style.setProperty('--fog-top', above ? FOG_SIZE : '0px')
     element.style.setProperty('--fog-bottom', below ? FOG_SIZE : '0px')
   }
