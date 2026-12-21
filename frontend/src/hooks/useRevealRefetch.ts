@@ -21,7 +21,8 @@ export function useRevealRefetch(revealAt: string | undefined, revealed: boolean
 
   useEffect(() => {
     if (!revealAt || revealed !== false) return
-    const target = Date.parse(revealAt)
+    // 첫 요청만 공개 후 0~5초로 분산한다. 1분마다 시계를 확인할 때도 같은 시각을 쓴다.
+    const target = Date.parse(revealAt) + Math.floor(Math.random() * 5_001)
     let timer: number
     const check = () => {
       const left = target - appNow().getTime()
