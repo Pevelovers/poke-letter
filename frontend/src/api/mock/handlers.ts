@@ -191,6 +191,40 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
   ],
   [
     'GET',
+    /^\/trees\/([A-Za-z0-9]{10})\/collection$/,
+    (state, [treeId]) => {
+      const tree = state.trees[treeId]
+      if (!tree || !state.provider || tree.ownerProvider !== state.provider) {
+        throw new ApiError(403, { code: 'FORBIDDEN', message: '권한이 없어요.' })
+      }
+      if (!isMockRevealed(REVEAL_AT)) {
+        throw new ApiError(403, { code: 'NOT_REVEALED', message: '아직 공개 전이에요.' })
+      }
+      // 목 트리의 편지는 받은 순서이고 캐릭터 번호는 도감·폼 순서다.
+      const groups = new Map<string, MockMessage[]>()
+      for (const message of tree.messages) {
+        const key = `${message.characterId}-${message.shiny}`
+        const group = groups.get(key)
+        if (group) group.push(message)
+        else groups.set(key, [message])
+      }
+      const items = [...groups.values()]
+        .map((group) => ({
+          character: characterView(group[0]),
+          shiny: group[0].shiny,
+          times: group.length,
+          senders: group.map((message) => message.nickname),
+          firstReceivedAt: group[0].createdAt,
+        }))
+        .sort(
+          (a, b) =>
+            a.character.characterId - b.character.characterId || Number(a.shiny) - Number(b.shiny),
+        )
+      return { items, distinctCount: items.length }
+    },
+  ],
+  [
+    'GET',
     /^\/trees\/([A-Za-z0-9]{10})$/,
     (state, [treeId], _body, query): TreeResponse => {
       const tree = state.trees[treeId] ?? {
