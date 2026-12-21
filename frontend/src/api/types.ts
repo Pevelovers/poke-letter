@@ -80,6 +80,8 @@ export interface ReplyDecoration {
   /** 항상 몬스터볼 */
   ball: BallView
   opened: boolean
+  /** 지금 열 수 있는 답장인지 여부 (#380). 이전 서버에서는 생략된다. */
+  ready?: boolean
   repliedAt: string
 }
 

@@ -583,6 +583,7 @@ function replyDecorations(state: MockState): ReplyDecoration[] {
     pokemon: pokemonView(dexNo),
     ball: mockBalls.find((ball) => ball.ballId === 4) ?? mockBalls[0],
     opened: state.openedReplies?.[dexNo] !== undefined,
+    ready: true,
     repliedAt: REVEAL_AT,
   }))
 }

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Navigate, useNavigate } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate } from '@tanstack/react-router'
+import { useEffect, useId, useState } from 'react'
 
 import { ApiError } from '@/api/client'
 import { configQuery, meQuery, treeQuery } from '@/api/queries'
@@ -10,6 +10,8 @@ import { PokemonPrivacyDialog } from '@/pages/me/PokemonPrivacy'
 import { usePokemonPrivacy } from '@/pages/me/usePokemonPrivacy'
 import { TreeSettings } from '@/pages/me/TreeSettings'
 import { WithdrawButton } from '@/components/auth/WithdrawButton'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { TypingDialog } from '@/components/common/TypingDialog'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { setLastLoginProvider } from '@/lib/last-login-provider'
@@ -110,13 +112,66 @@ function toReplyDecoration(reply: ReplyDecoration): Decoration {
   }
 }
 
-/**
- * 내 트리. 공개 후에는 포켓몬 답장(US-15)을 친구 메시지와 같은 볼 모양으로 단다.
- * 배치 규칙 (#114): 답장을 앞쪽 페이지에 10개씩 먼저 달고, 그 뒤 페이지부터 친구 메시지를 10개씩 단다.
- * 답장은 12/25에 한꺼번에 오는 새 소식이라 첫 화면에 보이게 한다. 공개 전에는 답장이 없어 지금과 같다
- */
+type LetterKind = 'friends' | 'replies'
+
+function LetterToggle({
+  selected,
+  unread,
+  onSelect,
+}: {
+  selected: LetterKind
+  unread: boolean
+  onSelect: (kind: LetterKind) => void
+}) {
+  const unreadId = useId()
+  return (
+    <div role="group" aria-label="편지 종류" className="grid grid-cols-2 gap-2">
+      {(['friends', 'replies'] as const).map((kind) => {
+        const active = kind === selected
+        const showDot = kind === 'replies' && unread
+        return (
+          <PixelButton
+            key={kind}
+            type="button"
+            aria-label={strings.reply[kind]}
+            aria-pressed={active}
+            aria-describedby={showDot ? unreadId : undefined}
+            className="relative h-11 focus-visible:underline focus-visible:underline-offset-4"
+            border={active ? pixelBorder.green : pixelBorder.dialog}
+            fill={active ? undefined : pixelFill}
+            onClick={() => onSelect(kind)}
+          >
+            {strings.reply[kind]}
+            {showDot && (
+              <>
+                <svg
+                  aria-hidden
+                  className="absolute top-2 right-2.5 size-3.5"
+                  viewBox="0 0 7 7"
+                  shapeRendering="crispEdges"
+                >
+                  <path
+                    className="fill-background"
+                    d="M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1z"
+                  />
+                  <path className="fill-destructive" d="M2 1h3v1h1v3H5v1H2V5H1V2h1z" />
+                </svg>
+                <span className="sr-only" id={unreadId}>
+                  {strings.reply.unread}
+                </span>
+              </>
+            )}
+          </PixelButton>
+        )
+      })}
+    </div>
+  )
+}
+
 function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tree']> }) {
-  const [page, setPage] = useState(0)
+  const [selected, setSelected] = useState<LetterKind | null>(null)
+  const [friendPage, setFriendPage] = useState(0)
+  const [replyPage, setReplyPage] = useState(0)
   const privacy = usePokemonPrivacy(me)
   const [prompt, setPrompt] = useState<{ name: string; dexNo: number } | null>(null)
   const [openDexNo, setOpenDexNo] = useState<number | null>(null)
@@ -127,20 +182,23 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
   const { data: config } = useQuery(configQuery)
   // 답장은 페이지와 상관없이 전부 온다. 첫 페이지 응답에서 읽는다
   const { data: first } = useQuery(treeQuery(tree.treeId, 0))
-  const replies = first?.replies ?? []
-  const replyPages = Math.ceil(replies.length / PAGE_SIZE)
-  const messageCount = first?.messageCount ?? tree.messageCount
-  const messagePages = messageCount > 0 ? (first?.page?.totalPages ?? 1) : 0
-  const onReplyPage = page < replyPages
-  const { data } = useQuery({
-    ...treeQuery(tree.treeId, Math.max(0, page - replyPages)),
-    placeholderData: keepPreviousData,
-    enabled: !onReplyPage,
-  })
   const revealed = first?.revealed ?? false
+  const replies = revealed ? (first?.replies ?? []) : []
+  const hasUnread = replies.some((reply) => reply.ready === true && reply.opened === false)
+  const kind = replies.length === 0 ? 'friends' : (selected ?? (hasUnread ? 'replies' : 'friends'))
+  const showingReplies = kind === 'replies'
+  const totalPages = showingReplies
+    ? Math.ceil(replies.length / PAGE_SIZE)
+    : (first?.page?.totalPages ?? 1)
+  const page = Math.min(showingReplies ? replyPage : friendPage, Math.max(0, totalPages - 1))
+  const { data } = useQuery({
+    ...treeQuery(tree.treeId, showingReplies ? 0 : page),
+    placeholderData: keepPreviousData,
+    enabled: !showingReplies,
+  })
   // 남은 시간이 0이 되면 서버에 다시 묻고, 서버가 공개했을 때만 연다 (POL-RVL-04)
   useRevealRefetch(config?.revealAt, first?.revealed)
-  const decorations = onReplyPage
+  const decorations = showingReplies
     ? replies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(toReplyDecoration)
     : (data?.decorations ?? [])
 
@@ -161,18 +219,22 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
               page: {
                 number: page,
                 size: PAGE_SIZE,
-                totalPages: Math.max(1, replyPages + messagePages),
+                totalPages,
               },
-              onPageChange: setPage,
+              onPageChange: showingReplies ? setReplyPage : setFriendPage,
             }
           }
           // 답장(음수 번호)은 공개 후에만 있고 열기만 한다 (US-15). 친구 메시지는 공개 전에도 눌러
           // 닉네임만 보고 지울 수 있고, 공개 후에는 내용을 읽는다 (US-06, POL-MSG-06)
-          onDecorationClick={(decoration) =>
-            decoration.messageId < 0
-              ? setOpenDexNo(-decoration.messageId)
-              : setOpenMessage({ messageId: decoration.messageId, nickname: decoration.nickname })
-          }
+          onDecorationClick={(decoration) => {
+            if (decoration.messageId < 0) {
+              // 마지막 새 답장을 열어도 목록 갱신으로 친구 편지 쪽으로 넘어가지 않는다.
+              setSelected('replies')
+              setOpenDexNo(-decoration.messageId)
+            } else {
+              setOpenMessage({ messageId: decoration.messageId, nickname: decoration.nickname })
+            }
+          }}
         />
       }
     >
@@ -180,11 +242,16 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
       <WithdrawalCancelledNotice show={me.withdrawalCancelled} />
 
       {replies.length > 0 && (
-        <p className="text-center text-sm text-muted-foreground">
-          {strings.reply.repliesHint(replies.length)}
-        </p>
+        <div className="flex flex-col gap-3">
+          <LetterToggle selected={kind} unread={hasUnread} onSelect={setSelected} />
+          {showingReplies && (
+            <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
+              <Link to="/pokemon">{strings.reply.browse}</Link>
+            </PixelButton>
+          )}
+        </div>
       )}
-      {first && messageCount === 0 && replies.length === 0 && (
+      {first?.messageCount === 0 && !showingReplies && (
         <p className="text-center text-sm text-muted-foreground">{strings.me.emptyTree}</p>
       )}
 
@@ -201,7 +268,7 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
             messageId={openMessage.messageId}
             onClose={() => setOpenMessage(null)}
             // 지운 뒤 없어진 쪽에 머물지 않게 첫 쪽으로 간다
-            onDeleted={() => setPage(0)}
+            onDeleted={() => setFriendPage(0)}
           />
         ) : (
           <LockedMessageDialog
@@ -209,7 +276,7 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
             messageId={openMessage.messageId}
             nickname={openMessage.nickname}
             onClose={() => setOpenMessage(null)}
-            onDeleted={() => setPage(0)}
+            onDeleted={() => setFriendPage(0)}
           />
         ))}
       {openDexNo !== null && (

@@ -25,9 +25,8 @@ async function ownerWithMessage(shiny: boolean) {
   })
 }
 
-/** 공개 후에는 포켓몬 답장이 앞쪽 페이지에 달려 있으므로 다음 쪽으로 넘긴다 (#114) */
 async function openFriendMessagePage() {
-  await userEvent.click(await screen.findByRole('button', { name: '다음 장식' }))
+  await userEvent.click(await screen.findByRole('button', { name: '친구 편지' }))
 }
 
 /** 트리에 달린 장식 수 (장식 수 문구는 없앴다, #234). 확인 창이 열려 있으면 뒤 화면이 가려져 hidden을 켠다 */
