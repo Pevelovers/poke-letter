@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from '@/api/client'
 import { meQuery, queryKeys } from '@/api/queries'
 import { PixelButton } from '@/components/common/PixelButton'
 import { PixelImage } from '@/components/common/PixelImage'
+import { pixelFrameStyle } from '@/components/common/pixel-frame'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { strings } from '@/config/strings'
@@ -58,7 +59,8 @@ export function CollectionPage() {
             return (
               <li
                 key={`${character.characterId}-${shiny}`}
-                className="flex flex-col items-center rounded-lg border bg-white p-2 text-sm break-words shadow-sm"
+                className="flex flex-col items-center p-2 text-sm break-words"
+                style={pixelFrameStyle('#606768', '#FFFFFF')}
               >
                 <PixelImage
                   src={character.imageUrl}
