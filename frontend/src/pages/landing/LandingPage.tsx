@@ -87,13 +87,7 @@ export function LandingPage({ step }: { step?: LandingStep }) {
       }
     >
       {/* 남은 시간은 "누구에게 보낼까?" 단계(?step=send)에서는 보이지 않는다 */}
-      {config && current !== 'send' && (
-        <Countdown
-          until={config.revealAt}
-          caption={strings.landing.countdownCaption}
-          label={strings.landing.countdownLabel}
-        />
-      )}
+      {config && current !== 'send' && <LetterNotice revealAt={config.revealAt} />}
       <LandingButtons
         step={current}
         uniteClosed={uniteClosed}
@@ -284,5 +278,28 @@ function PopularTree({ now }: { now: Date }) {
         />
       </SceneTreeIntro>
     </section>
+  )
+}
+
+// /config에는 개인·포켓몬 편지 마감 시각이 없어 LETTERS_CLOSE_AT 기본값을 따른다 (#371).
+const LETTERS_CLOSE_AT = Date.parse('2027-01-31T00:00:00+09:00')
+
+function LetterNotice({ revealAt }: { revealAt: string }) {
+  const now = useNow(1000).getTime()
+  if (now >= LETTERS_CLOSE_AT) return null
+  if (now < Date.parse(revealAt)) {
+    return (
+      <Countdown
+        until={revealAt}
+        caption={strings.landing.countdownCaption}
+        label={strings.landing.countdownLabel}
+      />
+    )
+  }
+  return (
+    <div role="status" className="mb-4 flex flex-col items-center gap-1 text-center">
+      <p className="font-game text-xl">{strings.landing.opened}</p>
+      <p className="text-sm text-muted-foreground">{strings.landing.deadline}</p>
+    </div>
   )
 }

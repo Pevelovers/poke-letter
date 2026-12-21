@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
+import { treeQuery } from '@/api/queries'
 import { strings } from '@/config/strings'
 import { mockLogin } from '@/api/mock/handlers'
 import type { PokemonTreeResponse, WritePublicLetterRequest } from '@/api/types'
@@ -66,6 +67,21 @@ describe('포켓몬에게 편지 쓰기', () => {
     expect(screen.getByTestId('scene-background')).toBeInTheDocument()
     const random = screen.getByRole('button', { name: '볼을 랜덤으로 고르기' })
     await waitFor(() => expect(random).toBeEnabled())
+  })
+
+  it('공개 뒤 편지를 보내면 저장된 내 트리의 답장을 다시 받는다', async () => {
+    await loginWithNickname()
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    const { tree } = await client.apiRequest<{ tree: { treeId: string } }>('/me')
+    const { queryClient } = renderRoute('/pokemon/7/write')
+    const mine = { ...treeQuery(tree.treeId, 0), staleTime: 60_000 }
+    await queryClient.fetchQuery(mine)
+    await userEvent.type(await screen.findByLabelText('편지'), '꼬부기야 안녕')
+    await userEvent.click(screen.getByRole('button', { name: '보내기' }))
+    await screen.findByRole('heading', { name: '꼬부기에게 편지를 보냈어요' })
+    expect((await queryClient.fetchQuery(mine)).replies).toContainEqual(
+      expect.objectContaining({ dexNo: 7 }),
+    )
   })
 
   it('보내면 완료 화면을 보여 주고, 같은 포켓몬에게는 다음 시간대까지 막는다', async () => {
