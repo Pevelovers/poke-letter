@@ -90,6 +90,8 @@
 | `privacy_prompt_view` | 첫 답장을 닫은 뒤 포켓몬 편지 공개 팝업이 뜸 (팝업마다 한 번, #386) | (없음) |
 | `privacy_change` | 포켓몬 편지 공개 설정 저장에 성공함 (#386) | `place`는 팝업 `prompt` 또는 내 트리 관리 `settings`. `pick`은 공개 `public`, 나만 보기 `private`, 선택 없이 팝업 닫기 `dismiss` |
 
+포켓몬 트리 찾기에서 `button_click`의 `button_id`는 “전체 보기”를 누르면 `find_show_all`, “뒤로”를 누르면 `find_back`이다 (#374).
+
 `letter_send`에는 고른 포켓몬 도감 번호(`pokemon_dex_no`)와 볼(`ball_id`)도, 포켓몬·유나이트 편지에는 `pokemon_name`도 보낸다. 트리 삭제 기능은 없고 탈퇴(`withdraw`)가 트리를 지운다. 이탈률은 GA4 기본 수집(참여 세션)으로 본다. 공유 버튼이 만드는 링크에는 짧은 표시 `?s=`를 붙인다(첫 글자 `c` 링크 복사 / `w` 공유 창, 둘째 글자 `f` 친구 / `p` 포켓몬 / `u` 유나이트). 도착하면 주소창에서 지우고, GA4에는 `utm_source=share`, `utm_medium`, `utm_campaign`으로 기록한다.
 
 **규칙**

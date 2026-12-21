@@ -208,6 +208,7 @@ export const strings = {
     shareTitle: '모험을 함께한 동료에게 마음을 전하세요',
     findEntry: '포켓몬 트리 찾기',
     searchLabel: '포켓몬 이름, 도감 번호',
+    showAll: '전체 보기',
     searchPlaceholder: '포켓몬 이름, 초성, 도감 번호',
     popular: '인기 포켓몬',
     noResults: '찾는 포켓몬이 없어요.',
