@@ -82,6 +82,7 @@ interface TreeSceneProps {
    * 그림을 누르면 해당 포켓몬을 알린다.
    */
   companions?: readonly CompanionWalker[]
+  companionRound?: number
   onCompanionPress?: (companion: CompanionWalker) => void
   /** 트리(장식 포함) 크기 배율. 랜딩은 0.8 (2026-12-15). 장면 높이도 같이 줄인다 */
   treeScale?: number
@@ -100,6 +101,7 @@ export function TreeScene({
   now,
   walker,
   companions = [],
+  companionRound = 0,
   onCompanionPress,
   treeScale = 1,
   treeAnchor,
@@ -149,9 +151,12 @@ export function TreeScene({
       {walker && <Walker {...walker} scale={walkerScaleFor(treeScale)} />}
       {companions.length > 0 && (
         // 걷는 포켓몬 칸은 장면 기준으로 놓이므로, 묶음은 자리를 차지하지 않는다
-        <ul aria-label={strings.tree.companions} className="contents">
+        <ul key={companionRound} aria-label={strings.tree.companions} className="contents">
           {companions.map((companion, index) => (
-            <li key={companion.key} className="contents">
+            <li
+              key={companion.key}
+              className={companionRound ? 'companion-return contents' : 'contents'}
+            >
               <Walker
                 imageUrl={companion.imageUrl}
                 fallbackImageUrl={companion.fallbackImageUrl}
@@ -161,7 +166,7 @@ export function TreeScene({
                 pressable={Boolean(onCompanionPress)}
                 onPress={() => onCompanionPress?.(companion)}
                 group={group}
-                home={homeFor(index, companions.length)}
+                home={homeFor(companion.homeIndex ?? index, companions.length)}
               />
             </li>
           ))}
