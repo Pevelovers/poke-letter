@@ -4,8 +4,8 @@
 #   ./alert.sh          # 확인하고, 알릴 것이 있을 때만 보낸다
 #   ./alert.sh --test   # 시험 메시지를 보낸다
 #
-# 확인하는 것: API 응답, DB 응답, 디스크 사용량, app의 ERROR 로그 수.
-# 문제가 이어지면 API·DB는 30분, 디스크는 6시간마다 다시 알린다.
+# 확인하는 것: API 응답, DB 응답, 디스크 사용량, app의 ERROR 로그 수, 신고로 자동 숨김된 편지(#376).
+# 문제가 이어지면 API·DB는 30분, 디스크는 6시간마다 다시 알린다. 숨김 편지는 편지마다 한 번만 알린다.
 #
 # .env 또는 환경 변수
 #   DISCORD_WEBHOOK_URL  알림을 받을 웹훅 URL (비밀). 비우면 아무것도 하지 않는다
@@ -117,6 +117,70 @@ if logs="$(docker compose logs --no-log-prefix --since "$since" --until "$now" a
 else
   echo "로그를 읽지 못했습니다." >&2
   failed=1
+fi
+
+# 5. 신고 5건으로 자동 숨김된 편지 (#376, POL-RPT-02·03). 장난 신고면 운영자가 되돌린다
+# 운영자가 직접 숨긴 편지(reviewed_at 있음, 또는 신고 5건 미만)는 빼고, 편지 종류와 번호만 보낸다
+# 상태 파일에는 이미 알린 편지를 "종류 번호"로 둔다. 조건에서 빠진 편지는 지워서, 다시 숨겨지면 또 알린다
+hidden_sql="SET SESSION TRANSACTION READ ONLY;
+SELECT 'public', l.id FROM public_letters l
+WHERE l.hidden AND l.reviewed_at IS NULL
+  AND (SELECT COUNT(*) FROM public_letter_reports r WHERE r.public_letter_id = l.id) >= 5
+UNION ALL
+SELECT 'unite', l.id FROM unite_letters l
+WHERE l.hidden AND l.reviewed_at IS NULL
+  AND (SELECT COUNT(*) FROM unite_letter_reports r WHERE r.unite_letter_id = l.id) >= 5
+ORDER BY 1, 2;"
+
+# kind_name <public|unite>
+kind_name() {
+  if [[ "$1" == public ]]; then echo "포켓몬 편지"; else echo "유나이트 편지"; fi
+}
+
+# 같은 종류는 한 문장으로 묶는다: "포켓몬 편지 9001·9002번, 유나이트 편지 12번이 …"
+# 한 번에 많이 숨겨져도 디스코드 글자 수(2000자)를 넘지 않게 종류마다 20개까지만 적는다
+hidden_message() {
+  local kind ids part parts=() count shown
+  for kind in public unite; do
+    ids=$(awk -v k="$kind" '$1 == k { print $2 }' <<<"$1")
+    [[ -n "$ids" ]] || continue
+    count=$(wc -l <<<"$ids" | tr -d ' ')
+    shown=$(head -n 20 <<<"$ids" | paste -sd '·' -)
+    part="$(kind_name "$kind") ${shown}번"
+    ((count <= 20)) || part="${part} 외 $((count - 20))통"
+    parts+=("$part")
+  done
+  local joined
+  joined=$(printf '%s, ' "${parts[@]}")
+  echo "${joined%, }이 신고 5건으로 숨겨졌습니다. 서버에서 확인하세요."
+}
+
+check_hidden_letters() {
+  local file="$STATE_DIR/hidden-letters" current new
+  # DB를 못 읽으면 상태를 건드리지 않고 다음 실행에 다시 본다
+  if ! current="$(timeout 20 docker compose exec -T mysql sh -c \
+    'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u "$MYSQL_USER" --connect-timeout=5 -N -B "$MYSQL_DATABASE"' \
+    <<<"$hidden_sql" 2>/dev/null)"; then
+    echo "숨김 편지를 읽지 못했습니다." >&2
+    return 1
+  fi
+  # 예상한 모양(종류 번호)만 쓴다
+  current="$(grep -E '^(public|unite)[[:space:]]+[0-9]+$' <<<"$current" | awk '{ print $1, $2 }' || true)"
+  touch "$file"
+  new="$(comm -23 <(sort -u <<<"$current" | sed '/^$/d') <(sort -u "$file"))"
+  if [[ -n "$new" ]] && ! send "$(hidden_message "$new")"; then
+    # 보내지 못한 편지는 상태에 넣지 않아 다음 실행 때 다시 보낸다
+    comm -12 <(sort -u <<<"$current" | sed '/^$/d') <(sort -u "$file") >"$file.tmp"
+    mv "$file.tmp" "$file"
+    return 1
+  fi
+  sed '/^$/d' <<<"$current" | sort -u >"$file.tmp"
+  mv "$file.tmp" "$file"
+}
+
+# DB가 응답하지 않으면 위에서 이미 알렸으니 건너뛴다
+if [[ "$db" -eq 0 ]]; then
+  check_hidden_letters || failed=1
 fi
 
 exit "$failed"

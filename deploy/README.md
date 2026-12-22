@@ -308,7 +308,7 @@ SELECT COUNT(*) AS remaining FROM reply_texts WHERE dex_no IS NULL;
 
 ## 디스코드 알림
 
-`alert.sh`가 API 응답, DB 응답, 디스크 사용량, app의 ERROR 로그를 확인해 디스코드로 알린다 (#345, #347). 로그 내용은 보내지 않고 건수만 보낸다. 서버 지표 기록(#122)과는 별개다.
+`alert.sh`가 API 응답, DB 응답, 디스크 사용량, app의 ERROR 로그, 신고로 자동 숨김된 편지를 확인해 디스코드로 알린다 (#345, #347, #376). 로그 내용은 보내지 않고 건수만 보낸다. 서버 지표 기록(#122)과는 별개다.
 
 1. 디스코드에서 채널 편집 → 연동 → 웹후크 → 새 웹후크 → URL 복사
 2. 서버의 `deploy/.env`에 `DISCORD_WEBHOOK_URL=<복사한 URL>`을 넣는다. URL은 비밀이므로 커밋하거나 대화방에 붙이지 않는다
@@ -330,10 +330,33 @@ cd ~/poke-letter/deploy && ./alert.sh --test
 | DB가 응답하지 않습니다 | mysql 문제. `docker compose ps`, `docker compose logs mysql` | 30분마다 |
 | 디스크 사용량이 N%입니다 | 85% 이상. `df -h /`, `docker image prune` | 6시간마다 |
 | app 에러 로그 N건 | `docker compose logs app \| grep ERROR` | 새 에러가 있을 때 |
+| 포켓몬 편지 N번이 신고 5건으로 숨겨졌습니다 | 신고 5건으로 자동 숨김(POL-RPT-02). 유나이트 편지도 같다. 아래 "신고로 숨겨진 편지 확인" | 편지마다 한 번 |
 
 - 앞의 세 가지는 정상으로 돌아오면 한 번 더 알린다
 - 재배포하면 컨테이너가 새로 만들어져, 직전 확인 뒤부터 재배포 전까지의 에러는 세지 못한다
 - **서버가 통째로 꺼지면 알림도 오지 않는다.** 외부 접속 감시 서비스로 보완한다
+
+### 신고로 숨겨진 편지 확인 (#376)
+
+알림에는 편지 종류와 번호만 있다. 내용, 닉네임, 신고한 사람은 보내지 않는다. 숨김 조건은 `hidden`이 참이고 운영자 확인(`reviewed_at`)이 없으며 신고가 5건 이상인 편지다. 운영자가 직접 숨긴 편지(확인 시각이 있거나 신고 5건 미만)는 알리지 않는다.
+
+- 같은 편지는 한 번만 알린다. 알린 편지는 `$HOME/.pokeletter-alert/hidden-letters`에 적는다. 보내지 못하면 적지 않아 5분 뒤 다시 보낸다
+- 숨김을 되돌리면 목록에서 빠진다. 확인 시각 없이 되돌렸다가 다시 숨겨지면 또 알린다
+- 한 번에 많이 숨겨지면 종류마다 번호 20개까지 적고 "외 N통"으로 줄인다
+- DB가 응답하지 않으면 이 확인은 건너뛴다 (DB 알림이 따로 간다). 조회는 읽기 전용 세션에서 한다
+
+알림을 받으면 서버의 `deploy/`에서 DB에 접속해 내용을 보고 정한다. `--safe-updates`는 `WHERE` 없는 `UPDATE`·`DELETE`를 막는다.
+
+```bash
+docker compose exec -e LANG=C.UTF-8 mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -u root --safe-updates --default-character-set=utf8mb4 "$MYSQL_DATABASE"'
+```
+
+장난 신고면 되돌리면서 확인 시각을 적는다. 확인한 편지는 신고가 더 쌓여도 다시 숨겨지지 않는다 (POL-RPT-03).
+
+```sql
+SELECT id, content, created_at FROM public_letters WHERE id = 9001;   -- 유나이트는 unite_letters
+UPDATE public_letters SET hidden = FALSE, reviewed_at = NOW(6) WHERE id = 9001;
+```
 
 ## 공유 링크 미리보기 확인
 
