@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { Navigate, useNavigate } from '@tanstack/react-router'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { track } from '@/lib/analytics'
@@ -116,14 +116,22 @@ export function UniteWritePage() {
     update({ uniteCharacterId: picked.uniteCharacterId }),
   )
 
-  const closed = tree.data ? !tree.data.acceptingLetters : false
+  if (!tree.data)
+    return (
+      <PageLayout>
+        <p>{tree.isError ? strings.common.networkError : strings.common.loading}</p>
+      </PageLayout>
+    )
+  const closeAt = Date.parse(tree.data.closeAt)
+  if (!tree.data.acceptingLetters || now.getTime() >= closeAt)
+    return <Navigate to="/unite-tree" replace />
 
   // 모든 칸이 채워져야 보낼 수 있다. 공백만 있는 입력은 빈 것으로 본다
   const incomplete = draft.nickname.trim() === '' || draft.content.trim() === '' || !character
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (sending.current || closed || cooldownLeft > 0 || incomplete) return
+    if (sending.current || appNow().getTime() >= closeAt || cooldownLeft > 0 || incomplete) return
     setNicknameError(undefined)
     // 거절된 내용을 고치지 않고 다시 누르면 서버에 보내지 않는다
     if (rejected && rejected.nickname === draft.nickname && rejected.content === draft.content) {
@@ -157,92 +165,82 @@ export function UniteWritePage() {
     >
       {/* 헤더에는 서비스 이름과 부제를 두므로 화면 제목은 읽기용으로만 둔다 */}
       <h1 className="sr-only">{strings.unite.writeTitle}</h1>
-      {closed ? (
-        <p role="status" className="py-10 text-center text-muted-foreground">
-          {strings.unite.closedShort}
-        </p>
-      ) : (
-        <LetterForm
-          id={FORM_ID}
-          onSubmit={handleSubmit}
-          sender={
-            <TextField
-              label={strings.unite.nickname}
-              placeholder={strings.unite.nicknamePlaceholder}
-              value={draft.nickname}
-              onValueChange={(nickname) => {
-                update({ nickname })
-                setNicknameError(undefined)
-              }}
-              maxLength={NICKNAME_MAX}
-              error={nicknameError}
-              autoComplete="off"
-            />
-          }
-          contentLabel={strings.unite.content}
-          contentPlaceholder={strings.unite.contentPlaceholder}
-          content={draft.content}
-          onContentChange={(content) => update({ content })}
-          picks={[
-            {
-              onToggle: () => setPicking((open) => !open),
-              open: picking,
-              panel: (
-                <UnitePicker
-                  selectedId={draft.uniteCharacterId}
-                  onSelect={(picked) => {
-                    update({ uniteCharacterId: picked.uniteCharacterId })
-                    setPicking(false)
-                  }}
-                />
-              ),
-              label: strings.unite.pokemon,
-              value: character?.name ?? strings.unite.choosePokemon,
-              image: character && (
-                <PixelImage
-                  src={character.stampImageUrl}
-                  alt=""
-                  width={40}
-                  height={40}
-                  scale={1}
-                  smooth
-                  className="size-12 object-cover"
-                />
-              ),
-              randomAriaLabel: strings.random.pokemonLabel,
-              randomDisabled: !characters,
-              onRandom: () => {
-                const picked = pickRandom(characters?.characters ?? [])
-                if (picked) update({ uniteCharacterId: picked.uniteCharacterId })
-              },
+      <LetterForm
+        id={FORM_ID}
+        onSubmit={handleSubmit}
+        sender={
+          <TextField
+            label={strings.unite.nickname}
+            placeholder={strings.unite.nicknamePlaceholder}
+            value={draft.nickname}
+            onValueChange={(nickname) => {
+              update({ nickname })
+              setNicknameError(undefined)
+            }}
+            maxLength={NICKNAME_MAX}
+            error={nicknameError}
+            autoComplete="off"
+          />
+        }
+        contentLabel={strings.unite.content}
+        contentPlaceholder={strings.unite.contentPlaceholder}
+        content={draft.content}
+        onContentChange={(content) => update({ content })}
+        picks={[
+          {
+            onToggle: () => setPicking((open) => !open),
+            open: picking,
+            panel: (
+              <UnitePicker
+                selectedId={draft.uniteCharacterId}
+                onSelect={(picked) => {
+                  update({ uniteCharacterId: picked.uniteCharacterId })
+                  setPicking(false)
+                }}
+              />
+            ),
+            label: strings.unite.pokemon,
+            value: character?.name ?? strings.unite.choosePokemon,
+            image: character && (
+              <PixelImage
+                src={character.stampImageUrl}
+                alt=""
+                width={40}
+                height={40}
+                scale={1}
+                smooth
+                className="size-12 object-cover"
+              />
+            ),
+            randomAriaLabel: strings.random.pokemonLabel,
+            randomDisabled: !characters,
+            onRandom: () => {
+              const picked = pickRandom(characters?.characters ?? [])
+              if (picked) update({ uniteCharacterId: picked.uniteCharacterId })
             },
-          ]}
-        />
-      )}
+          },
+        ]}
+      />
       <div className="flex flex-col gap-2">
-        {!closed && (
-          <>
-            {cooldownLeft > 0 && (
-              <p role="status" className="text-center text-sm font-medium text-destructive">
-                {strings.unite.cooldown(formatCooldown(cooldownLeft))}
-              </p>
-            )}
-            {formError && (
-              <p role="alert" className="text-center text-sm text-destructive">
-                {formError}
-              </p>
-            )}
-            <PixelActionButton
-              type="submit"
-              form={FORM_ID}
-              disabled={cooldownLeft > 0 || incomplete}
-              pending={mutation.isPending}
-              pendingLabel={strings.unite.sending}
-            >
-              {strings.unite.send}
-            </PixelActionButton>
-          </>
+        {cooldownLeft > 0 && (
+          <p role="status" className="text-center text-sm font-medium text-destructive">
+            {strings.unite.cooldown(formatCooldown(cooldownLeft))}
+          </p>
         )}
+        {formError && (
+          <p role="alert" className="text-center text-sm text-destructive">
+            {formError}
+          </p>
+        )}
+        <PixelActionButton
+          type="submit"
+          form={FORM_ID}
+          disabled={cooldownLeft > 0 || incomplete}
+          pending={mutation.isPending}
+          pendingLabel={strings.unite.sending}
+        >
+          {strings.unite.send}
+        </PixelActionButton>
         <PixelButton
           border={pixelBorder.dialog}
           fill={pixelFill}
@@ -250,9 +248,7 @@ export function UniteWritePage() {
         >
           {strings.common.back}
         </PixelButton>
-        {!closed && (
-          <p className="text-center text-xs text-muted-foreground">{strings.unite.autosaved}</p>
-        )}
+        <p className="text-center text-xs text-muted-foreground">{strings.unite.autosaved}</p>
       </div>
     </PageLayout>
   )

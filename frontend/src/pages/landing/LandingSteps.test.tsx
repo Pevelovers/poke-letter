@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-import * as client from '@/api/client'
 import { strings } from '@/config/strings'
 import { renderRoute } from '@/test/render'
 
@@ -16,20 +15,7 @@ function pass(ms: number) {
   for (let elapsed = 0; elapsed < ms; elapsed += 40) act(() => vi.advanceTimersByTime(40))
 }
 
-/** 유나이트 접수가 이미 끝난 설정으로 응답한다 */
-function mockUniteClosed() {
-  const original = client.apiRequest
-  vi.spyOn(client, 'apiRequest').mockImplementation(async (path, options) => {
-    const response = (await original(path, options)) as Record<string, unknown>
-    return path === '/config'
-      ? ({ ...response, uniteCloseAt: '2020-01-01T00:00:00+09:00' } as never)
-      : response
-  })
-}
-
 describe('랜딩 단계', () => {
-  afterEach(() => vi.restoreAllMocks())
-
   it('편지 보내기를 누르면 "누구에게 보낼까?"와 친구·포켓몬·유나이트·뒤로 버튼이 나온다', async () => {
     const { router } = renderRoute('/')
 
@@ -153,15 +139,10 @@ describe('랜딩 단계', () => {
     expect(await screen.findByRole('link', { name: '편지 보내기' })).toBeInTheDocument()
   })
 
-  it('주소로 바로 들어와 돌아갈 곳이 없어도 뒤로가 앞 단계로 간다', async () => {
-    mockUniteClosed()
+  it('이전 마감 안내 주소로 들어와도 유나이트 트리로 바로 이동한다', async () => {
+    vi.setSystemTime(new Date('2027-03-23T09:00:00+09:00'))
     const { router } = renderRoute('/?step=unite')
-    await screen.findByRole('link', { name: '유나이트 트리 보기' })
-
-    await userEvent.click(screen.getByRole('button', { name: '뒤로' }))
-
-    await waitFor(() => expect(router.state.location.search).toEqual({ step: 'send' }))
-    expect(await screen.findByRole('link', { name: '포켓몬' })).toBeInTheDocument()
+    await waitFor(() => expect(router.state.location.pathname).toBe('/unite-tree'))
   })
 
   it('포켓몬은 포켓몬 트리 찾기로 이동한다', async () => {
@@ -180,33 +161,17 @@ describe('랜딩 단계', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/unite-tree'))
   })
 
-  it('접수가 끝났으면 유나이트가 안내 단계로 가고, 트리 보기 버튼이 나온다', async () => {
-    mockUniteClosed()
+  it('접수 마감 후에도 한 번에 유나이트 트리로 가고 뒤로 가면 받는 사람 선택이 나온다', async () => {
+    vi.setSystemTime(new Date('2027-03-23T09:00:00+09:00'))
     const { router } = renderRoute('/?step=send')
-
-    // 설정을 받아 오기 전에는 유나이트 트리 링크라서, 안내 단계 링크로 바뀔 때까지 기다린다
     const unite = await screen.findByRole('link', { name: '포켓몬 유나이트' })
-    await waitFor(() => expect(unite).toHaveAttribute('href', '/?step=unite'))
+    expect(unite).toHaveAttribute('href', '/unite-tree')
     await userEvent.click(unite)
-
-    await waitFor(() =>
-      expect(headline()).toHaveTextContent(
-        '유나이트 편지 접수는 끝났어. 그래도 트리는 계속 볼 수 있어!',
-      ),
-    )
-    expect(router.state.location.search).toEqual({ step: 'unite' })
-    expect(screen.getByRole('link', { name: '유나이트 트리 보기' })).toHaveAttribute(
-      'href',
-      '/unite-tree',
-    )
-    expect(screen.getByRole('button', { name: '뒤로' })).toBeInTheDocument()
-  })
-
-  it('접수 중에는 유나이트 안내 단계를 쓰지 않고 누구에게 보낼까로 본다', async () => {
-    renderRoute('/?step=unite')
-
-    expect(await screen.findByRole('button', { name: '친구' })).toBeInTheDocument()
-    expect(headline()).toHaveTextContent('누구에게 보낼까?')
+    await screen.findByRole('button', { name: '작별 편지 남기기' })
+    expect(router.state.location.pathname).toBe('/unite-tree')
+    act(() => router.history.back())
+    await screen.findByRole('link', { name: '포켓몬 유나이트' })
+    expect(router.state.location.search).toEqual({ step: 'send' })
   })
 
   it('딜리버드 눈 문구가 끝나면 지금 단계의 문구로 돌아간다', async () => {

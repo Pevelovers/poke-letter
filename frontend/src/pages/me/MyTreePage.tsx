@@ -25,7 +25,7 @@ import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
-import { pickCompanions } from '@/lib/companions'
+import { pickCompanions, rerollCompanions } from '@/lib/companions'
 import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 
 import { CreateTreeForm } from './CreateTreeForm'
@@ -203,7 +203,23 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
   const decorations = showingReplies
     ? replies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(toReplyDecoration)
     : (data?.decorations ?? [])
-  const companions = pickCompanions(tree.treeId, first?.companions, config?.characterPack)
+  const source = first?.companions
+  const canPull = revealed && config?.characterPack === 'pokemon' && !!source?.length
+  const [draw, setDraw] = useState<{
+    source: typeof source
+    walkers: ReturnType<typeof pickCompanions>
+    round: number
+  } | null>(null)
+  const companions =
+    canPull && draw?.source === source
+      ? draw.walkers
+      : pickCompanions(tree.treeId, source, config?.characterPack)
+
+  function redraw() {
+    if (!canPull) return
+    const walkers = rerollCompanions(tree.treeId, source)
+    setDraw({ source, walkers, round: (draw?.round ?? 0) + 1 })
+  }
 
   return (
     <PageLayout
@@ -216,6 +232,9 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
       sceneBottomInset={companions.length ? SCENE_DIALOG_INSET : undefined}
       scene={
         <CompanionTreeScene
+          defaultText={canPull ? strings.me.pullHint : strings.landing.headline}
+          onPull={canPull ? redraw : undefined}
+          companionRound={draw?.round}
           decorations={decorations}
           // 답장을 연 포켓몬이 트리 옆을 걷는다 (POL-CMP-08)
           companions={companions}

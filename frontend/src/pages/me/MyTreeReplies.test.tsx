@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
@@ -39,6 +39,59 @@ describe('내 트리의 포켓몬 답장', () => {
     window.dataLayer = []
   })
   afterEach(() => vi.restoreAllMocks())
+
+  it.each([false, true])(
+    '트리를 당기면 공개 후에만 API 호출 없이 포켓몬을 다시 뽑는다 (공개 %s)',
+    async (revealed) => {
+      await ownerWithFriendMessage()
+      if (revealed) localStorage.setItem('pokeletter:mock-revealed', 'true')
+      saveMockState({ ...loadMockState(), openedReplies: { 25: '2026-12-25T00:00:00+09:00' } })
+      const request = vi.spyOn(client, 'apiRequest')
+      renderRoute('/me')
+      const walker = () => screen.getByRole('button', { name: '피카츄 점프시키기' })
+      const first = await screen.findByRole('button', { name: '피카츄 점프시키기' })
+      const dialog = screen.getByTestId('typed-text').parentElement!
+      expect(dialog.textContent).toBe(
+        revealed
+          ? '화면을 아래로 당겨보자\n색이 다른 포켓몬을 만나보자!'
+          : '마음을 전하세요\n친구에게, 모험을 함께한 동료에게',
+      )
+      await userEvent.click(first)
+      const line = screen.getByTestId('typed-text').parentElement?.textContent
+      expect(line).toContain('피카츄')
+      const scene = screen.getByTestId('tree-scene')
+      request.mockClear()
+      function pull(x: number, y: number, cancel = false) {
+        fireEvent.touchStart(scene, { touches: [{ clientX: 0, clientY: 0 }] })
+        const allowed = fireEvent.touchMove(scene, {
+          touches: [{ clientX: x, clientY: y }],
+          cancelable: true,
+        })
+        if (cancel) fireEvent.touchCancel(scene)
+        else fireEvent.touchEnd(scene)
+        return allowed
+      }
+      expect(pull(120, 80)).toBe(true)
+      expect(pull(0, -80)).toBe(true)
+      pull(0, 40)
+      pull(0, 100, true)
+      expect(walker()).toBe(first)
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+      expect(pull(0, 100)).toBe(!revealed)
+      const second = walker()
+      expect(second === first).toBe(!revealed)
+      clock.mockReturnValue(1299)
+      pull(0, 100)
+      expect(walker()).toBe(second)
+      clock.mockReturnValue(1300)
+      pull(0, 100)
+      expect(walker() === second).toBe(!revealed)
+      clock.mockRestore()
+      expect(screen.getByTestId('tree-scene')).toBe(scene)
+      expect(screen.getByTestId('typed-text').parentElement?.textContent).toBe(line)
+      expect(request).not.toHaveBeenCalled()
+    },
+  )
 
   it('공개 전에는 답장이 없다', async () => {
     await ownerWithFriendMessage()
