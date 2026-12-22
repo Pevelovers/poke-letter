@@ -436,8 +436,40 @@
     opacity: 0.94;
   }
 }
-.delibird-loop {
-  animation-iteration-count: infinite;
+/* 0.3초씩 두 번 뛰고, 남은 0.5초는 착지 상태로 쉰다. */
+@media (prefers-reduced-motion: no-preference) {
+  .delibird-hop.delibird-loop {
+    animation: delibird-pair 1.1s ease-out infinite;
+  }
+  .shadow-delibird.delibird-loop {
+    animation: shadow-delibird-pair 1.1s ease-out infinite;
+  }
+}
+@keyframes delibird-pair {
+  0%,
+  27.273%,
+  54.545%,
+  100% {
+    transform: translateY(0);
+  }
+  13.636%,
+  40.909% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes shadow-delibird-pair {
+  0%,
+  27.273%,
+  54.545%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  13.636%,
+  40.909% {
+    transform: scale(0.94);
+    opacity: 0.88;
+  }
 }
 @keyframes shadow-delibird {
   0%,

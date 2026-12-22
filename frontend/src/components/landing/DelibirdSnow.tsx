@@ -19,6 +19,7 @@ export const SNOW_DURATION_MS = 30_000
 const FADE_OUT_MS = 1500
 /** 한 번에 내리는 눈송이 수 */
 const FLAKE_COUNT = 40
+const MAX_FALL_SECONDS = 5.6
 /** 눈송이 투명도 후보 (40~80%) */
 const FLAKE_OPACITIES = [0.4, 0.5, 0.6, 0.7, 0.8] as const
 
@@ -32,15 +33,15 @@ interface Flake {
 }
 
 /** 눈이 시작될 때마다 한 번만 뽑는다 */
-function makeFlakes(seed: number): Flake[] {
+function makeFlakes(seed: number, gradual = false): Flake[] {
   return Array.from({ length: FLAKE_COUNT }, (_, index) => ({
     id: seed * 1000 + index,
     left: Math.random() * 100,
     size: 3 + Math.random() * 4,
     opacity: FLAKE_OPACITIES[Math.floor(Math.random() * FLAKE_OPACITIES.length)],
     // 처음 한 바퀴 동안 고르게 흩어져 시작하고, 이후 같은 속도로 계속 내린다 (예전 속도의 0.5배)
-    delay: Math.random() * 5.6,
-    duration: 3.2 + Math.random() * 2.4,
+    delay: gradual ? ((index + Math.random()) / FLAKE_COUNT) * 3 : Math.random() * MAX_FALL_SECONDS,
+    duration: 3.2 + Math.random() * (MAX_FALL_SECONDS - 3.2),
   }))
 }
 
@@ -54,8 +55,8 @@ export function DelibirdSnow({
 }) {
   const shiny = landingShiny('delibird', 225)
   const src = shiny ? assets.delibirdShiny : assets.delibird
-  const [flakes, setFlakes] = useState<Flake[]>(() => (christmas ? makeFlakes(0) : []))
-  const loop = christmas && flakes.length > 0
+  const [flakes, setFlakes] = useState<Flake[]>(() => (christmas ? makeFlakes(0, true) : []))
+  const [loop, setLoop] = useState(christmas)
   const [hopping, setHopping] = useState(false)
   const [fading, setFading] = useState(false)
   const busy = useRef(false)
@@ -78,11 +79,24 @@ export function DelibirdSnow({
     timers.current.push(window.setTimeout(run, ms))
   }
 
+  // 그치는 중에는 다음 낙하가 시작되기 전에 화면 밖에서 눈송이를 없앤다.
+  const retireFlake = (id: number) => {
+    setFlakes((current) => current.filter((flake) => flake.id !== id))
+  }
+
   const start = () => {
     if (christmas) {
       clearTimers()
-      if (!loop) track('snow_start')
-      setFlakes(loop ? [] : makeFlakes(++runs.current))
+      setLoop(!loop)
+      if (loop) {
+        // 애니메이션 이벤트가 생략되는 환경에서도 남은 눈송이를 정리한다.
+        later(MAX_FALL_SECONDS * 1000, () => setFlakes([]))
+      } else {
+        track('snow_start')
+        // 바로 다시 눌러도 아직 떨어지고 있는 눈송이는 그대로 둔다.
+        const fresh = makeFlakes(++runs.current, true)
+        setFlakes((current) => [...current, ...fresh.slice(0, FLAKE_COUNT - current.length)])
+      }
       onMessageChange(loop ? strings.landing.snowStopped : strings.landing.snowStarted)
       later(MESSAGE_DURATION_MS, () => onMessageChange(null))
       return
@@ -125,13 +139,15 @@ export function DelibirdSnow({
           <span
             key={flake.id}
             data-testid="snowflake"
+            onAnimationStart={christmas && !loop ? () => retireFlake(flake.id) : undefined}
+            onAnimationIteration={christmas && !loop ? () => retireFlake(flake.id) : undefined}
             className="snowflake absolute top-0 rounded-full bg-white"
             style={{
               left: `${flake.left}%`,
               width: flake.size,
               height: flake.size,
               opacity: flake.opacity,
-              animationDelay: `${christmas ? -flake.delay : flake.delay}s`,
+              animationDelay: `${flake.delay}s`,
               animationDuration: `${flake.duration}s`,
             }}
           />

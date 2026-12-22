@@ -142,12 +142,27 @@ describe('LandingPage', () => {
     const bird = await screen.findByRole('button', { name: '딜리버드를 눌러 눈 그치게 하기' })
     expect(bird.querySelector('.delibird-hop')).toHaveClass('delibird-loop')
     expect(screen.getAllByTestId('snowflake').length).toBeGreaterThan(0)
+    const flakes = screen.getAllByTestId('snowflake')
+    expect(flakes.every((flake) => parseFloat(flake.style.animationDelay) >= 0)).toBe(true)
     fireEvent.click(bird)
-    expect(screen.queryAllByTestId('snowflake')).toHaveLength(0)
+    expect(flakes[0]).toBeInTheDocument()
+    // jsdom에 AnimationEvent가 없으면 React는 WebKit 이벤트를 구독한다.
+    const webkit = !('AnimationEvent' in window)
+    fireEvent(
+      flakes[0],
+      new Event(webkit ? 'webkitAnimationIteration' : 'animationiteration', { bubbles: true }),
+    )
+    fireEvent(
+      flakes[1],
+      new Event(webkit ? 'webkitAnimationStart' : 'animationstart', { bubbles: true }),
+    )
+    expect(screen.getAllByTestId('snowflake')).toHaveLength(flakes.length - 2)
     expect(bird.querySelector('.delibird-hop')).toBeNull()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('눈이 그쳤다!')
     act(() => vi.advanceTimersByTime(5000))
     expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('눈이 그쳤다!')
+    act(() => vi.advanceTimersByTime(1000))
+    expect(screen.queryAllByTestId('snowflake')).toHaveLength(0)
     fireEvent.click(bird)
     expect(bird.querySelector('.delibird-hop')).toHaveClass('delibird-loop')
     act(() => vi.advanceTimersByTime(33000))
