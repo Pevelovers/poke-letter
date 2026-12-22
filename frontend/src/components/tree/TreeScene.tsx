@@ -12,6 +12,7 @@ import { isDaytimeInSeoul } from '@/lib/time'
 import { LANDING_TREE_SCALE, TREE_SCENE_HEIGHT } from '@/lib/tree-geometry'
 import { cn } from '@/lib/utils'
 
+import { walkCompanion, type WalkerPosition } from './walk-companion'
 import { BallImage } from '@/components/tree/BallImage'
 import { Ornament } from './Ornament'
 
@@ -104,6 +105,7 @@ export function TreeScene({
   treeAnchor,
   sceneHeight,
 }: TreeSceneProps) {
+  const [group] = useState(() => new Set<WalkerPosition>())
   const daytime = isDaytimeInSeoul(now)
   // 새 트리 그림이 없으면(운영 서버에 아직 없을 때 등) 예전 눈 덮인 트리로 그린다
   const [treeImageFailed, setTreeImageFailed] = useState(false)
@@ -158,6 +160,7 @@ export function TreeScene({
                 scale={walkerScaleFor(treeScale)}
                 pressable={Boolean(onCompanionPress)}
                 onPress={() => onCompanionPress?.(companion)}
+                group={group}
                 home={homeFor(index, companions.length)}
               />
             </li>
@@ -262,6 +265,7 @@ function Walker({
   onPress,
   jumpInPlace = false,
   pressable = true,
+  group,
   home = 0,
 }: {
   imageUrl: string
@@ -274,6 +278,7 @@ function Walker({
   jumpInPlace?: boolean
   /** `false`면 누를 수 없는 그림만 걷는다 (트리 옆 포켓몬, POL-CMP-06) */
   pressable?: boolean
+  group?: Set<WalkerPosition>
   /** 처음 서 있는 자리. 걷는 범위 안 -1(왼쪽 끝)~1(오른쪽 끝), 기본은 가운데 */
   home?: number
 }) {
@@ -300,6 +305,20 @@ function Walker({
       sceneWidth > 0
         ? Math.min(WALK_RANGE * scale, Math.max(0, sceneWidth / 2 - WALKER_HALF_WIDTH * scale - 4))
         : WALK_RANGE * scale
+    if (group) {
+      return walkCompanion({
+        group,
+        walker,
+        step,
+        shadow: shadowRef.current,
+        imageUrl,
+        scale,
+        range,
+        home,
+        speed: WALK_SPEED * scale,
+        isJumping: () => jumpingRef.current,
+      })
+    }
     let x = home * range
     if (x !== 0) walker.style.transform = `translateX(${x.toFixed(1)}px)`
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -333,7 +352,7 @@ function Walker({
     }
     frame = window.requestAnimationFrame(tick)
     return () => window.cancelAnimationFrame(frame)
-  }, [scale, jumpInPlace, home])
+  }, [scale, jumpInPlace, home, group, imageUrl])
 
   const jump = () => {
     // 점프를 쉬는 동안에 눌러도 누른 것은 알린다
