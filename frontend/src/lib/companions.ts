@@ -5,8 +5,8 @@ import { strings } from '@/config/strings'
 /** 트리 옆에 한 번에 보여 주는 포켓몬 수 (POL-CMP-10) */
 export const MAX_COMPANIONS = 6
 
-/** 트리 옆 포켓몬 한 마리가 이로치로 보일 확률 (POL-CMP-11, POL-CHR-12와 같다) */
-export const COMPANION_SHINY_RATE = 0.02
+/** 트리 옆과 랜딩의 포켓몬 한 마리가 이로치로 보일 확률 */
+export const COMPANION_SHINY_RATE = 0.2
 
 /** 트리 옆을 걷는 포켓몬 한 마리. 대체 팩이면 기본 오너먼트다 */
 export interface CompanionWalker {
@@ -14,6 +14,7 @@ export interface CompanionWalker {
   imageUrl: string
   /** 이로치 이미지를 불러오지 못하면 보여 줄 일반 이미지 (POL-IP-03) */
   fallbackImageUrl?: string
+  shiny?: boolean
   name: string
 }
 
@@ -46,9 +47,14 @@ function rollFor(treeId: string, dexNo: number): Roll {
   return roll
 }
 
+/** 랜딩의 두 자리는 같은 종이어도 독립적으로 뽑고 새로고침까지 유지한다. */
+export function landingShiny(slot: 'delibird' | 'popular', dexNo: number) {
+  return rollFor(`landing:${slot}`, dexNo).shiny
+}
+
 /**
  * 트리 옆을 걸을 포켓몬을 고른다 (POL-CMP-10·11).
- * 6마리를 넘으면 무작위 6마리, 한 마리당 2% 확률로 이로치다. 순서는 서버 순서(답장을 연 순서)를 지킨다.
+ * 6마리를 넘으면 무작위 6마리, 한 마리당 20% 확률로 이로치다. 순서는 서버 순서(답장을 연 순서)를 지킨다.
  * 대체 팩이면 포켓몬 대신 기본 오너먼트를 보여 준다 (POL-CMP-07). 설정을 아직 못 받았으면 아무도 보여 주지 않는다
  */
 export function pickCompanions(
@@ -79,6 +85,7 @@ export function pickCompanions(
           key: dexNo,
           imageUrl: pokemon.shinyImageUrl,
           fallbackImageUrl: pokemon.imageUrl,
+          shiny: true,
           name: pokemon.name,
         }
       : { key: dexNo, imageUrl: pokemon.imageUrl, name: pokemon.name }

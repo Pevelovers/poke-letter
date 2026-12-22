@@ -140,6 +140,20 @@ describe('TreeScene', () => {
       name: `포켓몬${dexNo}`,
     }))
 
+    it('이로치 포켓몬에만 반짝임을 표시한다', () => {
+      render(
+        <TreeScene
+          now={new Date()}
+          companions={[{ ...companions[0], shiny: true }, companions[1]]}
+          onCompanionPress={() => {}}
+        />,
+      )
+      const shiny = screen.getByRole('button', { name: '포켓몬1 점프시키기' })
+      const regular = screen.getByRole('button', { name: '포켓몬2 점프시키기' })
+      expect(shiny.closest('[data-shiny="true"]')).toBeInTheDocument()
+      expect(regular.closest('[data-shiny="true"]')).toBeNull()
+    })
+
     it('여러 마리가 겹치지 않게 나눠 서서 걷고, 누를 수 없다', () => {
       const { container } = render(
         <TreeScene

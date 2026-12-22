@@ -21,7 +21,7 @@ export function PokemonPeekDialog({
   if (!character) return null
   return (
     <ContentDialog onClose={onClose} className="items-center text-center sm:max-w-sm">
-      <Sparkle active={decoration.shiny}>
+      <Sparkle spriteSrc={character.imageUrl} active={decoration.shiny}>
         <span className="relative -my-2 block size-28 overflow-hidden">
           <PixelImage
             src={character.imageUrl}

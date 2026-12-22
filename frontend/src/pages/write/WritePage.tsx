@@ -245,7 +245,7 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
                 : character.name
               : strings.write.choosePokemon,
             image: character && (
-              <Sparkle active={draft.shiny}>
+              <Sparkle spriteSrc={character.shinyImageUrl} active={draft.shiny}>
                 <PixelImage
                   src={draft.shiny ? character.shinyImageUrl : character.imageUrl}
                   alt=""

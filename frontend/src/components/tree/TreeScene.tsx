@@ -4,6 +4,7 @@ import { track, walkerPlace } from '@/lib/analytics'
 import type { Decoration } from '@/api/types'
 import type { CompanionWalker } from '@/lib/companions'
 import { PixelImage } from '@/components/common/PixelImage'
+import { Sparkle } from '@/components/common/Sparkle'
 import { SpriteShadow } from '@/components/common/SpriteShadow'
 import { assets, spriteSize, treeSprite } from '@/config/assets'
 import { strings } from '@/config/strings'
@@ -67,12 +68,20 @@ interface TreeSceneProps {
   now: Date
   /** 트리 바닥을 걸어 다닐 포켓몬 (랜딩 인기 트리). 어떤 포켓몬의 트리인지 보여 준다. `onPress`는 누를 때마다 부른다 */
   /** `jumpInPlace`면 걷지 않고 가운데에서 계속 뛴다 */
-  walker?: { imageUrl: string; name: string; onPress?: () => void; jumpInPlace?: boolean }
+  walker?: {
+    shiny?: boolean
+    fallbackImageUrl?: string
+    imageUrl: string
+    name: string
+    onPress?: () => void
+    jumpInPlace?: boolean
+  }
   /**
    * 트리 옆을 걷는 포켓몬 (트리 주인이 연 답장의 포켓몬, POL-CMP-06~11). 고르기는 `pickCompanions`가 한다.
-   * 장식 누르기를 방해하지 않게 누를 수 없다
+   * 그림을 누르면 해당 포켓몬을 알린다.
    */
   companions?: readonly CompanionWalker[]
+  onCompanionPress?: (companion: CompanionWalker) => void
   /** 트리(장식 포함) 크기 배율. 랜딩은 0.8 (2026-12-15). 장면 높이도 같이 줄인다 */
   treeScale?: number
   /** 트리 가운데를 둘 가로 위치(0~1, 화면 왼쪽 기준). 없으면 정중앙. 랜딩은 0.3 */
@@ -90,6 +99,7 @@ export function TreeScene({
   now,
   walker,
   companions = [],
+  onCompanionPress,
   treeScale = 1,
   treeAnchor,
   sceneHeight,
@@ -143,9 +153,11 @@ export function TreeScene({
               <Walker
                 imageUrl={companion.imageUrl}
                 fallbackImageUrl={companion.fallbackImageUrl}
+                shiny={companion.shiny}
                 name={companion.name}
                 scale={walkerScaleFor(treeScale)}
-                pressable={false}
+                pressable={Boolean(onCompanionPress)}
+                onPress={() => onCompanionPress?.(companion)}
                 home={homeFor(index, companions.length)}
               />
             </li>
@@ -244,6 +256,7 @@ function homeFor(index: number, count: number): number {
 function Walker({
   imageUrl,
   fallbackImageUrl,
+  shiny = false,
   name,
   scale,
   onPress,
@@ -254,6 +267,7 @@ function Walker({
   imageUrl: string
   /** `imageUrl`을 불러오지 못하면 보여 줄 이미지. 없으면 기본 오너먼트 */
   fallbackImageUrl?: string
+  shiny?: boolean
   name: string
   scale: number
   onPress?: () => void
@@ -356,60 +370,76 @@ function Walker({
           src={imageUrl}
           animationClassName={cn(jumping && 'shadow-jump', jumpInPlace && 'shadow-jump-loop')}
         />
-        <div ref={stepRef} className="relative size-full">
-          {pressable ? (
-            <button
-              type="button"
-              onClick={jump}
-              aria-label={strings.landing.jumpWalker(name)}
-              data-jumps={jumps}
-              // 점프 중에는 다시 뛰지 않고 끝나면 클래스를 떼므로, 다음 점프는 클래스를 다시 붙이기만 해도 처음부터 돈다.
-              // 예전처럼 key를 바꿔 다시 만들면 그림(img)까지 새로 그려져 점프 직전에 깜박였다
-              className={cn(
-                'pointer-events-auto absolute inset-2 origin-bottom',
-                jumping && 'pokemon-jump',
-                jumpInPlace && 'pokemon-jump-loop',
-              )}
-            >
-              <PixelImage
-                src={imageUrl}
-                alt={name}
-                width={spriteSize.pokemon.width}
-                height={spriteSize.pokemon.height}
-                scale={1}
-                smooth
-                className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2"
-              />
-            </button>
-          ) : (
-            <div className="absolute inset-2">
-              <PixelImage
-                src={imageUrl}
-                fallbackSrc={fallbackImageUrl}
-                alt={name}
-                width={spriteSize.pokemon.width}
-                height={spriteSize.pokemon.height}
-                scale={1}
-                smooth
-                className="absolute top-1/2 left-1/2 max-w-none -translate-1/2"
-                // 이로치 → 일반 → 기본 오너먼트 순으로 보여 준다 (POL-IP-03)
-                fallback={
-                  fallbackImageUrl && (
-                    <PixelImage
-                      src={assets.defaultOrnament}
-                      alt={name}
-                      width={spriteSize.pokemon.width}
-                      height={spriteSize.pokemon.height}
-                      scale={1}
-                      smooth
-                      className="absolute top-1/2 left-1/2 max-w-none -translate-1/2"
-                    />
-                  )
-                }
-              />
-            </div>
-          )}
-        </div>
+        <Sparkle spriteSrc={imageUrl} active={shiny} className="size-full" compact small>
+          <div ref={stepRef} className="relative size-full">
+            {pressable ? (
+              <button
+                type="button"
+                onClick={jump}
+                aria-label={strings.landing.jumpWalker(name)}
+                data-jumps={jumps}
+                // 점프 중에는 다시 뛰지 않고 끝나면 클래스를 떼므로, 다음 점프는 클래스를 다시 붙이기만 해도 처음부터 돈다.
+                // 예전처럼 key를 바꿔 다시 만들면 그림(img)까지 새로 그려져 점프 직전에 깜박였다
+                className={cn(
+                  'pointer-events-auto absolute inset-2 origin-bottom',
+                  jumping && 'pokemon-jump',
+                  jumpInPlace && 'pokemon-jump-loop',
+                )}
+              >
+                <PixelImage
+                  src={imageUrl}
+                  fallbackSrc={fallbackImageUrl}
+                  alt={name}
+                  width={spriteSize.pokemon.width}
+                  height={spriteSize.pokemon.height}
+                  scale={1}
+                  smooth
+                  className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2"
+                  fallback={
+                    fallbackImageUrl && (
+                      <PixelImage
+                        src={assets.defaultOrnament}
+                        alt={name}
+                        width={spriteSize.pokemon.width}
+                        height={spriteSize.pokemon.height}
+                        scale={1}
+                        smooth
+                        className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2"
+                      />
+                    )
+                  }
+                />
+              </button>
+            ) : (
+              <div className="absolute inset-2">
+                <PixelImage
+                  src={imageUrl}
+                  fallbackSrc={fallbackImageUrl}
+                  alt={name}
+                  width={spriteSize.pokemon.width}
+                  height={spriteSize.pokemon.height}
+                  scale={1}
+                  smooth
+                  className="absolute top-1/2 left-1/2 max-w-none -translate-1/2"
+                  // 이로치 → 일반 → 기본 오너먼트 순으로 보여 준다 (POL-IP-03)
+                  fallback={
+                    fallbackImageUrl && (
+                      <PixelImage
+                        src={assets.defaultOrnament}
+                        alt={name}
+                        width={spriteSize.pokemon.width}
+                        height={spriteSize.pokemon.height}
+                        scale={1}
+                        smooth
+                        className="absolute top-1/2 left-1/2 max-w-none -translate-1/2"
+                      />
+                    )
+                  }
+                />
+              </div>
+            )}
+          </div>
+        </Sparkle>
       </div>
     </div>
   )

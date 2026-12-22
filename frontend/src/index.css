@@ -436,6 +436,9 @@
     opacity: 0.94;
   }
 }
+.delibird-loop {
+  animation-iteration-count: infinite;
+}
 @keyframes shadow-delibird {
   0%,
   50%,

@@ -41,7 +41,7 @@ export function PokemonConfirmDialog({
       header={
         candidate && (
           <>
-            <Sparkle active={candidate.shiny}>
+            <Sparkle spriteSrc={candidate.character.shinyImageUrl} active={candidate.shiny}>
               <PixelImage
                 src={
                   candidate.shiny ? candidate.character.shinyImageUrl : candidate.character.imageUrl

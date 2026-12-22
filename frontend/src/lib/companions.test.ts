@@ -1,7 +1,7 @@
 import type { Companion } from '@/api/types'
 import { assets } from '@/config/assets'
 
-import { pickCompanions } from './companions'
+import { landingShiny, pickCompanions } from './companions'
 
 const companion = (dexNo: number): Companion => ({
   dexNo,
@@ -26,6 +26,13 @@ function mockRandom(...values: number[]) {
 describe('pickCompanions', () => {
   afterEach(() => vi.restoreAllMocks())
 
+  it('랜딩 두 자리는 같은 종이어도 20%로 따로 뽑고 다시 렌더링해도 유지한다', () => {
+    mockRandom(0.5, 0.199, 0.5, 0.201)
+    expect(landingShiny('delibird', 225)).toBe(true)
+    expect(landingShiny('popular', 225)).toBe(false)
+    expect(landingShiny('delibird', 225)).toBe(true)
+  })
+
   it('6마리 이하면 모두 서버 순서대로 보여 준다', () => {
     mockRandom(0.5)
     const picked = pickCompanions('tree-a', [1, 2, 3].map(companion), 'pokemon')
@@ -41,14 +48,15 @@ describe('pickCompanions', () => {
     expect(picked.map((walker) => walker.key)).toEqual([1, 2, 4, 6, 7, 8])
   })
 
-  it('한 마리당 2% 확률로 이로치 이미지를 쓰고, 실패하면 일반 이미지로 돌아간다', () => {
-    // 1번은 0.019(이로치), 2번은 0.021(아님)
-    mockRandom(0.5, 0.019, 0.5, 0.021)
+  it('한 마리당 20% 확률로 이로치 이미지를 쓰고, 실패하면 일반 이미지로 돌아간다', () => {
+    // 1번은 0.199(이로치), 2번은 0.201(아님)
+    mockRandom(0.5, 0.199, 0.5, 0.201)
     const [first, second] = pickCompanions('tree-c', [1, 2].map(companion), 'pokemon')
     expect(first).toEqual({
       key: 1,
       imageUrl: 'https://img/pokemon/shiny/1.png',
       fallbackImageUrl: 'https://img/pokemon/1.png',
+      shiny: true,
       name: '포켓몬1',
     })
     expect(second.imageUrl).toBe('https://img/pokemon/2.png')

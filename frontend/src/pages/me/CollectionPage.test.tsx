@@ -63,7 +63,10 @@ describe('받은 포켓몬 보기', () => {
     await userEvent.click(await screen.findByRole('link', { name: '받은 포켓몬 보기' }))
     const regular = (await screen.findByText('피카츄')).closest('li')!
     expect(regular).toHaveTextContent('이슬, 웅이')
-    expect(screen.getByText('색이 다른 피카츄').closest('li')).toHaveTextContent('로사')
+    const shiny = screen.getByText('색이 다른 피카츄').closest('li')!
+    expect(shiny).toHaveTextContent('로사')
+    expect(shiny.querySelector('[data-shiny="true"]')).toBeInTheDocument()
+    expect(regular.querySelector('[data-shiny="true"]')).toBeNull()
     expect(screen.queryByText(/×2/)).not.toBeInTheDocument()
     expect(regular.querySelector('button')).toBeNull()
     const image = regular.querySelector('img')!
