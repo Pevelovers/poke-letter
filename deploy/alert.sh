@@ -142,7 +142,8 @@ kind_name() {
 hidden_message() {
   local kind ids part parts=() count shown
   for kind in public unite; do
-    ids=$(awk -v k="$kind" '$1 == k { print $2 }' <<<"$1")
+    # 상태 비교(comm) 때문에 글자 순으로 와서, 번호 순으로 다시 정렬한다
+    ids=$(awk -v k="$kind" '$1 == k { print $2 }' <<<"$1" | sort -n)
     [[ -n "$ids" ]] || continue
     count=$(wc -l <<<"$ids" | tr -d ' ')
     shown=$(head -n 20 <<<"$ids" | paste -sd '·' -)
