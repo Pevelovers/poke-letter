@@ -507,6 +507,10 @@ export const strings = {
     prevPage: '이전 장식',
     nextPage: '다음 장식',
     page: (current: number, total: number) => `${current} / ${total}`,
+    /** 트리 옆을 걷는 포켓몬 묶음의 화면 읽기용 이름 (POL-CMP-08) */
+    companions: '트리 옆 포켓몬',
+    /** 대체 팩일 때 트리 옆 포켓몬 대신 걷는 오너먼트의 이름 (POL-CMP-07) */
+    companionOrnament: '오너먼트',
   },
 } as const
 

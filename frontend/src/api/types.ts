@@ -66,7 +66,7 @@ export interface Decoration {
 }
 
 /**
- * 트리 옆 포켓몬: 트리 주인이 연 답장의 포켓몬 (명세 6장, POL-CMP-08). 걷기 연출은 출시 후(#116)라 지금은 쓰지 않는다
+ * 트리 옆 포켓몬: 트리 주인이 연 답장의 포켓몬 (명세 6장, POL-CMP-08). 트리 옆을 걷는다 (#116, `pickCompanions`)
  */
 export interface Companion {
   dexNo: number

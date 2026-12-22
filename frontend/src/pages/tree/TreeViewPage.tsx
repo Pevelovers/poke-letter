@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { PokemonPeekDialog } from '@/components/tree/PokemonPeekDialog'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
+import { pickCompanions } from '@/lib/companions'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 
@@ -52,6 +53,8 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
         scene: (
           <FittedTreeScene
             decorations={tree.data.decorations}
+            // 트리 주인이 답장을 연 포켓몬이 트리 옆을 걷는다. 방문자도 본다 (POL-CMP-08·09)
+            companions={pickCompanions(treeId, tree.data.companions, config?.characterPack)}
             now={now}
             pager={tree.data.page && { page: tree.data.page, onPageChange: setPage }}
             // 공개 후 볼을 누르면 담긴 포켓몬을 보여 준다. 내용은 주인만 읽는다 (#72)

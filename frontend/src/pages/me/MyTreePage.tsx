@@ -24,6 +24,7 @@ import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
+import { pickCompanions } from '@/lib/companions'
 import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 
 import { CreateTreeForm } from './CreateTreeForm'
@@ -213,6 +214,8 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
       scene={
         <FittedTreeScene
           decorations={decorations}
+          // 답장을 연 포켓몬이 트리 옆을 걷는다 (POL-CMP-08)
+          companions={pickCompanions(tree.treeId, first?.companions, config?.characterPack)}
           now={now}
           pager={
             first && {
