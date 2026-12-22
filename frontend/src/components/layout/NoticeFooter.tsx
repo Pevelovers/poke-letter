@@ -1,6 +1,8 @@
 import { WithBrand } from '@/components/common/BrandName'
 import { appConfig } from '@/config/app'
+import { PRIVACY_CHANGE_AT } from '@/config/season'
 import { strings } from '@/config/strings'
+import { appNow } from '@/lib/dev-clock'
 
 /**
  * 비공식 팬 프로젝트 고지 (F-OPS-01, POL-IP-01)와 개인정보 처리방침 링크. 글꼴은 다른 화면과 같은 게임 글꼴(DPPt + Pixel Hangul)이다. 글꼴 출처는 개인정보 처리방침 맨 아래에 있다.
@@ -27,6 +29,10 @@ export function NoticeFooter() {
           {strings.notice.privacyLink}
         </a>
       </p>
+      {/* 처리방침 변경은 시행 전까지 모든 화면 아래에서 알린다 (처리방침 11조) */}
+      {appNow().getTime() < PRIVACY_CHANGE_AT && (
+        <p className="mt-1">{strings.notice.privacyChange}</p>
+      )}
     </footer>
   )
 }

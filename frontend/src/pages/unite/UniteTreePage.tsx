@@ -19,16 +19,6 @@ import { usePrefetchUnitePages } from '@/hooks/usePrefetchUnitePages'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 
-/** 마감일을 "2027년 3월 23일"처럼 서울 기준으로 보여 준다 */
-function formatCloseDate(iso: string): string {
-  return new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  }).format(new Date(iso))
-}
-
 /**
  * `/unite-tree` 유나이트 작별 트리 보기 (US-17). 트리는 하나이고 로그인 없이 누구나 본다.
  * 게임 배경 장면의 트리에 주력 포켓몬 얼굴 우표를 10개씩 달고, 아래에 대화상자를 둔다. 공개 전에는 닉네임과 우표만 보이고, 공개 후 누르면 편지를 연다
@@ -36,7 +26,8 @@ function formatCloseDate(iso: string): string {
 export function UniteTreePage() {
   const [page, setPage] = useState(0)
   const [openLetter, setOpenLetter] = useState<{ letterId: number; nickname: string } | null>(null)
-  const now = useNow()
+  const [showClosed, setShowClosed] = useState(false)
+  const now = useNow(1000)
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...uniteTreeQuery(page), placeholderData: keepPreviousData })
   useRevealRefetch(config?.revealAt, tree.data?.revealed)
@@ -45,6 +36,7 @@ export function UniteTreePage() {
   const loggedIn = me.isSuccess
   const data = tree.data
   usePrefetchUnitePages(data?.page)
+  const closed = data && (!data.acceptingLetters || now.getTime() >= Date.parse(data.closeAt))
 
   const stamps = data?.decorations.map((decoration) => ({
     key: decoration.letterId,
@@ -73,7 +65,17 @@ export function UniteTreePage() {
             now={now}
             pager={data && { page: data.page, onPageChange: setPage }}
           />
-          <TypingDialog as="p" className="relative z-40" text={strings.unite.description} />
+          <TypingDialog
+            as="p"
+            className="relative z-40"
+            text={
+              showClosed
+                ? strings.common.writingClosed
+                : closed
+                  ? strings.unite.memories
+                  : strings.unite.description
+            }
+          />
         </div>
       }
     >
@@ -83,7 +85,7 @@ export function UniteTreePage() {
       {tree.isError && !data && <p className="py-20 text-center">{strings.common.networkError}</p>}
       {data && (
         <>
-          {data.acceptingLetters ? (
+          {!closed ? (
             <div>
               <Countdown
                 until={data.closeAt}
@@ -97,9 +99,9 @@ export function UniteTreePage() {
               </PixelActionButton>
             </div>
           ) : (
-            <p role="status" className="rounded-xl bg-muted py-4 text-center text-sm">
-              {strings.unite.closed(formatCloseDate(data.closeAt))}
-            </p>
+            <PixelActionButton onClick={() => setShowClosed(true)}>
+              {strings.unite.write}
+            </PixelActionButton>
           )}
 
           <ShareButton
@@ -109,7 +111,7 @@ export function UniteTreePage() {
             variant="secondary"
           />
 
-          {data.decorations.length === 0 ? (
+          {!closed && data.decorations.length === 0 ? (
             <p className="text-center text-muted-foreground">{strings.unite.empty}</p>
           ) : (
             <p className="text-center text-sm text-muted-foreground">

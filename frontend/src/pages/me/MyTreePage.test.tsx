@@ -103,7 +103,7 @@ describe('MyTreePage', () => {
     await userEvent.click(await screen.findByRole('button', { name: '보기' }))
 
     expect(await screen.findByRole('dialog', { name: '개인정보 처리방침' })).toBeInTheDocument()
-    expect(screen.getByText(/2027년 3월 23일까지 보관/)).toBeInTheDocument()
+    expect(screen.getByText(/2027년 3월 31일까지 보관하고, 4월 1일 0시/)).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/me')
   })
 

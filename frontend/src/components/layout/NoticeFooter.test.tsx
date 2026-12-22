@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { NoticeFooter } from './NoticeFooter'
 
@@ -29,5 +29,22 @@ describe('NoticeFooter', () => {
     const link = screen.getByRole('link', { name: '개인정보 처리방침' })
     expect(link).toHaveAttribute('target', '_blank')
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+  })
+
+  describe('처리방침 변경 예정 고지 (처리방침 11조)', () => {
+    afterEach(() => vi.useRealTimers())
+
+    it('시행일(2027-01-23 0시 KST) 전에는 보이고, 시행일부터는 보이지 않는다', () => {
+      vi.useFakeTimers({ now: new Date('2027-01-22T23:59:59+09:00') })
+      const { unmount } = render(<NoticeFooter />)
+      expect(
+        screen.getByText(/2027년 1월 23일부터 개인정보 처리방침이 바뀌어요/),
+      ).toBeInTheDocument()
+      unmount()
+
+      vi.setSystemTime(new Date('2027-01-23T00:00:00+09:00'))
+      render(<NoticeFooter />)
+      expect(screen.queryByText(/개인정보 처리방침이 바뀌어요/)).not.toBeInTheDocument()
+    })
   })
 })

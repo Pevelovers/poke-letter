@@ -30,6 +30,7 @@ import type {
   WriteUniteLetterRequest,
 } from '../types'
 import { ApiError } from '@/api/client'
+import { LETTERS_CLOSE_AT, UNITE_CLOSE_AT } from '@/config/season'
 import { appNow } from '@/lib/dev-clock'
 import { LETTER_WINDOW_MS, letterWindow } from '@/lib/time'
 
@@ -79,7 +80,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       loginProviders: ['google', 'kakao', 'naver'],
       characterPack: 'pokemon',
       notice: null,
-      uniteCloseAt: '2027-03-23T09:00:00+09:00',
+      uniteCloseAt: UNITE_CLOSE_AT,
     }),
   ],
   [
@@ -435,7 +436,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       return {
         pokemon: pokemonView(dexNo),
         revealed: isMockRevealed(REVEAL_AT),
-        acceptingLetters: true,
+        acceptingLetters: appNow().getTime() < LETTERS_CLOSE_AT,
         letterCount: letters.length,
         decorations: letters
           .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
@@ -489,8 +490,8 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       const letters = uniteLettersOf(state).toReversed()
       return {
         revealed: isMockRevealed(REVEAL_AT),
-        acceptingLetters: true,
-        closeAt: '2027-03-23T09:00:00+09:00',
+        acceptingLetters: appNow().getTime() < Date.parse(UNITE_CLOSE_AT),
+        closeAt: UNITE_CLOSE_AT,
         letterCount: letters.length,
         decorations: letters.slice(page * size, (page + 1) * size).map(uniteDecoration),
         page: { number: page, size, totalPages: Math.max(1, Math.ceil(letters.length / size)) },
@@ -510,6 +511,9 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     'POST',
     /^\/unite-tree\/letters$/,
     (state, _params, body): UniteDecoration => {
+      if (appNow().getTime() >= Date.parse(UNITE_CLOSE_AT)) {
+        throw new ApiError(403, { code: 'LETTERS_CLOSED', message: 'LETTERS_CLOSED' })
+      }
       // 목은 도배·사칭 닉네임 에러를 내지 않는다 (요청은 성공한다는 약속). 에러 화면은 테스트에서 확인한다
       const request = body as WriteUniteLetterRequest
       const letters = uniteLettersOf(state)
@@ -582,6 +586,9 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     'POST',
     /^\/pokemon-trees\/(\d+)\/letters$/,
     (state, [dexText], body): WritePublicLetterResponse => {
+      if (appNow().getTime() >= LETTERS_CLOSE_AT) {
+        throw new ApiError(403, { code: 'LETTERS_CLOSED', message: 'LETTERS_CLOSED' })
+      }
       // 목은 한도·닉네임 에러를 내지 않는다 (요청은 성공한다는 약속). 에러 화면은 테스트에서 확인한다
       const dexNo = Number(dexText)
       const request = body as WritePublicLetterRequest

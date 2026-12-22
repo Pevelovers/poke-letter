@@ -16,6 +16,7 @@ import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
 import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { ShareButton } from '@/components/tree/ShareButton'
+import { LETTERS_CLOSE_AT } from '@/config/season'
 import { strings } from '@/config/strings'
 import { useIdleLine } from '@/hooks/useIdleLine'
 import { useNow } from '@/hooks/useNow'
@@ -27,12 +28,13 @@ import { QuotaNotice } from '@/components/pokemon/QuotaNotice'
 
 /**
  * `/pokemon/:dexNo` 포켓몬 공용 트리 보기 (US-16). 볼 장식을 최근 편지부터 10개씩 보여 주고,
- * 공개 후에는 장식을 눌러 편지를 연다. 쓰기 전에 남은 횟수를 알려 주고 못 보내면 버튼을 막는다 (TD-27)
+ * 공개 후에는 장식을 눌러 편지를 연다. 한도에 도달하면 다시 보낼 수 있는 시각을 알려 준다 (TD-27)
  */
 export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
   const [page, setPage] = useState(0)
   const [openLetter, setOpenLetter] = useState<{ letterId: number; nickname: string } | null>(null)
-  const now = useNow()
+  const now = useNow(1000)
+  const [showClosed, setShowClosed] = useState(false)
   const { line, nextLine } = useIdleLine()
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...pokemonTreeQuery(dexNo, page), placeholderData: keepPreviousData })
@@ -67,7 +69,10 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
               data && {
                 imageUrl: data.pokemon.imageUrl,
                 name: data.pokemon.name,
-                onPress: nextLine,
+                onPress: () => {
+                  setShowClosed(false)
+                  nextLine()
+                },
               }
             }
             // 공개 전에도 누르면 닉네임만 보고 신고할 수 있는 창이 열린다 (US-16 E3)
@@ -75,7 +80,7 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
               setOpenLetter({ letterId: decoration.messageId, nickname: decoration.nickname })
             }
           />
-          <PokemonIdleDialog name={data?.pokemon.name} line={line} />
+          <PokemonIdleDialog name={data?.pokemon.name} line={line} showClosed={showClosed} />
         </div>
       }
     >
@@ -116,7 +121,14 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
       )}
 
       <div className="flex flex-col gap-2">
-        {data && <WriteEntry dexNo={dexNo} tree={data} />}
+        {data &&
+          (!data.acceptingLetters || now.getTime() >= LETTERS_CLOSE_AT ? (
+            <PixelActionButton onClick={() => setShowClosed(true)}>
+              {strings.pokemonTree.writeEntry(data.pokemon.name)}
+            </PixelActionButton>
+          ) : (
+            <WriteEntry dexNo={dexNo} tree={data} />
+          ))}
         {data && (
           <ShareButton
             // 다른 포켓몬으로 바뀌면 "복사했어요" 안내를 지운다
@@ -138,45 +150,36 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
 
 /**
  * "○○에게 편지 쓰기" 입구. 비로그인이면 쓰기 화면이 로그인으로 보낸다(US-14).
- * 로그인했으면 남은 횟수를 보여 주고, 못 보내면 버튼 대신 이유를 보여 준다
  */
 function WriteEntry({ dexNo, tree }: { dexNo: number; tree: PokemonTreeResponse }) {
   const blockedReason = writeBlockedReason(tree)
   const name = tree.pokemon.name
   return (
     <div className="flex flex-col gap-2">
-      {tree.me ? (
+      {tree.me && blockedReason && (
         <QuotaNotice
           blockedReason={blockedReason}
           left={tree.me.limit - tree.me.sentInWindow}
           limit={tree.me.limit}
         />
-      ) : (
-        blockedReason === null && (
-          <p className="text-center text-sm text-muted-foreground">
-            {strings.pokemonTree.loginToWrite}
-          </p>
-        )
       )}
-      {blockedReason === null || !tree.me ? (
-        tree.acceptingLetters && (
-          <PixelActionButton asChild>
-            <Link
-              to="/pokemon/$dexNo/write"
-              params={{ dexNo: String(dexNo) }}
-              data-track="write_entry_pokemon"
-            >
-              {strings.pokemonTree.writeEntry(name)}
-            </Link>
-          </PixelActionButton>
-        )
-      ) : (
-        <PixelActionButton disabled>{strings.pokemonTree.writeEntry(name)}</PixelActionButton>
-      )}
-      {!tree.me && !tree.acceptingLetters && (
-        <p role="status" className="text-center text-sm font-medium text-destructive">
-          {strings.pokemonTree.lettersClosed}
+      {!tree.me && (
+        <p className="text-center text-sm text-muted-foreground">
+          {strings.pokemonTree.loginToWrite}
         </p>
+      )}
+      {blockedReason ? (
+        <PixelActionButton disabled>{strings.pokemonTree.writeEntry(name)}</PixelActionButton>
+      ) : (
+        <PixelActionButton asChild>
+          <Link
+            to="/pokemon/$dexNo/write"
+            params={{ dexNo: String(dexNo) }}
+            data-track="write_entry_pokemon"
+          >
+            {strings.pokemonTree.writeEntry(name)}
+          </Link>
+        </PixelActionButton>
       )}
     </div>
   )
