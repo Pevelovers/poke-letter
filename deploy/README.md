@@ -277,7 +277,7 @@ QA가 끝난 뒤 출시 직전에 한 번 한다. 계정, 트리, 모든 편지,
 
 ### 서비스 종료 때
 
-3/23 종료 뒤 DB와 함께 VM의 백업 폴더, Mac에 내려받은 파일, 버킷의 객체를 모두 지운다 (PV-4). Mac에서는 `deploy/pull-backup.sh --uninstall`로 자동 받기를 끄고 `~/pokeletter-backup`을 지운다.
+3/23 09:00 KST에는 유나이트 편지 접수만 닫고 3/31까지 열람과 저장을 유지한다. 4/1 00:00 KST에 종료 안내 정적 페이지로 전환한 뒤 DB와 함께 VM의 백업 폴더, Mac에 내려받은 파일, 버킷의 객체를 모두 지운다 (PV-4). Mac에서는 `deploy/pull-backup.sh --uninstall`로 자동 받기를 끄고 `~/pokeletter-backup`을 지운다.
 
 ## 포켓몬 답장을 쓰는 중으로 전환하기 (#380, #381)
 
