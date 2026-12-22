@@ -62,10 +62,22 @@ function initialState(): MockState {
   }
 }
 
+// 개발용 내 트리 미리보기는 탭에서만 유지하고 기존 목 데이터는 읽거나 덮어쓰지 않는다.
+const previewPull =
+  import.meta.env.DEV && new URLSearchParams(window.location.search).get('preview') === 'pull'
 let memoryState: MockState | null = null
 
 export function loadMockState(): MockState {
   if (memoryState) return memoryState
+  if (previewPull) {
+    memoryState = initialState()
+    memoryState.provider = 'kakao'
+    memoryState.trees[DEMO_TREE_ID].ownerProvider = 'kakao'
+    memoryState.openedReplies = Object.fromEntries(
+      [1, 4, 6, 7, 25, 37, 94, 133].map((dexNo) => [dexNo, '2026-12-25T00:00:00+09:00']),
+    )
+    return memoryState
+  }
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     memoryState = saved ? (JSON.parse(saved) as MockState) : initialState()
@@ -77,6 +89,7 @@ export function loadMockState(): MockState {
 
 export function saveMockState(state: MockState) {
   memoryState = state
+  if (previewPull) return
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
@@ -87,6 +100,7 @@ export function saveMockState(state: MockState) {
 /** 테스트와 개발 도구에서 목 상태를 처음으로 되돌린다 */
 export function resetMockState() {
   memoryState = null
+  if (previewPull) return
   try {
     localStorage.removeItem(STORAGE_KEY)
   } catch {
@@ -104,6 +118,7 @@ export function findOwnedTree(state: MockState): MockTree | undefined {
  * `localStorage.setItem('pokeletter:mock-revealed', 'true')` 후 새로고침한다.
  */
 export function isMockRevealed(revealAt: string): boolean {
+  if (previewPull) return true
   try {
     if (localStorage.getItem('pokeletter:mock-revealed') === 'true') return true
   } catch {

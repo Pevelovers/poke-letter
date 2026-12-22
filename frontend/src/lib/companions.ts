@@ -11,6 +11,7 @@ export const COMPANION_SHINY_RATE = 0.2
 /** 트리 옆을 걷는 포켓몬 한 마리. 대체 팩이면 기본 오너먼트다 */
 export interface CompanionWalker {
   key: number
+  homeIndex?: number
   imageUrl: string
   /** 이로치 이미지를 불러오지 못하면 보여 줄 일반 이미지 (POL-IP-03) */
   fallbackImageUrl?: string
@@ -36,6 +37,17 @@ interface Roll {
  * 같은 화면에서 트리를 다시 불러와도(장식 쪽 넘기기, 공개 시각 재조회) 포켓몬이 바뀌지 않고, 새로고침하면 다시 뽑는다
  */
 const rolls = new Map<string, Roll>()
+
+/** 내 트리에서 당겼을 때 그 트리의 추첨 결과만 비운다. */
+export function rerollCompanions(treeId: string, companions: readonly Companion[]) {
+  for (const { dexNo } of companions) rolls.delete(`${treeId}:${dexNo}`)
+  const walkers = pickCompanions(treeId, companions, 'pokemon')
+  // 표시 순서는 유지하고, 이번에 뽑은 무작위 순위로 출발 위치만 섞는다.
+  const positions = walkers
+    .map(({ key }) => key)
+    .sort((a, b) => rollFor(treeId, a).rank - rollFor(treeId, b).rank)
+  return walkers.map((walker) => ({ ...walker, homeIndex: positions.indexOf(walker.key) }))
+}
 
 function rollFor(treeId: string, dexNo: number): Roll {
   const key = `${treeId}:${dexNo}`

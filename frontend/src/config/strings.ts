@@ -386,6 +386,7 @@ export const strings = {
     back: '내 트리로 돌아가기',
   },
   me: {
+    pullHint: '화면을 아래로 당겨보자\n색이 다른 포켓몬을 만나보자!',
     logout: '로그아웃',
     withdraw: {
       open: '탈퇴하기',
