@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { Sparkle } from '@/components/common/Sparkle'
+import { landingShiny } from '@/lib/companions'
 import { track } from '@/lib/analytics'
 import { PixelImage } from '@/components/common/PixelImage'
 import { SpriteShadow } from '@/components/common/SpriteShadow'
@@ -9,7 +11,7 @@ import { cn } from '@/lib/utils'
 
 /** 누른 뒤 눈과 문구가 나타나기까지(ms) */
 export const SNOW_DELAY_MS = 2000
-/** 문구("눈이 내리기 시작했다!")를 보여 주는 시간(ms) */
+/** 눈 안내 문구를 보여 주는 시간(ms) */
 export const MESSAGE_DURATION_MS = 5000
 /** 눈이 내리는 시간(ms) */
 export const SNOW_DURATION_MS = 30_000
@@ -17,6 +19,7 @@ export const SNOW_DURATION_MS = 30_000
 const FADE_OUT_MS = 1500
 /** 한 번에 내리는 눈송이 수 */
 const FLAKE_COUNT = 40
+const MAX_FALL_SECONDS = 5.6
 /** 눈송이 투명도 후보 (40~80%) */
 const FLAKE_OPACITIES = [0.4, 0.5, 0.6, 0.7, 0.8] as const
 
@@ -29,42 +32,77 @@ interface Flake {
   duration: number
 }
 
-/** 눌렀을 때 눈송이를 무작위로 만든다. 렌더링 중이 아니라 누를 때 한 번만 뽑는다 */
-function makeFlakes(seed: number): Flake[] {
+/** 눈이 시작될 때마다 한 번만 뽑는다 */
+function makeFlakes(seed: number, gradual = false): Flake[] {
   return Array.from({ length: FLAKE_COUNT }, (_, index) => ({
     id: seed * 1000 + index,
     left: Math.random() * 100,
     size: 3 + Math.random() * 4,
     opacity: FLAKE_OPACITIES[Math.floor(Math.random() * FLAKE_OPACITIES.length)],
     // 처음 한 바퀴 동안 고르게 흩어져 시작하고, 이후 같은 속도로 계속 내린다 (예전 속도의 0.5배)
-    delay: Math.random() * 5.6,
-    duration: 3.2 + Math.random() * 2.4,
+    delay: gradual ? ((index + Math.random()) / FLAKE_COUNT) * 3 : Math.random() * MAX_FALL_SECONDS,
+    duration: 3.2 + Math.random() * (MAX_FALL_SECONDS - 3.2),
   }))
 }
 
-/**
- * 장면 위쪽 가운데의 딜리버드 (랜딩, 2026-12-15). 인기 트리 포켓몬과 상관없이 늘 있다.
- * 누르면 바로 제자리에서 짧고 낮게 두 번 뛰고, 2초 뒤 장면에 작은 흰 눈송이가 내리기 시작해 30초 동안 내린다.
- * 그칠 때는 마지막 1.5초 동안 서서히 사라진다.
- * 눈이 시작될 때 `onMessageChange(true)`로 알려 대화상자 문구를 5초 동안 바꾸게 하고, 끝나면 `false`로 되돌린다.
- * 한 번 누르면 눈이 그칠 때까지 다시 눌러도 새로 시작하지 않는다. 동작 줄이기를 켜면 점프를 생략한다
- */
-export function DelibirdSnow({ onMessageChange }: { onMessageChange: (show: boolean) => void }) {
-  const [flakes, setFlakes] = useState<Flake[]>([])
+/** 공개 전에는 일시적으로 눈을 내리고, 공개 후에는 눈과 점프를 함께 켜고 끈다. */
+export function DelibirdSnow({
+  christmas,
+  onMessageChange,
+}: {
+  christmas: boolean
+  onMessageChange: (message: string | null) => void
+}) {
+  const shiny = landingShiny('delibird', 225)
+  const src = shiny ? assets.delibirdShiny : assets.delibird
+  const [flakes, setFlakes] = useState<Flake[]>(() => (christmas ? makeFlakes(0, true) : []))
+  const [loop, setLoop] = useState(christmas)
   const [hopping, setHopping] = useState(false)
   const [fading, setFading] = useState(false)
   const busy = useRef(false)
   const runs = useRef(0)
   const timers = useRef<number[]>([])
 
-  useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), [])
+  const clearTimers = () => {
+    timers.current.forEach((id) => window.clearTimeout(id))
+    timers.current = []
+  }
+  useEffect(
+    () => () => {
+      clearTimers()
+      onMessageChange(null)
+    },
+    [onMessageChange],
+  )
 
   const later = (ms: number, run: () => void) => {
     timers.current.push(window.setTimeout(run, ms))
   }
 
+  // 그치는 중에는 다음 낙하가 시작되기 전에 화면 밖에서 눈송이를 없앤다.
+  const retireFlake = (id: number) => {
+    setFlakes((current) => current.filter((flake) => flake.id !== id))
+  }
+
   const start = () => {
+    if (christmas) {
+      clearTimers()
+      setLoop(!loop)
+      if (loop) {
+        // 애니메이션 이벤트가 생략되는 환경에서도 남은 눈송이를 정리한다.
+        later(MAX_FALL_SECONDS * 1000, () => setFlakes([]))
+      } else {
+        track('snow_start')
+        // 바로 다시 눌러도 아직 떨어지고 있는 눈송이는 그대로 둔다.
+        const fresh = makeFlakes(++runs.current, true)
+        setFlakes((current) => [...current, ...fresh.slice(0, FLAKE_COUNT - current.length)])
+      }
+      onMessageChange(loop ? strings.landing.snowStopped : strings.landing.snowStarted)
+      later(MESSAGE_DURATION_MS, () => onMessageChange(null))
+      return
+    }
     if (busy.current) return
+    track('snow_start')
     busy.current = true
     runs.current += 1
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -72,9 +110,9 @@ export function DelibirdSnow({ onMessageChange }: { onMessageChange: (show: bool
     later(600, () => setHopping(false))
     later(SNOW_DELAY_MS, () => {
       setFlakes(makeFlakes(runs.current))
-      onMessageChange(true)
+      onMessageChange(strings.landing.snowStarted)
     })
-    later(SNOW_DELAY_MS + MESSAGE_DURATION_MS, () => onMessageChange(false))
+    later(SNOW_DELAY_MS + MESSAGE_DURATION_MS, () => onMessageChange(null))
     // 그치기 직전부터 눈송이 전체를 서서히 투명하게 한다
     later(SNOW_DELAY_MS + SNOW_DURATION_MS - FADE_OUT_MS, () => setFading(true))
     later(SNOW_DELAY_MS + SNOW_DURATION_MS, () => {
@@ -101,6 +139,8 @@ export function DelibirdSnow({ onMessageChange }: { onMessageChange: (show: bool
           <span
             key={flake.id}
             data-testid="snowflake"
+            onAnimationStart={christmas && !loop ? () => retireFlake(flake.id) : undefined}
+            onAnimationIteration={christmas && !loop ? () => retireFlake(flake.id) : undefined}
             className="snowflake absolute top-0 rounded-full bg-white"
             style={{
               left: `${flake.left}%`,
@@ -116,24 +156,33 @@ export function DelibirdSnow({ onMessageChange }: { onMessageChange: (show: bool
       {/* 배경 이미지 위쪽에서 10% 지점, 가로 가운데 */}
       <button
         type="button"
-        onClick={() => {
-          track('snow_start')
-          start()
-        }}
-        aria-label={strings.landing.delibirdLabel}
+        onClick={start}
+        aria-label={loop ? strings.landing.delibirdStopLabel : strings.landing.delibirdLabel}
         className="absolute top-[10%] left-1/2 z-20 size-16 -translate-x-1/2 -translate-y-1/2"
       >
-        <SpriteShadow src={assets.delibird} animationClassName={hopping && 'shadow-delibird'} />
-        <span className={hopping ? 'delibird-hop block size-full' : 'block size-full'}>
-          <PixelImage
-            src={assets.delibird}
-            alt={strings.landing.delibird}
-            width={spriteSize.pokemon.width}
-            height={spriteSize.pokemon.height}
-            scale={1}
-            smooth
-            className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2"
-          />
+        <SpriteShadow
+          src={src}
+          animationClassName={cn((hopping || loop) && 'shadow-delibird', loop && 'delibird-loop')}
+        />
+        <span
+          className={cn(
+            'block size-full',
+            (hopping || loop) && 'delibird-hop',
+            loop && 'delibird-loop',
+          )}
+        >
+          <Sparkle active={shiny} spriteSrc={src} className="size-full" compact small>
+            <PixelImage
+              src={src}
+              fallbackSrc={shiny ? assets.delibird : undefined}
+              alt={strings.landing.delibird}
+              width={spriteSize.pokemon.width}
+              height={spriteSize.pokemon.height}
+              scale={1}
+              smooth
+              className="pointer-events-none absolute top-1/2 left-1/2 max-w-none -translate-1/2"
+            />
+          </Sparkle>
         </span>
       </button>
     </>

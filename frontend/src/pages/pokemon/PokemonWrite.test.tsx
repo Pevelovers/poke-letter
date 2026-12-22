@@ -71,6 +71,7 @@ describe('포켓몬에게 편지 쓰기', () => {
 
   it('공개 뒤 편지를 보내면 저장된 내 트리의 답장을 다시 받는다', async () => {
     await loginWithNickname()
+    vi.setSystemTime(new Date('2026-12-25T12:00:00+09:00'))
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     const { tree } = await client.apiRequest<{ tree: { treeId: string } }>('/me')
     const { queryClient } = renderRoute('/pokemon/7/write')
@@ -79,6 +80,7 @@ describe('포켓몬에게 편지 쓰기', () => {
     await userEvent.type(await screen.findByLabelText('편지'), '꼬부기야 안녕')
     await userEvent.click(screen.getByRole('button', { name: '보내기' }))
     await screen.findByRole('heading', { name: '꼬부기에게 편지를 보냈어요' })
+    expect(screen.queryByText(/답장이 .*트리에 도착했어요/)).not.toBeInTheDocument()
     expect((await queryClient.fetchQuery(mine)).replies).toContainEqual(
       expect.objectContaining({ dexNo: 7 }),
     )

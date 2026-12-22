@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { findFootprint, shadowBox } from './sprite-shadow'
+import { measureSprite, shadowBox } from './sprite-shadow'
 
 /** 지정한 칸만 색이 있는 10×10 그림 */
 function pixels(points: ReadonlyArray<readonly [x: number, y: number]>) {
@@ -9,7 +9,7 @@ function pixels(points: ReadonlyArray<readonly [x: number, y: number]>) {
   return data
 }
 
-describe('findFootprint', () => {
+describe('measureSprite', () => {
   it('위쪽의 넓은 부분은 빼고 아래 1/4의 폭과 가운데를 잰다', () => {
     const data = pixels([
       [0, 1],
@@ -18,11 +18,14 @@ describe('findFootprint', () => {
       [6, 8],
     ])
 
-    expect(findFootprint(data, 10, 10)).toEqual({ bottom: 9, width: 4, centerX: 5 })
+    expect(measureSprite(data, 10, 10)).toEqual({
+      footprint: { bottom: 9, width: 4, centerX: 5 },
+      bounds: { width: 10, height: 8, centerX: 5, centerY: 5 },
+    })
   })
 
   it('모두 투명하면 null이다', () => {
-    expect(findFootprint(pixels([]), 10, 10)).toBeNull()
+    expect(measureSprite(pixels([]), 10, 10)).toBeNull()
   })
 })
 

@@ -6,6 +6,7 @@ import { ApiError, apiRequest } from '@/api/client'
 import { meQuery, queryKeys } from '@/api/queries'
 import { PixelButton } from '@/components/common/PixelButton'
 import { PixelImage } from '@/components/common/PixelImage'
+import { Sparkle } from '@/components/common/Sparkle'
 import { pixelFrameStyle } from '@/components/common/pixel-frame'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { PageLayout } from '@/components/layout/PageLayout'
@@ -62,13 +63,20 @@ export function CollectionPage() {
                 className="flex flex-col items-center p-2 text-sm break-words"
                 style={pixelFrameStyle('#606768', '#FFFFFF')}
               >
-                <PixelImage
-                  src={character.imageUrl}
-                  alt=""
-                  {...spriteSize.pokemon}
-                  scale={1}
-                  className="h-auto max-w-full"
-                />
+                <Sparkle
+                  spriteSrc={character.imageUrl}
+                  active={shiny}
+                  className="max-w-full"
+                  compact
+                >
+                  <PixelImage
+                    src={character.imageUrl}
+                    alt=""
+                    {...spriteSize.pokemon}
+                    scale={1}
+                    className="h-auto max-w-full"
+                  />
+                </Sparkle>
                 <span>{name}</span>
                 <span className="text-muted-foreground">{senders.join(', ')}</span>
               </li>

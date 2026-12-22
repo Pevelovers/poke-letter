@@ -13,8 +13,10 @@ import { NoIndex } from '@/components/common/NoIndex'
 import { PageLayout } from '@/components/layout/PageLayout'
 import { Button } from '@/components/ui/button'
 import { PokemonPeekDialog } from '@/components/tree/PokemonPeekDialog'
-import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
+import { CompanionTreeScene } from '@/components/tree/CompanionTreeScene'
+import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 import { strings } from '@/config/strings'
+import { pickCompanions } from '@/lib/companions'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 
@@ -27,6 +29,7 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
   const tree = useQuery({ ...treeQuery(treeId, page), placeholderData: keepPreviousData })
   useRevealRefetch(config?.revealAt, tree.data?.revealed)
   useTrackOnce('error_view', { error_code: 'TREE_FULL' }, tree.data?.full === true)
+  const companions = pickCompanions(treeId, tree.data?.companions, config?.characterPack)
 
   if (tree.error instanceof ApiError && tree.error.status === 404) {
     return <TreeNotFound />
@@ -49,9 +52,12 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
       // 제목·디데이·장식 수는 두지 않고 화면 읽기용 제목만 남긴다
       {...(tree.data && {
         sceneZoom: true,
+        sceneBottomInset: companions.length ? SCENE_DIALOG_INSET : undefined,
         scene: (
-          <FittedTreeScene
+          <CompanionTreeScene
             decorations={tree.data.decorations}
+            // 트리 주인이 답장을 연 포켓몬이 트리 옆을 걷는다. 방문자도 본다 (POL-CMP-08·09)
+            companions={companions}
             now={now}
             pager={tree.data.page && { page: tree.data.page, onPageChange: setPage }}
             // 공개 후 볼을 누르면 담긴 포켓몬을 보여 준다. 내용은 주인만 읽는다 (#72)

@@ -136,6 +136,39 @@ describe('LandingPage', () => {
     await waitFor(() => expect(screen.getAllByRole('img', { name: /볼$/ }).length).toBe(3))
   })
 
+  it('크리스마스부터 눈과 연속 점프가 바로 시작되고 누를 때마다 함께 멈추거나 재개된다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-25T00:00:00+09:00') })
+    renderRoute('/')
+    const bird = await screen.findByRole('button', { name: '딜리버드를 눌러 눈 그치게 하기' })
+    expect(bird.querySelector('.delibird-hop')).toHaveClass('delibird-loop')
+    expect(screen.getAllByTestId('snowflake').length).toBeGreaterThan(0)
+    const flakes = screen.getAllByTestId('snowflake')
+    expect(flakes.every((flake) => parseFloat(flake.style.animationDelay) >= 0)).toBe(true)
+    fireEvent.click(bird)
+    expect(flakes[0]).toBeInTheDocument()
+    // jsdom에 AnimationEvent가 없으면 React는 WebKit 이벤트를 구독한다.
+    const webkit = !('AnimationEvent' in window)
+    fireEvent(
+      flakes[0],
+      new Event(webkit ? 'webkitAnimationIteration' : 'animationiteration', { bubbles: true }),
+    )
+    fireEvent(
+      flakes[1],
+      new Event(webkit ? 'webkitAnimationStart' : 'animationstart', { bubbles: true }),
+    )
+    expect(screen.getAllByTestId('snowflake')).toHaveLength(flakes.length - 2)
+    expect(bird.querySelector('.delibird-hop')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('눈이 그쳤다!')
+    act(() => vi.advanceTimersByTime(5000))
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('눈이 그쳤다!')
+    act(() => vi.advanceTimersByTime(1000))
+    expect(screen.queryAllByTestId('snowflake')).toHaveLength(0)
+    fireEvent.click(bird)
+    expect(bird.querySelector('.delibird-hop')).toHaveClass('delibird-loop')
+    act(() => vi.advanceTimersByTime(33000))
+    expect(screen.getAllByTestId('snowflake').length).toBeGreaterThan(0)
+  })
+
   it('딜리버드를 누르면 2초 뒤 눈이 내리고 문구가 5초 보이며, 눈은 30초 동안 내린다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     renderRoute('/')
@@ -223,7 +256,9 @@ describe('LandingPage 카운트다운 (#262)', () => {
     renderRoute('/')
     await screen.findByRole('timer')
     expect(screen.queryByText('편지가 열렸어요!')).not.toBeInTheDocument()
+    expect(screen.queryAllByTestId('snowflake')).toHaveLength(0)
     at('2026-12-25T00:00:00+09:00')
+    expect(screen.getAllByTestId('snowflake').length).toBeGreaterThan(0)
     expect(screen.getByText('편지가 열렸어요!')).toBeInTheDocument()
     expect(screen.getByText('1월 30일까지 편지를 보낼 수 있어요.')).toBeInTheDocument()
     at('2027-01-31T00:00:00+09:00')

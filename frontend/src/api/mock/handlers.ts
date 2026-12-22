@@ -3,6 +3,7 @@ import type {
   BallsResponse,
   CharactersResponse,
   CharacterView,
+  Companion,
   CreateMessageRequest,
   CreateMessageResponse,
   CreateTreeRequest,
@@ -246,7 +247,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
           hideMessageCount,
           revealed,
           full: tree.messages.length >= MAX_MESSAGES,
-          companions: [],
+          companions: companionsOf(state, isOwner),
           decorations: Array.from({ length: PAGE_SIZE }, () => ({
             ball: mockBalls[Math.floor(Math.random() * mockBalls.length)],
           })),
@@ -275,7 +276,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
             character: revealed ? characterView(message) : null,
             createdAt: message.createdAt,
           })),
-        companions: [],
+        companions: companionsOf(state, isOwner),
         ...(isOwner && { replies: revealed ? replyDecorations(state) : [] }),
         page: { number: page, size: PAGE_SIZE, totalPages },
       }
@@ -623,6 +624,17 @@ function replyDecorations(state: MockState): ReplyDecoration[] {
     ready: !state.pendingReplies?.includes(dexNo),
     repliedAt: REVEAL_AT,
   }))
+}
+
+/**
+ * 트리 옆 포켓몬: 트리 주인이 연 답장의 포켓몬, 연 순서대로 (POL-CMP-08).
+ * 목에서 답장을 열 수 있는 사람은 지금 로그인한 사용자뿐이라 그 사용자의 트리에만 있다
+ */
+function companionsOf(state: MockState, isOwner: boolean): Companion[] {
+  if (!isOwner) return []
+  return Object.entries(state.openedReplies ?? {})
+    .sort(([, a], [, b]) => Date.parse(a) - Date.parse(b))
+    .map(([dexNo]) => ({ dexNo: Number(dexNo), pokemon: pokemonView(Number(dexNo)) }))
 }
 
 function uniteLettersOf(state: MockState): MockUniteLetter[] {

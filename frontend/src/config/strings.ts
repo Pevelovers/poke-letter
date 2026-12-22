@@ -53,7 +53,8 @@ export const strings = {
     deadline: '1월 30일까지 편지를 보낼 수 있어요.',
     delibird: '딜리버드',
     delibirdLabel: '딜리버드를 눌러 눈 내리게 하기',
-    /** 딜리버드를 누르고 2초 뒤부터 대화상자에 5초 동안 보인다 */
+    delibirdStopLabel: '딜리버드를 눌러 눈 그치게 하기',
+    snowStopped: '눈이 그쳤다!',
     snowStarted: '눈이 내리기 시작했다!',
     myTree: '내 트리 보기',
     /** 1단계 버튼 */
@@ -370,8 +371,6 @@ export const strings = {
       (name: string) => `${name}은(는) 주체할 수 없이 기뻐하고 있다!`,
       (name: string) => `${name}은(는) 더없이 행복해 보인다!`,
     ],
-    replyArrived: (name: string, nickname: string) =>
-      `${name}의 답장이 ${nickname}님의 트리에 도착했어요.`,
     backToTree: (name: string) => `${name} 트리 보기`,
   },
   collection: {
@@ -507,6 +506,10 @@ export const strings = {
     prevPage: '이전 장식',
     nextPage: '다음 장식',
     page: (current: number, total: number) => `${current} / ${total}`,
+    /** 트리 옆을 걷는 포켓몬 묶음의 화면 읽기용 이름 (POL-CMP-08) */
+    companions: '트리 옆 포켓몬',
+    /** 대체 팩일 때 트리 옆 포켓몬 대신 걷는 오너먼트의 이름 (POL-CMP-07) */
+    companionOrnament: '오너먼트',
   },
 } as const
 

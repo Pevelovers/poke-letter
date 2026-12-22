@@ -21,6 +21,7 @@ describe('TreeScene', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('출처마다 캔버스 크기가 다른 볼도 모두 같은 크기 칸에 그린다', () => {
@@ -130,5 +131,69 @@ describe('TreeScene', () => {
     fireEvent.click(jumpButton())
     expect(jumpButton()).toHaveAttribute('data-jumps', '2')
     vi.useRealTimers()
+  })
+
+  describe('트리 옆 포켓몬 (POL-CMP-06)', () => {
+    const companions = [1, 2, 3].map((dexNo) => ({
+      key: dexNo,
+      imageUrl: `https://img/pokemon/${dexNo}.png`,
+      name: `포켓몬${dexNo}`,
+    }))
+
+    it('이로치 포켓몬에만 반짝임을 표시한다', () => {
+      render(
+        <TreeScene
+          now={new Date()}
+          companions={[{ ...companions[0], shiny: true }, companions[1]]}
+          onCompanionPress={() => {}}
+        />,
+      )
+      const shiny = screen.getByRole('button', { name: '포켓몬1 점프시키기' })
+      const regular = screen.getByRole('button', { name: '포켓몬2 점프시키기' })
+      expect(shiny.closest('[data-shiny="true"]')).toBeInTheDocument()
+      expect(regular.closest('[data-shiny="true"]')).toBeNull()
+    })
+
+    it('여러 마리가 겹치지 않게 나눠 서서 걷고, 누를 수 없다', () => {
+      const { container } = render(
+        <TreeScene
+          now={new Date('2026-12-20T12:00:00+09:00')}
+          decorations={[]}
+          treeScale={0.5}
+          companions={companions}
+        />,
+      )
+      const list = screen.getByRole('list', { name: '트리 옆 포켓몬' })
+      expect(list.querySelectorAll('img')).toHaveLength(3)
+      expect(screen.getByRole('img', { name: '포켓몬2' })).toBeInTheDocument()
+      expect(screen.queryByRole('button')).not.toBeInTheDocument()
+
+      // 걷는 범위(±110px)의 왼쪽 끝, 가운데, 오른쪽 끝에서 시작한다
+      const walkers = [...container.querySelectorAll<HTMLElement>('.pokemon-walker')]
+      expect(walkers.map((walker) => walker.style.transform)).toEqual([
+        expect.stringMatching(/^translateX\(-110(\.0)?px\)/),
+        '',
+        expect.stringMatching(/^translateX\(110(\.0)?px\)/),
+      ])
+    })
+
+    it('동작 줄이기를 켜면 처음 자리에 서 있다', () => {
+      vi.useFakeTimers({ now: new Date('2026-12-20T12:00:00+09:00') })
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }))
+      const { container } = render(
+        <TreeScene
+          now={new Date('2026-12-20T12:00:00+09:00')}
+          decorations={[]}
+          treeScale={0.5}
+          companions={companions}
+        />,
+      )
+      const walkers = [...container.querySelectorAll<HTMLElement>('.pokemon-walker')]
+      const before = walkers.map((walker) => walker.style.transform)
+
+      act(() => vi.advanceTimersByTime(3000))
+      expect(walkers.map((walker) => walker.style.transform)).toEqual(before)
+      expect(container.querySelector('.pokemon-hop')).toBeNull()
+    })
   })
 })

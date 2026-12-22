@@ -37,7 +37,7 @@ export function MessageDialog({ treeId, messageId, onClose, onDeleted }: Message
     >
       {message.data && (
         <>
-          <Sparkle active={message.data.shiny}>
+          <Sparkle spriteSrc={message.data.character.imageUrl} active={message.data.shiny}>
             <span className="relative -my-2 block size-28 overflow-hidden">
               <PixelImage
                 src={message.data.character.imageUrl}

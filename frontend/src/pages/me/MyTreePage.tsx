@@ -20,10 +20,12 @@ import { LockedMessageDialog } from '@/components/tree/LockedMessageDialog'
 import { MessageDialog } from '@/components/tree/MessageDialog'
 import { ReplyDialog } from '@/components/tree/ReplyDialog'
 import { ShareButton } from '@/components/tree/ShareButton'
+import { CompanionTreeScene } from '@/components/tree/CompanionTreeScene'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
+import { pickCompanions } from '@/lib/companions'
 import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 
 import { CreateTreeForm } from './CreateTreeForm'
@@ -201,6 +203,7 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
   const decorations = showingReplies
     ? replies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map(toReplyDecoration)
     : (data?.decorations ?? [])
+  const companions = pickCompanions(tree.treeId, first?.companions, config?.characterPack)
 
   return (
     <PageLayout
@@ -210,9 +213,12 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
       // 랜딩과 같은 높이의 장면에 트리를 넣고, 들어올 때 배경을 트리 크기만큼 확대한다 (#234).
       // 제공자 표시·제목·디데이·장식 수는 두지 않는다. 화면 읽기용 제목만 남긴다
       sceneZoom
+      sceneBottomInset={companions.length ? SCENE_DIALOG_INSET : undefined}
       scene={
-        <FittedTreeScene
+        <CompanionTreeScene
           decorations={decorations}
+          // 답장을 연 포켓몬이 트리 옆을 걷는다 (POL-CMP-08)
+          companions={companions}
           now={now}
           pager={
             first && {

@@ -13,6 +13,8 @@ export const assets = {
    */
   /** 랜딩 장면 위쪽의 딜리버드 (도감 225). 다른 포켓몬처럼 PokéAPI 스프라이트를 쓴다 */
   delibird: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/225.png',
+  delibirdShiny:
+    'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/225.png',
   pageBackgroundDay: '/art-temp/page-bg-day.webp',
   pageBackgroundNight: '/art-temp/page-bg-night.webp',
   /**

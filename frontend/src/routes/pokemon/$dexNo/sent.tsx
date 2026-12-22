@@ -17,6 +17,5 @@ export const Route = createFileRoute('/pokemon/$dexNo/sent')({
 
 function PokemonSentRoute() {
   const { dexNo } = Route.useParams()
-  const { nickname, reserved } = Route.useSearch()
-  return <PokemonSentPage dexNo={Number(dexNo)} nickname={nickname} reserved={reserved} />
+  return <PokemonSentPage dexNo={Number(dexNo)} />
 }

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
+import { landingShiny } from '@/lib/companions'
 import { track } from '@/lib/analytics'
 import { configQuery, landingQuery, pokemonTreeQuery } from '@/api/queries'
 import { PixelButton } from '@/components/common/PixelButton'
@@ -41,16 +42,16 @@ type FriendGuide = 'off' | 'typing' | 'shown'
  * 남은 날(D-day)은 헤더에 있다
  */
 export function LandingPage({ step }: { step?: LandingStep }) {
-  const now = useNow()
+  const now = useNow(1000)
+  const christmas = now.getTime() >= Date.parse('2026-12-25T00:00:00+09:00')
   const { data: config } = useQuery(configQuery)
   // 접수가 끝나면 유나이트 버튼이 안내 단계로 간다. 마감 뒤에도 주소로는 편지를 읽을 수 있다
   const uniteClosed = !!config?.uniteCloseAt && now.getTime() >= Date.parse(config.uniteCloseAt)
   // 접수 중에는 유나이트 안내 단계가 없다
   const current = step === 'unite' && !uniteClosed ? 'send' : step
-  // 딜리버드를 누르고 2초 뒤부터 5초 동안 대화상자 문구를 바꾼다
   // 트리 화면에서 돌아왔으면 확대된 배경에서 줌아웃한다 (#238). 처음 들어온 랜딩은 그대로다
   const [zoomOut] = useState(wasSceneZoomed)
-  const [snowing, setSnowing] = useState(false)
+  const [snowMessage, setSnowMessage] = useState<string | null>(null)
   const [friend, setFriend] = useState<FriendGuide>('off')
   // 다른 단계로 가면 친구 안내는 끝낸다 (돌아왔을 때 다시 나타나지 않게)
   if (friend !== 'off' && current !== 'send') setFriend('off')
@@ -62,14 +63,10 @@ export function LandingPage({ step }: { step?: LandingStep }) {
     return () => window.clearTimeout(id)
   }, [friend])
 
-  const text = snowing
-    ? strings.landing.snowStarted
-    : friend !== 'off'
-      ? strings.landing.friendGuide
-      : dialogText(current)
+  const text = snowMessage ?? (friend !== 'off' ? strings.landing.friendGuide : dialogText(current))
   // 눈 문구가 나오는 동안에는 안내 시간을 세지 않는다 (눈 문구가 끝나고 안내가 다 나온 뒤부터 센다)
   const handleTyped = () => {
-    if (!snowing && friend === 'typing') setFriend('shown')
+    if (!snowMessage && friend === 'typing') setFriend('shown')
   }
 
   return (
@@ -79,7 +76,11 @@ export function LandingPage({ step }: { step?: LandingStep }) {
       // 배경 이미지가 깔린 장면: 트리와 그 아래 대화상자. 장면 아래 버튼들은 배경 밖에 세로로 놓인다
       scene={
         <div className="flex flex-col gap-3">
-          <DelibirdSnow onMessageChange={setSnowing} />
+          <DelibirdSnow
+            key={String(christmas)}
+            christmas={christmas}
+            onMessageChange={setSnowMessage}
+          />
           <PopularTree now={now} />
           {/* 눈송이(z-30)보다 앞에 둔다. 글자가 한 글자씩 나오고, 단계가 바뀌면 문구가 처음부터 다시 나온다 */}
           <TypingDialog className="relative z-40" text={text} onTyped={handleTyped} />
@@ -263,6 +264,7 @@ function PopularTree({ now }: { now: Date }) {
   }
 
   const { pokemon } = popular
+  const shiny = landingShiny('popular', pokemon.dexNo)
   return (
     // 어떤 포켓몬의 트리인지는 바닥을 걷는 포켓몬과 아래 버튼으로 알린다 (2026-12-15, 제목·편지 수 문구 삭제)
     <section className="flex flex-col gap-3" aria-label={strings.landing.popularTree(pokemon.name)}>
@@ -272,7 +274,12 @@ function PopularTree({ now }: { now: Date }) {
             toPublicDecoration,
           )}
           now={now}
-          walker={{ imageUrl: pokemon.imageUrl, name: pokemon.name }}
+          walker={{
+            shiny,
+            imageUrl: shiny ? pokemon.shinyImageUrl : pokemon.imageUrl,
+            fallbackImageUrl: shiny ? pokemon.imageUrl : undefined,
+            name: pokemon.name,
+          }}
           treeScale={LANDING_TREE_SCALE}
           treeAnchor={LANDING_TREE_ANCHOR}
         />
