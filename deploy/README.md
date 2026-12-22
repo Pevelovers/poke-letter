@@ -240,19 +240,28 @@ APP_IMAGE=pokeletter-app:prev WEB_IMAGE=pokeletter-web:prev docker compose up -d
 30 19 * * * cd $HOME/poke-letter/deploy && ./backup.sh >> $HOME/pokeletter-backup.log 2>&1
 ```
 
-**VM 밖 보관 (IN-4):** VM을 잃으면 VM 안의 백업도 잃는다. OCI 콘솔에서 비공개 버킷을 만들고, **쓰기 전용** 사전 인증 요청(대상: 버킷, "객체 쓰기 허용", 만료 2027-03-31)을 만들어 그 URL(`/o/`로 끝남)을 `.env`의 `BACKUP_UPLOAD_URL`에 넣는다. 버킷에는 7일 뒤 삭제하는 수명 주기 규칙을 건다. URL은 비밀이다.
+**VM 밖 보관 (IN-4):** VM을 잃으면 VM 안의 백업도 잃는다. 지금은 아래의 Mac 받기로 대신하고 버킷은 쓰지 않는다 (2026-12-22). 버킷을 쓰려면 OCI 콘솔에서 비공개 버킷을 만들고, **쓰기 전용** 사전 인증 요청(대상: 버킷, "객체 쓰기 허용", 만료 2027-03-31)을 만들어 그 URL(`/o/`로 끝남)을 `.env`의 `BACKUP_UPLOAD_URL`에 넣는다. 버킷에는 7일 뒤 삭제하는 수명 주기 규칙을 건다. URL은 비밀이다.
 
-VM 밖 보관을 아직 못 했으면 적어도 출시 전후에 Mac으로 내려받는다.
+**운영자 Mac으로 매일 받기 (2026-12-22, 지금 쓰는 방식):** 버킷 대신 Mac이 매일 서버의 백업을 받아 온다. 서버가 아니라 **Mac의 저장소 폴더에서** 실행한다.
 
 ```bash
-scp -i ~/.ssh/pokeletter.key "ubuntu@<VM IP>:pokeletter-backup/*.sql.gz" ~/Documents/pokeletter-backup/
+deploy/pull-backup.sh --install    # 매일 09:00에 받도록 launchd에 건다. 설치하면서 한 번 바로 받는다
+deploy/pull-backup.sh              # 지금 한 번만 받는다
+deploy/pull-backup.sh --uninstall  # launchd에서 뺀다 (받은 파일은 남는다)
 ```
+
+- 받는 곳은 `~/pokeletter-backup/db`이고 최근 14개를 남긴다. 로그는 `~/pokeletter-backup/pull.log`
+- Mac이 09:00에 잠들어 있었으면 깨어난 뒤 받는다. 받기에 실패하거나, 서버의 가장 최근 백업이 2일보다 오래됐으면(서버 cron이 멈춤) 알림 센터에 알린다
+- **`~/Documents`, `~/Desktop`, iCloud·Dropbox 폴더에는 받지 않는다.** iCloud 데스크탑·문서 동기화가 켜져 있으면 개인정보가 든 백업이 iCloud로 올라간다. 스크립트가 이런 폴더를 거절한다
+- 설치하면 스크립트가 `~/.local/bin/pokeletter-pull-backup.sh`로 복사된다. 스크립트를 고친 뒤에는 `--install`을 다시 실행한다
 
 ### 복구
 
 ```bash
 ./restore.sh ~/pokeletter-backup/<파일>.sql.gz   # 확인 문구 restore 를 입력한다
 ```
+
+VM을 잃었으면 새 서버를 띄운 뒤 Mac에 받아 둔 파일을 올려서 실행한다: `scp -i ~/.ssh/pokeletter.key ~/pokeletter-backup/db/<파일>.sql.gz ubuntu@<서버 IP>:pokeletter-backup/`
 
 지금 상태를 먼저 백업한 뒤, 앱을 내리고 DB를 새로 만들어 파일을 넣고 앱을 다시 띄운다. **백업 뒤에 쓰인 편지는 사라진다.** 앱이 다시 떠서 로그인 세션도 모두 끊긴다. 백업보다 새 마이그레이션이 있으면 앱이 시작할 때 다시 적용한다.
 
@@ -268,7 +277,7 @@ QA가 끝난 뒤 출시 직전에 한 번 한다. 계정, 트리, 모든 편지,
 
 ### 서비스 종료 때
 
-3/23 종료 뒤 DB와 함께 VM의 백업 폴더, Mac에 내려받은 파일, 버킷의 객체를 모두 지운다 (PV-4).
+3/23 종료 뒤 DB와 함께 VM의 백업 폴더, Mac에 내려받은 파일, 버킷의 객체를 모두 지운다 (PV-4). Mac에서는 `deploy/pull-backup.sh --uninstall`로 자동 받기를 끄고 `~/pokeletter-backup`을 지운다.
 
 ## 포켓몬 답장을 쓰는 중으로 전환하기 (#380, #381)
 
