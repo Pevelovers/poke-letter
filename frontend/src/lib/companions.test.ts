@@ -1,7 +1,7 @@
 import type { Companion } from '@/api/types'
 import { assets } from '@/config/assets'
 
-import { landingShiny, pickCompanions } from './companions'
+import { landingShiny, pickCompanions, rerollCompanions } from './companions'
 
 const companion = (dexNo: number): Companion => ({
   dexNo,
@@ -68,6 +68,17 @@ describe('pickCompanions', () => {
     const again = pickCompanions('tree-d', [companion(1)], 'pokemon')
     expect(again).toEqual(first)
     expect(random).toHaveBeenCalledTimes(2)
+  })
+
+  it('당길 때 내 트리의 추첨 결과만 교체하고 이후에도 유지한다', () => {
+    mockRandom(0.5, 0.5, 0.5, 0.5, 0.5, 0.1)
+    const list = [companion(7)]
+    const other = pickCompanions('other', list, 'pokemon')
+    expect(pickCompanions('mine', list, 'pokemon')[0].shiny).toBeFalsy()
+    const next = rerollCompanions('mine', list)
+    expect(next[0].shiny).toBe(true)
+    expect(pickCompanions('mine', list, 'pokemon')[0].shiny).toBe(true)
+    expect(pickCompanions('other', list, 'pokemon')).toEqual(other)
   })
 
   it('대체 팩이면 포켓몬 대신 기본 오너먼트가 걷는다', () => {

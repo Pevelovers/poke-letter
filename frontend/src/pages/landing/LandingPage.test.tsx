@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
+import { strings } from '@/config/strings'
 import { useDevClock } from '@/lib/dev-clock'
 import { clearSceneZoomed, markSceneZoomed, wasSceneZoomed } from '@/lib/scene-zoom-memory'
 import { renderRoute } from '@/test/render'
@@ -249,7 +250,7 @@ describe('LandingPage 카운트다운 (#262)', () => {
     expect(screen.queryByText('편지 오픈까지')).not.toBeInTheDocument()
   })
 
-  it('켜 둔 화면에서 자정에 안내로 바뀌고 접수가 끝나면 사라진다', async () => {
+  it('대화상자를 유지하며 공개, 접수 마감, 서비스 종료 순으로 카운트다운을 전환한다', async () => {
     const at = (iso: string) =>
       act(() => useDevClock.getState().setOffset(Date.parse(iso) - Date.now()))
     at('2026-12-24T23:59:59+09:00')
@@ -259,10 +260,33 @@ describe('LandingPage 카운트다운 (#262)', () => {
     expect(screen.queryAllByTestId('snowflake')).toHaveLength(0)
     at('2026-12-25T00:00:00+09:00')
     expect(screen.getAllByTestId('snowflake').length).toBeGreaterThan(0)
-    expect(screen.getByText('편지가 열렸어요!')).toBeInTheDocument()
-    expect(screen.getByText('1월 30일까지 편지를 보낼 수 있어요.')).toBeInTheDocument()
+    const expectCountdown = (name: string, time: string) => {
+      expect(screen.getByRole('timer', { name })).toHaveTextContent(time)
+      expect(screen.getByText(name)).toBeInTheDocument()
+      expect(screen.getByTestId('typed-text').parentElement?.textContent).toBe(
+        '마음을 전하세요\n친구에게, 모험을 함께한 동료에게',
+      )
+    }
+    expectCountdown('친구, 포켓몬 편지 접수 마감까지', '37:00:00:00')
+    at('2027-01-30T23:59:59+09:00')
+    expectCountdown('친구, 포켓몬 편지 접수 마감까지', '00:00:00:01')
     at('2027-01-31T00:00:00+09:00')
-    expect(screen.queryByText('편지가 열렸어요!')).not.toBeInTheDocument()
+    expectCountdown('포켓몬 유나이트 편지 접수 마감까지', '51:09:00:00')
+    at('2027-03-23T08:59:59+09:00')
+    expectCountdown('포켓몬 유나이트 편지 접수 마감까지', '00:00:00:01')
+    at('2027-03-23T09:00:00+09:00')
+    expectCountdown('PokéLetter 서비스 종료까지', '08:15:00:00')
+    expect(screen.getByRole('link', { name: '편지 보내기' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '편지 받기' })).toBeInTheDocument()
+    at('2027-03-31T23:59:59+09:00')
+    expectCountdown('PokéLetter 서비스 종료까지', '00:00:00:01')
+    at('2027-04-01T00:00:00+09:00')
+    expect(
+      screen.getByRole('heading', { name: '포케레터 서비스가 종료됐어요.' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('typed-text')).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '딜리버드' })).toBeInTheDocument()
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
   })
 
   it('공개 후에도 보내기 단계에는 마감 안내를 표시하지 않는다', async () => {
@@ -270,14 +294,12 @@ describe('LandingPage 카운트다운 (#262)', () => {
     renderRoute('/?step=send')
     await screen.findByRole('link', { name: '포켓몬' })
     expect(screen.queryByText('편지가 열렸어요!')).not.toBeInTheDocument()
-  })
-
-  it('편지가 열린 뒤에는 보이지 않는다', async () => {
-    useDevClock.getState().setOffset(8 * 86_400_000)
-    renderRoute('/')
-
-    await screen.findByRole('link', { name: '편지 보내기' })
-    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
-    expect(screen.queryByText('편지 오픈까지')).not.toBeInTheDocument()
+    for (const date of ['2027-01-17', '2027-01-31', '2027-03-24']) {
+      act(() => useDevClock.getState().setOffset(Date.parse(date + 'T00:00:00+09:00') - Date.now()))
+      expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+      expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(
+        strings.landing.askRecipient,
+      )
+    }
   })
 })

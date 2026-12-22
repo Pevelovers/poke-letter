@@ -34,6 +34,28 @@ describe('포켓몬에게 편지 쓰기', () => {
     sessionStorage.clear()
   })
 
+  it('트리에서 남은 통수를 숨기고 마감 후에는 쓰기 버튼으로 대화상자만 바꾼다', async () => {
+    await loginWithNickname()
+    const { router } = renderRoute('/pokemon/7')
+    await screen.findByRole('link', { name: /에게 편지 쓰기/ })
+    expect(screen.queryByText(/이번 시간대에/)).not.toBeInTheDocument()
+    vi.setSystemTime(new Date('2027-01-31T00:00:00+09:00'))
+    await userEvent.click(
+      await screen.findByRole('button', { name: /에게 편지 쓰기/ }, { timeout: 2500 }),
+    )
+    expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(
+      '더이상 편지를 보낼 수 없는 듯하다...',
+    )
+    expect(router.state.location.pathname).toBe('/pokemon/7')
+  })
+
+  it('마감 후 작성 주소로 들어오면 로그인 전에 포켓몬 트리로 돌아간다', async () => {
+    vi.setSystemTime(new Date('2027-01-31T00:00:00+09:00'))
+    const { router } = renderRoute('/pokemon/7/write')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/pokemon/7'))
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
   it('비로그인이면 로그인으로 보내고, 로그인 뒤 돌아올 화면을 적어 둔다', async () => {
     const { router } = renderRoute('/pokemon/7/write')
 
