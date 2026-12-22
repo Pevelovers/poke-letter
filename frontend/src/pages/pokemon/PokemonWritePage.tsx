@@ -26,6 +26,8 @@ import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { PokemonIdleDialog } from '@/components/pokemon/PokemonIdleDialog'
 import { PublicLetterDialog } from '@/components/pokemon/PublicLetterDialog'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
+import { appNow } from '@/lib/dev-clock'
+import { LETTERS_CLOSE_AT } from '@/config/season'
 import { strings } from '@/config/strings'
 import { useRandomInit } from '@/hooks/useRandomInit'
 import { useIdleLine } from '@/hooks/useIdleLine'
@@ -56,7 +58,7 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
   const clear = useDraftStore((state) => state.clear)
   const [page, setPage] = useState(0)
   const [openLetter, setOpenLetter] = useState<{ letterId: number; nickname: string } | null>(null)
-  const now = useNow()
+  const now = useNow(1000)
   const { line, nextLine } = useIdleLine()
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...pokemonTreeQuery(dexNo, page), placeholderData: keepPreviousData })
@@ -154,7 +156,11 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
     update(key, { ballId: picked.ballId }),
   )
 
-  if (tree.error instanceof ApiError && tree.error.status === 404) {
+  if (
+    now.getTime() >= LETTERS_CLOSE_AT ||
+    tree.data?.acceptingLetters === false ||
+    (tree.error instanceof ApiError && tree.error.status === 404)
+  ) {
     return <Navigate to="/pokemon/$dexNo" params={{ dexNo: String(dexNo) }} replace />
   }
   if (tree.data && !tree.data.me) {
@@ -177,7 +183,14 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
-    if (sending.current || blockedReason || incomplete || !ball) return
+    if (
+      appNow().getTime() >= LETTERS_CLOSE_AT ||
+      sending.current ||
+      blockedReason ||
+      incomplete ||
+      !ball
+    )
+      return
     // 거절된 내용을 고치지 않고 다시 누르면 서버에 보내지 않는다
     if (rejected !== null && rejected === draft.content) {
       setFormError(strings.pokemonWrite.inappropriate)

@@ -63,7 +63,7 @@ describe('유나이트 작별 트리 보기', () => {
     expect(within(dialog).getByRole('button', { name: '신고하기' })).toBeInTheDocument()
   })
 
-  it('접수가 끝났으면 "작별 편지 남기기"를 숨긴다', async () => {
+  it('접수가 끝났으면 작별 편지 버튼은 대화상자만 바꾼다', async () => {
     const original = client.apiRequest
     vi.spyOn(client, 'apiRequest').mockImplementation(async (path, options) => {
       const response = await original(path, options)
@@ -73,8 +73,18 @@ describe('유나이트 작별 트리 보기', () => {
     })
     renderRoute('/unite-tree')
 
-    expect(await screen.findByText(/접수가 끝났어요/)).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: '작별 편지 남기기' }))
+    expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(
+      '더이상 편지를 보낼 수 없는 듯하다...',
+    )
     expect(screen.queryByRole('link', { name: '작별 편지 남기기' })).not.toBeInTheDocument()
+  })
+
+  it('마감 시각부터 작성 주소로 들어오면 트리로 돌아간다', async () => {
+    vi.setSystemTime(new Date('2027-03-23T09:00:00+09:00'))
+    const { router } = renderRoute('/unite-tree/write')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/unite-tree'))
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 
   it('로그인했으면 신고하고, 랜딩에는 작별 트리 배너가 있다', async () => {

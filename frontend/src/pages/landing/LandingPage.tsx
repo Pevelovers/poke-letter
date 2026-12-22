@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate, useRouter } from '@tanstack/react-router'
+import { Link, Navigate, useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { landingShiny } from '@/lib/companions'
 import { track } from '@/lib/analytics'
 import { configQuery, landingQuery, pokemonTreeQuery } from '@/api/queries'
+import { PixelImage } from '@/components/common/PixelImage'
+import { assets, spriteSize } from '@/config/assets'
 import { PixelButton } from '@/components/common/PixelButton'
 import { SplitLabel } from '@/components/common/SplitLabel'
 import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
@@ -15,6 +17,7 @@ import { PageLayout } from '@/components/layout/PageLayout'
 import { SceneTreeIntro } from '@/components/layout/SceneTreeIntro'
 import { TreeScene } from '@/components/tree/TreeScene'
 import { strings } from '@/config/strings'
+import { LETTERS_CLOSE_AT, SERVICE_END_AT, UNITE_CLOSE_AT } from '@/config/season'
 import { useNow } from '@/hooks/useNow'
 import { toPublicDecoration } from '@/lib/public-letter-decoration'
 import { wasSceneZoomed } from '@/lib/scene-zoom-memory'
@@ -37,7 +40,7 @@ type FriendGuide = 'off' | 'typing' | 'shown'
 
 /**
  * `/` 랜딩. 그림(장면)은 위에 두고, 아래의 대화상자와 버튼만 단계마다 바뀐다. 단계는 주소(`?step=`)에 남긴다.
- * 처음(편지 보내기/받기) → 편지 보내기(친구/포켓몬/유나이트) → 유나이트 접수 마감 안내.
+ * 처음(편지 보내기/받기) → 편지 보내기(친구/포켓몬/유나이트).
  * "친구"는 단계가 아니다: 누르면 같은 화면에서 대화상자 문구만 안내로 바뀌고, 다 나온 뒤 5초 뒤에 질문으로 돌아간다.
  * 남은 날(D-day)은 헤더에 있다
  */
@@ -45,16 +48,13 @@ export function LandingPage({ step }: { step?: LandingStep }) {
   const now = useNow(1000)
   const christmas = now.getTime() >= Date.parse('2026-12-25T00:00:00+09:00')
   const { data: config } = useQuery(configQuery)
-  // 접수가 끝나면 유나이트 버튼이 안내 단계로 간다. 마감 뒤에도 주소로는 편지를 읽을 수 있다
-  const uniteClosed = !!config?.uniteCloseAt && now.getTime() >= Date.parse(config.uniteCloseAt)
-  // 접수 중에는 유나이트 안내 단계가 없다
-  const current = step === 'unite' && !uniteClosed ? 'send' : step
+  const uniteCloseAt = config?.uniteCloseAt ?? UNITE_CLOSE_AT
   // 트리 화면에서 돌아왔으면 확대된 배경에서 줌아웃한다 (#238). 처음 들어온 랜딩은 그대로다
   const [zoomOut] = useState(wasSceneZoomed)
   const [snowMessage, setSnowMessage] = useState<string | null>(null)
   const [friend, setFriend] = useState<FriendGuide>('off')
   // 다른 단계로 가면 친구 안내는 끝낸다 (돌아왔을 때 다시 나타나지 않게)
-  if (friend !== 'off' && current !== 'send') setFriend('off')
+  if (friend !== 'off' && step !== 'send') setFriend('off')
 
   // 안내 문구가 다 나오면 5초 동안 보여 주고 질문으로 돌아간다
   useEffect(() => {
@@ -63,7 +63,36 @@ export function LandingPage({ step }: { step?: LandingStep }) {
     return () => window.clearTimeout(id)
   }, [friend])
 
-  const text = snowMessage ?? (friend !== 'off' ? strings.landing.friendGuide : dialogText(current))
+  if (now.getTime() >= Date.parse(SERVICE_END_AT)) {
+    return (
+      <PageLayout plainBackground className="items-center gap-3 pt-[8svh] text-center">
+        <PixelImage
+          src={assets.delibird}
+          alt={strings.landing.delibird}
+          width={spriteSize.pokemon.width}
+          height={spriteSize.pokemon.height}
+          scale={2}
+          loading="eager"
+        />
+        <h1 className="text-xl">{strings.landing.ended}</h1>
+        <p>{strings.landing.thanks}</p>
+      </PageLayout>
+    )
+  }
+
+  // 이전 마감 안내 주소로 들어와도 중간 단계 없이 트리를 연다.
+  if (step === 'unite') return <Navigate to="/unite-tree" replace />
+
+  const closed = now.getTime() >= LETTERS_CLOSE_AT
+  const text =
+    snowMessage ??
+    (friend !== 'off'
+      ? closed
+        ? strings.common.writingClosed
+        : strings.landing.friendGuide
+      : step === 'send'
+        ? strings.landing.askRecipient
+        : strings.landing.headline)
   // 눈 문구가 나오는 동안에는 안내 시간을 세지 않는다 (눈 문구가 끝나고 안내가 다 나온 뒤부터 센다)
   const handleTyped = () => {
     if (!snowMessage && friend === 'typing') setFriend('shown')
@@ -88,38 +117,23 @@ export function LandingPage({ step }: { step?: LandingStep }) {
       }
     >
       {/* 남은 시간은 "누구에게 보낼까?" 단계(?step=send)에서는 보이지 않는다 */}
-      {config && current !== 'send' && <LetterNotice revealAt={config.revealAt} />}
+      {step !== 'send' && config && (
+        <LandingCountdown
+          revealAt={config.revealAt}
+          uniteCloseAt={uniteCloseAt}
+          now={now.getTime()}
+        />
+      )}
       <LandingButtons
-        step={current}
-        uniteClosed={uniteClosed}
+        step={step}
         onFriend={() => setFriend((value) => (value === 'off' ? 'typing' : value))}
       />
     </PageLayout>
   )
 }
 
-/** 단계별 대화상자 문구 */
-function dialogText(step: LandingStep | undefined): string {
-  switch (step) {
-    case 'send':
-      return strings.landing.askRecipient
-    case 'unite':
-      return strings.landing.uniteClosedGuide
-    default:
-      return strings.landing.headline
-  }
-}
-
 /** 단계별 버튼. 로그인이 필요한 일은 눌렀을 때 로그인으로 보낸다 (표시는 하지 않는다) */
-function LandingButtons({
-  step,
-  uniteClosed,
-  onFriend,
-}: {
-  step?: LandingStep
-  uniteClosed: boolean
-  onFriend: () => void
-}) {
+function LandingButtons({ step, onFriend }: { step?: 'send'; onFriend: () => void }) {
   switch (step) {
     case 'send':
       return (
@@ -144,20 +158,17 @@ function LandingButtons({
             >
               {strings.landing.recipientFriend}
             </PixelButton>
-            <UniteButton closed={uniteClosed} compact />
+            <PixelButton asChild border={pixelBorder.unite} className="text-xs">
+              <Link
+                to="/unite-tree"
+                aria-label={strings.landing.recipientUnite}
+                onClick={() => track('recipient_select', { target_type: 'unite' })}
+              >
+                <SplitLabel text={strings.landing.recipientUnite} />
+              </Link>
+            </PixelButton>
           </div>
-          <BackButton parent={undefined} />
-        </>
-      )
-    case 'unite':
-      return (
-        <>
-          <PixelButton asChild border={pixelBorder.unite}>
-            <Link to="/unite-tree" aria-label={strings.landing.viewUniteTree}>
-              <SplitLabel text={strings.landing.viewUniteTree} />
-            </Link>
-          </PixelButton>
-          <BackButton parent="send" />
+          <BackButton />
         </>
       )
     default:
@@ -180,41 +191,15 @@ function LandingButtons({
   }
 }
 
-/** 접수 중에는 유나이트 트리로, 접수가 끝났으면 안내 단계로 보낸다 */
-function UniteButton({ closed, compact = false }: { closed: boolean; compact?: boolean }) {
-  const label = strings.landing.recipientUnite
-  return (
-    <PixelButton asChild border={pixelBorder.unite} className={compact ? 'text-xs' : undefined}>
-      {closed ? (
-        <Link to="/" search={{ step: 'unite' }} aria-label={label}>
-          <SplitLabel text={label} />
-        </Link>
-      ) : (
-        <Link
-          to="/unite-tree"
-          aria-label={label}
-          onClick={() => track('recipient_select', { target_type: 'unite' })}
-        >
-          <SplitLabel text={label} />
-        </Link>
-      )}
-    </PixelButton>
-  )
-}
-
-/**
- * 뒤로. 앞 단계에서 눌러 왔다면 폰의 뒤로가기와 똑같이 한 단계 돌아간다.
- * 주소로 바로 들어와 돌아갈 곳이 없으면 `parent` 단계(없으면 처음 화면)로 간다.
- * 아래 화면(트리 찾기)의 "뒤로"로 올라왔으면(`backToParent`) 기록을 따라가면 그 화면으로 되돌아가므로 `parent`로 간다
- */
-function BackButton({ parent }: { parent?: LandingStep }) {
+// 주소로 바로 들어왔거나 트리 찾기에서 돌아온 경우에는 랜딩 첫 화면으로 간다.
+function BackButton() {
   const router = useRouter()
   const navigate = useNavigate()
   const goBack = () => {
     if (router.history.canGoBack() && !router.state.location.state.backToParent) {
       router.history.back()
     } else {
-      void navigate({ to: '/', search: { step: parent }, replace: true })
+      void navigate({ to: '/', search: {}, replace: true })
     }
   }
   return (
@@ -288,26 +273,40 @@ function PopularTree({ now }: { now: Date }) {
   )
 }
 
-// /config에는 개인·포켓몬 편지 마감 시각이 없어 LETTERS_CLOSE_AT 기본값을 따른다 (#371).
-const LETTERS_CLOSE_AT = Date.parse('2027-01-31T00:00:00+09:00')
-
-function LetterNotice({ revealAt }: { revealAt: string }) {
-  const now = useNow(1000).getTime()
-  if (now >= LETTERS_CLOSE_AT) return null
+function LandingCountdown({
+  revealAt,
+  uniteCloseAt,
+  now,
+}: {
+  revealAt: string
+  uniteCloseAt: string
+  now: number
+}) {
+  const text = strings.landing
+  if (now < Date.parse(revealAt)) {
+    return (
+      <Countdown until={revealAt} caption={text.countdownCaption} label={text.countdownLabel} />
+    )
+  }
+  if (now < LETTERS_CLOSE_AT) {
+    return (
+      <Countdown
+        until={new Date(LETTERS_CLOSE_AT).toISOString()}
+        caption={text.lettersCountdown}
+        label={text.lettersCountdown}
+      />
+    )
+  }
+  if (now < Date.parse(uniteCloseAt)) {
+    return (
+      <Countdown until={uniteCloseAt} caption={text.uniteCountdown} label={text.uniteCountdown} />
+    )
+  }
   return (
-    <div className="min-h-[4.75rem]">
-      {now < Date.parse(revealAt) ? (
-        <Countdown
-          until={revealAt}
-          caption={strings.landing.countdownCaption}
-          label={strings.landing.countdownLabel}
-        />
-      ) : (
-        <div role="status" className="mb-4 flex flex-col items-center gap-1 text-center">
-          <p className="font-game text-xl">{strings.landing.opened}</p>
-          <p className="text-sm text-muted-foreground">{strings.landing.deadline}</p>
-        </div>
-      )}
-    </div>
+    <Countdown
+      until={SERVICE_END_AT}
+      caption={text.serviceCountdown}
+      label={text.serviceCountdown}
+    />
   )
 }

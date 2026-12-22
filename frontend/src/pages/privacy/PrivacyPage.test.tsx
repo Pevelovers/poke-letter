@@ -9,7 +9,7 @@ describe('PrivacyPage', () => {
     renderRoute('/privacy')
 
     expect(await screen.findByRole('heading', { name: '개인정보 처리방침' })).toBeInTheDocument()
-    expect(screen.getByText(/2027년 3월 23일까지 보관/)).toBeInTheDocument()
+    expect(screen.getByText(/2027년 3월 31일까지 보관하고, 4월 1일 0시/)).toBeInTheDocument()
     expect(screen.getByText(/일본\(오사카 리전\)/)).toBeInTheDocument()
     expect(screen.getByText(`이메일: ${appConfig.contactEmail}`)).toBeInTheDocument()
   })
