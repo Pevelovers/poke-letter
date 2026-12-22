@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ownerMessageQuery } from '@/api/queries'
+import { LetterSave } from '@/components/common/LetterSave'
 import { PixelImage } from '@/components/common/PixelImage'
 import { Sparkle } from '@/components/common/Sparkle'
 import { DeleteMessageButton } from '@/components/tree/DeleteMessageButton'
@@ -62,14 +63,28 @@ export function MessageDialog({ treeId, messageId, onClose, onDeleted }: Message
           </DialogHeader>
           <LetterBody>{message.data.content}</LetterBody>
           <LetterDate value={message.data.createdAt} />
-          <DeleteMessageButton
-            treeId={treeId}
-            messageId={messageId}
-            onDeleted={() => {
-              onDeleted?.()
-              onClose()
+          <LetterSave
+            // 창과 같이 보낸 사람, 색이 다르면 그 이름, 포켓몬 그림, 본문, 보낸 시각을 담는다 (#151)
+            letter={{
+              kind: 'received',
+              title: strings.message.from(message.data.nickname),
+              subtitle: message.data.shiny
+                ? strings.picker.shinyName(message.data.character.name)
+                : undefined,
+              content: message.data.content,
+              date: message.data.createdAt,
+              imageUrl: message.data.character.imageUrl,
             }}
-          />
+          >
+            <DeleteMessageButton
+              treeId={treeId}
+              messageId={messageId}
+              onDeleted={() => {
+                onDeleted?.()
+                onClose()
+              }}
+            />
+          </LetterSave>
         </>
       )}
     </LetterDialog>

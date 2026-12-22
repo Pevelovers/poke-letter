@@ -285,6 +285,12 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
           <Link to="/me/collection">{strings.collection.open}</Link>
         </PixelButton>
       )}
+      {/* 내가 포켓몬에게 보낸 편지를 찾아 이미지로 저장한다 (#151). 보낸 편지가 없으면 목록 화면에서 안내한다 */}
+      {revealed && (
+        <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
+          <Link to="/me/letters">{strings.sentLetters.open}</Link>
+        </PixelButton>
+      )}
 
       <ShareButton
         path={`/t/${tree.treeId}`}

@@ -321,6 +321,39 @@ export const strings = {
     pending: '삭제하는 중',
     failed: '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.',
   },
+  /** 편지 이미지 저장 (#151) */
+  letterSave: {
+    open: '이미지로 저장',
+    title: '편지 이미지',
+    making: '편지 이미지를 만드는 중이에요',
+    failed: '이미지를 만들지 못했어요. 다시 시도해 주세요.',
+    retry: '다시 만들기',
+    share: '사진에 저장·공유',
+    download: '이미지 내려받기',
+    hint: '저장이 안 되면 이미지를 길게 눌러 저장해 주세요.',
+    /** 카카오톡 같은 앱 안의 브라우저 */
+    inApp:
+      '앱 안에서 연 화면은 내려받기가 막힐 수 있어요. 이미지를 길게 눌러 저장하거나 다른 브라우저로 열어 주세요.',
+    shareFailed: '공유하지 못했어요. 이미지 내려받기나 길게 눌러 저장을 이용해 주세요.',
+    imageAlt: (title: string) => `${title} 이미지`,
+    /** 내가 포켓몬에게 보낸 편지의 제목 */
+    to: (name: string) => `${name}에게 보낸 편지`,
+    from: (nickname: string) => `보낸 사람 ${nickname}`,
+  },
+  /** 내 트리의 보낸 편지 목록 (#151, #406) */
+  sentLetters: {
+    open: '보낸 편지 보기',
+    title: '보낸 편지',
+    description: '포켓몬에게 보낸 편지를 열어 이미지로 저장할 수 있어요.',
+    empty: '아직 포켓몬에게 보낸 편지가 없어요.',
+    locked: '12월 25일에 편지가 열리면 볼 수 있어요.',
+    browse: '포켓몬 트리 찾기',
+    back: '내 트리로 돌아가기',
+    prev: '이전 편지',
+    next: '다음 편지',
+    page: (current: number, total: number) => `${current} / ${total}`,
+    item: (name: string, date: string) => `${name}에게 보낸 편지, ${date}`,
+  },
   message: {
     from: (nickname: string) => `${nickname}의 편지`,
     loadFailed: '편지를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.',

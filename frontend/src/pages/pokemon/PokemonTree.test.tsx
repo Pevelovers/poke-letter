@@ -179,6 +179,14 @@ describe('포켓몬 트리 보기', () => {
     expect(screen.getByText('★ 표시는 내가 보낸 편지예요.')).toBeInTheDocument()
   })
 
+  it('공개된 공용 편지는 작성자에게만 이미지 저장을 제공한다', async () => {
+    mockLogin('kakao')
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    renderRoute('/pokemon/25')
+    await userEvent.click(await screen.findByLabelText('빛나의 장식 (내 편지)'))
+    expect(await screen.findByRole('button', { name: '이미지로 저장' })).toBeEnabled()
+  })
+
   it.each([true, false])(
     '잠금 표시나 열기 거절이면 본문 없이 신고할 수 있다 (locked %s)',
     async (locked) => {
@@ -213,6 +221,7 @@ describe('포켓몬 트리 보기', () => {
     const letter = await within(dialog).findByText('메리 크리스마스! 올해도 고마웠어.')
     expect(letter).toBeInTheDocument()
     expect(letter).toHaveClass('select-text')
+    expect(within(dialog).queryByRole('button', { name: '이미지로 저장' })).not.toBeInTheDocument()
     expect(within(dialog).getByRole('heading', { name: /의 편지/ })).toBeInTheDocument()
   })
 

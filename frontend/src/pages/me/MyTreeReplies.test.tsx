@@ -222,6 +222,7 @@ describe('내 트리의 포켓몬 답장', () => {
     const reply = within(dialog).getByText(/지우, 편지 고마워!/)
     expect(reply).toBeInTheDocument()
     expect(reply).toHaveClass('select-text')
+    expect(within(dialog).getByRole('button', { name: '이미지로 저장' })).toBeEnabled()
     expect(within(dialog).queryByRole('button', { name: /삭제/ })).not.toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')
@@ -367,6 +368,7 @@ describe('내 트리의 포켓몬 답장', () => {
       }
       await userEvent.click(await screen.findByLabelText(/피카츄의 장식/))
       await screen.findByText('답장을 쓰는 중이야. 조금만 기다려 줘!')
+      expect(screen.queryByRole('button', { name: '이미지로 저장' })).not.toBeInTheDocument()
       expect(screen.getByRole('dialog', { name: '피카츄의 답장' })).toBeInTheDocument()
       expect(spy.mock.calls.filter(([path]) => path.endsWith('/open'))).toHaveLength(
         changed ? 1 : 0,

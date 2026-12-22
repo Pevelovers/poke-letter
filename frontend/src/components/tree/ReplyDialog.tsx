@@ -5,6 +5,7 @@ import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { ApiError } from '@/api/client'
 import type { ReplyDecoration } from '@/api/types'
 import { openReply, queryKeys, treeQuery } from '@/api/queries'
+import { LetterSave } from '@/components/common/LetterSave'
 import { PixelImage } from '@/components/common/PixelImage'
 import { LetterBody, LetterDialog } from '@/components/common/LetterDialog'
 import { DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -88,6 +89,18 @@ export function ReplyDialog({ treeId, decoration, onClose }: ReplyDialogProps) {
             <DialogTitle className="text-lg">{strings.reply.title(pokemon.name)}</DialogTitle>
           </DialogHeader>
           <LetterBody>{reply?.text ?? strings.reply.pending}</LetterBody>
+          {reply && (
+            // 쓰는 중 안내는 저장하지 않는다. 답장 문구가 있을 때만 버튼이 보인다 (#151)
+            <LetterSave
+              letter={{
+                kind: 'reply',
+                title: strings.reply.title(pokemon.name),
+                content: reply.text,
+                date: reply.repliedAt,
+                imageUrl: pokemon.imageUrl,
+              }}
+            />
+          )}
         </>
       )}
     </LetterDialog>

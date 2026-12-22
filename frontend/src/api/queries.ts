@@ -10,6 +10,7 @@ import type {
   CreateTreeResponse,
   LandingResponse,
   MeResponse,
+  MyPublicLettersResponse,
   OwnerMessageResponse,
   PokemonTreeResponse,
   PokemonTreesResponse,
@@ -48,6 +49,7 @@ export const queryKeys = {
   pokemonTree: (dexNo: number, page: number) => ['pokemon-trees', dexNo, page] as const,
   publicLetter: (dexNo: number, letterId: number) =>
     ['pokemon-trees', dexNo, 'letters', letterId] as const,
+  myPublicLetters: (page: number) => ['me', 'public-letters', page] as const,
 }
 
 export const configQuery = queryOptions({
@@ -123,6 +125,15 @@ export const publicLetterQuery = (dexNo: number, letterId: number) =>
     queryFn: () => apiRequest<PublicLetterResponse>(`/pokemon-trees/${dexNo}/letters/${letterId}`),
     staleTime: 0,
     gcTime: 0,
+    retry: false,
+  })
+
+/** 내가 보낸 포켓몬 편지 (로그인, 공개 후). 최근 것부터 10통씩 (#406) */
+export const myPublicLettersQuery = (page: number) =>
+  queryOptions({
+    queryKey: queryKeys.myPublicLetters(page),
+    queryFn: () => apiRequest<MyPublicLettersResponse>('/me/public-letters', { query: { page } }),
+    staleTime: 0,
     retry: false,
   })
 

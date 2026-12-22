@@ -98,6 +98,7 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
           {openLetter &&
             (data.revealed ? (
               <PublicLetterDialog
+                pokemon={data.pokemon}
                 dexNo={dexNo}
                 letterId={openLetter.letterId}
                 nickname={openLetter.nickname}

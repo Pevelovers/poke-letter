@@ -4,6 +4,7 @@ import { ApiError } from '@/api/client'
 import { LockedLetterDialog } from '@/components/pokemon/LockedLetterDialog'
 import { useTrackOnce } from '@/hooks/useTrackOnce'
 import { publicLetterQuery, reportPublicLetter } from '@/api/queries'
+import { LetterSave } from '@/components/common/LetterSave'
 import { PixelImage } from '@/components/common/PixelImage'
 import { ReportButton } from '@/components/report/ReportButton'
 import { LetterBody, LetterDate, LetterDialog } from '@/components/common/LetterDialog'
@@ -12,6 +13,8 @@ import { spriteSize } from '@/config/assets'
 import { strings } from '@/config/strings'
 
 interface PublicLetterDialogProps {
+  /** 받는 포켓몬. 내 편지를 이미지로 저장할 때 제목과 그림에 쓴다 (#151) */
+  pokemon: { name: string; imageUrl: string }
   dexNo: number
   letterId: number
   nickname: string
@@ -23,6 +26,7 @@ interface PublicLetterDialogProps {
 
 /** 공개 후 공용 트리의 장식을 눌러 편지 하나를 연다 (US-16, 명세 6장 "편지 열기") */
 export function PublicLetterDialog({
+  pokemon,
   dexNo,
   letterId,
   nickname,
@@ -47,6 +51,13 @@ export function PublicLetterDialog({
     )
   }
 
+  const reportButton = (
+    <ReportButton
+      report={() => reportPublicLetter(letterId)}
+      loggedIn={loggedIn}
+      returnTo={`/pokemon/${dexNo}`}
+    />
+  )
   return (
     <LetterDialog
       onClose={onClose}
@@ -76,11 +87,23 @@ export function PublicLetterDialog({
           </DialogHeader>
           <LetterBody>{letter.data.content}</LetterBody>
           <LetterDate value={letter.data.createdAt} />
-          <ReportButton
-            report={() => reportPublicLetter(letterId)}
-            loggedIn={loggedIn}
-            returnTo={`/pokemon/${dexNo}`}
-          />
+          {/* 이미지 저장은 내가 쓴 편지만 (#151). 다른 사람이 공개한 편지는 저장 버튼 없이 신고만 둔다 */}
+          {letter.data.mine ? (
+            <LetterSave
+              letter={{
+                kind: 'sent',
+                title: strings.letterSave.to(pokemon.name),
+                subtitle: strings.letterSave.from(letter.data.nickname),
+                content: letter.data.content,
+                date: letter.data.createdAt,
+                imageUrl: pokemon.imageUrl,
+              }}
+            >
+              {reportButton}
+            </LetterSave>
+          ) : (
+            reportButton
+          )}
         </>
       )}
     </LetterDialog>
