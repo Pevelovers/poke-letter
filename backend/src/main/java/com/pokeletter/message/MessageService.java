@@ -17,6 +17,7 @@ import com.pokeletter.message.MessageDtos.CreateMessageRequest;
 import com.pokeletter.message.MessageDtos.CreateMessageResponse;
 import com.pokeletter.tree.Tree;
 import com.pokeletter.tree.TreeRepository;
+import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -27,6 +28,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 익명 메시지 보내기 ({@code POST /api/v1/trees/{treeId}/messages}). 처리 순서는 명세를 따른다 (#81, #16).
  *
  * <ol>
+ * <li>읽기 전용 시각 이후면 {@code 403 LETTERS_CLOSED} (POL-END-04, #150)
  * <li>IP 횟수 제한. 이후 단계에서 거절된 요청도 센다 (POL-ABU-01, POL-FLT-07)
  * <li>입력 검증, 트리·캐릭터·볼 확인, 욕설 필터 (잠그기 전)
  * <li>트리 행 잠금
@@ -58,12 +60,14 @@ public class MessageService {
 
 	private final AppProperties appProperties;
 
+	private final Clock clock;
+
 	private final TransactionTemplate transactionTemplate;
 
 	MessageService(TreeRepository treeRepository, MessageRepository messageRepository,
 			PackCharacterRepository characterRepository, BallRepository ballRepository,
 			ProfanityFilter profanityFilter, @Qualifier("messageRateLimiter") RateLimiter rateLimiter,
-			AppProperties appProperties, TransactionTemplate transactionTemplate) {
+			AppProperties appProperties, Clock clock, TransactionTemplate transactionTemplate) {
 		this.treeRepository = treeRepository;
 		this.messageRepository = messageRepository;
 		this.characterRepository = characterRepository;
@@ -71,6 +75,7 @@ public class MessageService {
 		this.profanityFilter = profanityFilter;
 		this.rateLimiter = rateLimiter;
 		this.appProperties = appProperties;
+		this.clock = clock;
 		this.transactionTemplate = transactionTemplate;
 	}
 
@@ -79,6 +84,9 @@ public class MessageService {
 	}
 
 	public Result create(String publicTreeId, CreateMessageRequest request, String clientIp) {
+		if (!appProperties.isAcceptingLetters(clock.instant())) {
+			throw new ApiException(ErrorCode.LETTERS_CLOSED);
+		}
 		rateLimiter.consume(clientIp);
 
 		String requestId = InputText.requireRequestId(request.requestId());

@@ -23,10 +23,11 @@ public final class TreeDtos {
 
 	/** 방문자에게 허용된 필드만 둔다. 실제 편지나 페이지 정보는 참조하지 않는다. */
 	@Schema(additionalProperties = Schema.AdditionalPropertiesValue.FALSE,
-			requiredProperties = { "treeId", "ownerNickname", "isOwner", "revealed", "hideMessageCount", "full",
-					"decorations", "companions" })
+			requiredProperties = { "treeId", "ownerNickname", "isOwner", "revealed", "acceptingLetters",
+					"hideMessageCount", "full", "decorations", "companions" })
 	public record PrivateTreeResponse(String treeId, String ownerNickname, @JsonProperty("isOwner") boolean isOwner,
-			boolean revealed, boolean hideMessageCount, boolean full, List<PrivateDecoration> decorations,
+			boolean revealed, boolean acceptingLetters, boolean hideMessageCount, boolean full,
+			List<PrivateDecoration> decorations,
 			List<Companion> companions) implements TreeView {
 	}
 
@@ -60,6 +61,8 @@ public final class TreeDtos {
 	 *
 	 * @param isOwner 로그인한 트리 주인이면 {@code true}
 	 * @param revealed 서버 시각이 공개 시각 이후면 {@code true} (POL-RVL-02, 04)
+	 * @param acceptingLetters 서버 시각이 읽기 전용 시각({@code lettersCloseAt}) 전이면 {@code true}. {@code false}면 편지 쓰기가
+	 * {@code 403 LETTERS_CLOSED}다 (POL-END-04, #150)
 	 * @param hideMessageCount 주인이 설정한 방문자용 편지 수 비공개 여부
 	 * @param messageCount 받은 메시지 수
 	 * @param full 메시지가 최대치(200개)면 {@code true} (F-TRE-09)
@@ -69,9 +72,10 @@ public final class TreeDtos {
 	 * @param replies 포켓몬 답장 장식. 트리 주인에게만 넣고 방문자 응답에는 필드째 없다 (POL-PUB-08). 페이지 없이 전부,
 	 * {@code repliedAt} 오름차순. 공개 전에는 빈 배열이다
 	 */
-	@Schema(requiredProperties = { "messageCount", "page", "decorations", "hideMessageCount" })
+	@Schema(requiredProperties = { "messageCount", "page", "decorations", "hideMessageCount", "acceptingLetters" })
 	public record TreeResponse(String treeId, String ownerNickname,
-			@JsonProperty("isOwner") boolean isOwner, boolean revealed, boolean hideMessageCount, long messageCount, boolean full,
+			@JsonProperty("isOwner") boolean isOwner, boolean revealed, boolean acceptingLetters, boolean hideMessageCount,
+			long messageCount, boolean full,
 			List<Decoration> decorations, List<Companion> companions,
 			@JsonInclude(JsonInclude.Include.NON_NULL) List<ReplyDecoration> replies, PageInfo page) implements TreeView {
 	}

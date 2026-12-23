@@ -7,6 +7,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.context.SecurityContext;
@@ -57,7 +58,14 @@ class DevLoginConfig {
 		ResponseEntity<Void> login(@RequestParam(defaultValue = "KAKAO") Provider provider,
 				@RequestParam(defaultValue = "dev-user") String id, HttpServletRequest request,
 				HttpServletResponse response) {
-			Long userId = registrar.findOrCreate(provider, "dev:" + id).getId();
+			Long userId;
+			try {
+				userId = registrar.findOrCreate(provider, "dev:" + id).getId();
+			}
+			catch (SignupClosedException ex) {
+				// 읽기 전용 기간에 새 계정으로 로그인하면 실제 로그인처럼 계정을 만들지 않는다 (#150)
+				return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+			}
 			OAuth2LoginUser principal = new OAuth2LoginUser(userId, provider);
 			SecurityContext context = SecurityContextHolder.createEmptyContext();
 			context.setAuthentication(new OAuth2AuthenticationToken(principal, principal.getAuthorities(),

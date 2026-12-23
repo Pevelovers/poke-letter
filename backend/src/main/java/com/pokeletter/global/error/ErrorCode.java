@@ -30,6 +30,8 @@ public enum ErrorCode {
 	/** 같은 포켓몬에게 구간마다 1통 초과 (#174) */
 	POKEMON_LETTER_LIMIT(HttpStatus.CONFLICT, "이 포켓몬에게는 다음 시간대에 다시 보낼 수 있어요."),
 	LETTERS_CLOSED(HttpStatus.FORBIDDEN, "지금은 편지를 받지 않아요."),
+	/** 읽기 전용 시각({@code lettersCloseAt}) 이후 트리 만들기 (POL-END-04, #150) */
+	TREE_CREATION_CLOSED(HttpStatus.FORBIDDEN, "새 트리는 만들 수 없어요."),
 	INAPPROPRIATE_CONTENT(HttpStatus.UNPROCESSABLE_CONTENT, "부적절한 표현이 있어요."),
 	TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "요청이 너무 많아요. 잠시 후 다시 시도해 주세요."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "일시적인 오류가 발생했어요.");
