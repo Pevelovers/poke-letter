@@ -1,6 +1,6 @@
 # API 명세
 
-> 버전 1.14 · 2026-12-23 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
+> 버전 1.15 · 2026-12-23 · 상태: **확정** (구현 중 바뀌는 내용은 새 버전으로 기록)
 > 2026-11-20 개정 (#38, BE 구현 전이라 하위 호환 없이 바꿈): 숨김 랜덤을 없애고 선택기의 랜덤 선택 버튼으로 바꿈, 선택 확인 창, 이로치 2%, 공개 전 이로치 볼 반짝임, 공개 후 트리에 포켓몬 표시
 > 2026-11-20 개정 (#44): 키우미집 컨셉. 메시지와 함께 포켓몬을 고르는 것은 트리 주인에게 맡기는 것이고, 트리 주인은 트리 주변에 함께 지낼 포켓몬을 최대 6마리 배치한다 (걸어 다님, 이로치 2%) (BE 구현 전, 필드 추가와 새 엔드포인트라 하위 호환)
 > 2026-12-01 개정 (#58, BE 트리 API 구현 전): 트리 이름 대신 트리 주인 닉네임을 받는다. 트리 응답의 `name` → `ownerNickname`, `GET /me`에 `nickname` 추가, `INAPPROPRIATE_NAME` → `INAPPROPRIATE_NICKNAME`
@@ -19,6 +19,8 @@
 > 2026-12-16 개정 (#288, 신규 API): 포켓몬 트리 찾기의 인기 포켓몬 `GET /pokemon-trees/popular` 추가 (#271, 6장)
 > 2026-12-16 개정 (#274, **API 형태 변경 없음**): 편지 한도와 랜딩 인기 순위 구간을 0·3·6·9·12·15·18·21시 KST 3시간 구간으로 줄임 (#272). `windowEndsAt`, `popular.from`·`to`의 간격만 3시간이 된다 (6장)
 > 2026-12-14 개정 (#174, 출시 전이라 하위 호환 없이 바꿈): 공용 편지 한도와 랜딩 인기 순위를 0·6·12·18시 KST 6시간 구간으로 통일하고 `me` 필드·에러 코드 이름을 바꿈 (6장)
+>
+> 2026-12-23 개정 (#150, 하위 호환): 1/31 읽기 전용을 개인 트리에도 적용. 친구 편지 쓰기 `403 LETTERS_CLOSED`, 트리 만들기 새 코드 `403 TREE_CREATION_CLOSED`, 계정이 없는 사람의 로그인은 계정을 만들지 않고 `/?loginError=signup-closed`로 보낸다(2장). 트리 보기 응답(방문자 비공개 응답 포함)에 `acceptingLetters` 추가(3장). 기존 필드는 그대로다
 >
 > 2026-12-23 개정 (#406, 신규 API): 내가 보낸 포켓몬 편지 목록 `GET /me/public-letters` 추가(6장). 편지 이미지 저장(#151)이 내 트리 안에서 보낸 편지를 찾는 데 쓴다. 텍스트 내보내기 `GET /trees/{treeId}/messages/export`는 FE 이미지 저장으로 바꿔 만들지 않는다(4장, 구현된 적 없음)
 >
@@ -59,7 +61,8 @@
 | 409 | `TREE_FULL` | 트리당 최대 메시지 수 초과 (POL-ABU-03). 이미 저장된 `requestId`의 재요청은 `200 OK`로 원래 편지를 돌려준다 (#81) |
 | 409 | `NICKNAME_REQUIRED` | 닉네임을 정하지 않은 계정이 공용 편지를 씀 (POL-PUB-03) |
 | 409 | `LETTER_LIMIT` / `POKEMON_LETTER_LIMIT` | 공용 편지 3시간 구간에 3통 / 같은 포켓몬 구간에 1통 초과 (POL-PUB-05) |
-| 403 | `LETTERS_CLOSED` | 편지를 받지 않는 기간. 공용 트리는 1/31 이후(US-09), 유나이트 트리는 2027-03-23 09:00 이후 |
+| 403 | `LETTERS_CLOSED` | 편지를 받지 않는 기간. 개인 트리와 공용 트리는 1/31 이후(US-09, #150), 유나이트 트리는 2027-03-23 09:00 이후 |
+| 403 | `TREE_CREATION_CLOSED` | 1/31 이후 트리 만들기 ("새 트리는 만들 수 없어요.", US-09 E3, #150) |
 | 429 | `TOO_MANY_REQUESTS` | Rate Limit 초과. `Retry-After` 헤더 포함 (POL-ABU-01) |
 | 500 | `INTERNAL_ERROR` | |
 
@@ -108,6 +111,11 @@ Spring Security가 제공하는 경로를 그대로 쓴다. JSON API가 아니�
 |---|---|
 | `GET /oauth2/authorization/{provider}` | 로그인 시작. `provider` = `google` \| `kakao` \| `naver` |
 | `GET /login/oauth2/code/{provider}` | 제공자 콜백 (OAuth 앱 등록 시 Redirect URI) → 성공하면 `/me`로 이동 |
+
+- 로그인에 실패하면 `/?loginError=true`로 보낸다
+- **1/31 이후 새 계정 (#150):** 읽기 전용 시각(`LETTERS_CLOSE_AT`, 2027-01-31 00:00 KST) 이후 계정이 없는 사람이 로그인하면 계정을 만들지 않고 `/?loginError=signup-closed`로 보낸다. FE는 첫 화면에서 새로 가입할 수 없다고 안내한다 (POL-END-04)
+  - 이미 있는 계정은 그대로 로그인한다. 탈퇴 유예 7일 안이면 탈퇴를 취소하고 로그인한다 (POL-PRV-03)
+  - 7일이 지났는데 아직 지워지지 않은 탈퇴 계정은 지우기만 하고 새 계정을 만들지 않는다
 
 OAuth 앱에 등록할 Redirect URI (운영 + 로컬):
 
@@ -196,6 +204,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 - 트리 이름은 받지 않는다. 트리 주인 **닉네임**을 받고, 화면에는 `지우의 트리`처럼 보인다. 문구는 FE가 조합한다 (#58)
 - `nickname`: 앞뒤 공백을 지운 뒤 1~10자(코드 포인트). 계정에 저장하며 **바꿀 수 없다**. 다른 사람과 겹쳐도 된다. 욕설·음담패설이나 운영자 사칭 단어가 있으면 마스킹하지 않고 `400 INAPPROPRIATE_NICKNAME`으로 거절한다 (POL-TRE-02, POL-FLT-06)
 - 이미 트리가 있으면 `409 TREE_ALREADY_EXISTS`
+- **1/31 이후:** 읽기 전용 시각부터는 닉네임을 검사하기 전에 `403 TREE_CREATION_CLOSED`로 거절하고 닉네임도 정하지 않는다 (US-09 E3, #150)
 
 ### `PATCH /trees/{treeId}/settings` — 편지 수 비공개 설정 (#351)
 
@@ -215,7 +224,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 
 - `hideMessageCount && !isOwner`이면 로그인 여부와 12/25 공개 시각에 관계없이 매번 무작위 활성 볼 10개를 준다. 모든 유효한 page에서 동일한 규칙을 적용하고 음수는 400이다.
 - 각 장식은 `{"ball":{"ballId":4,"name":"몬스터볼","imageUrl":"https://..."}}` 형태다. messageId, nickname, createdAt, shiny, character를 생략한다.
-- 최상위에는 treeId, ownerNickname, isOwner, revealed, hideMessageCount, full, decorations, companions만 보낸다. messageCount, page 전체와 replies는 키 자체가 없다. full은 친구 편지 200통부터 true다.
+- 최상위에는 treeId, ownerNickname, isOwner, revealed, acceptingLetters, hideMessageCount, full, decorations, companions만 보낸다 (`acceptingLetters`는 2026-12-23 #150 추가). messageCount, page 전체와 replies는 키 자체가 없다. full은 친구 편지 200통부터 true다.
 - 시스템 답장 장식과 본문은 주인 전용이다. 트리 옆 포켓몬 정책은 그대로 둔다. 모든 조회 응답은 no-store다.
 
 **주인 또는 공개 트리 응답**
@@ -229,6 +238,7 @@ OAuth 앱 등록 결과 (2026-11-18)
   "isOwner": true,
   "hideMessageCount": false,
   "revealed": false,
+  "acceptingLetters": true,
   "messageCount": 23,
   "full": false,
   "decorations": [
@@ -248,6 +258,7 @@ OAuth 앱 등록 결과 (2026-11-18)
 - `shiny`: 이로치 당첨 여부. 공개 전에도 내려준다. FE는 공개 전후 모두 이로치 볼에 반짝임을 표시한다 (POL-CHR-12)
 - `isOwner`: 로그인한 주인이면 `true` → FE가 삭제·개봉 버튼을 보여 준다
 - `full`: 메시지가 최대치(200개)면 `true` → FE가 "메시지 남기기" 버튼을 숨긴다 (F-TRE-09)
+- `acceptingLetters`: 서버 시각이 읽기 전용 시각(`LETTERS_CLOSE_AT`) 전이면 `true`. `false`면 메시지 보내기가 `403 LETTERS_CLOSED`다. FE는 버튼을 숨기지 않고, 누르면 지금은 보낼 수 없다고 안내한다 (US-09, 2026-12-23 #150)
 - `companions`: **트리 옆을 걷는 포켓몬 = 12/25 이후 트리 주인이 답장을 연 포켓몬 전체** (2026-12-03 의미 변경 TD-07~09, 이전: 트리 주인이 직접 고른 0~6마리). 필드 이름은 그대로다 (POL-CMP-08~12)
   - **누구나 받는다**(방문자 포함). 페이지와 상관없이 항상 전체를 준다. 공개 전에는 연 답장이 없으므로 빈 배열이다
   - 6마리로 줄이지 않는다. 많아야 수십 마리이고, **6마리를 무작위로 고르는 것과 이로치(한 마리당 2%)는 FE가 새로고침마다 뽑는다** (POL-CMP-10, 11). 서버가 무작위를 하지 않으므로 같은 요청에 같은 응답이 나가 캐시·ETag를 쓸 수 있다
@@ -329,7 +340,9 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - 저장 전에 닉네임과 내용을 마스킹한다. 응답에는 마스킹된 닉네임을 돌려준다 (POL-FLT-01~03)
 - `422` 거부도 Rate Limit 횟수에 포함한다 (POL-FLT-07)
 - Rate Limit 초과 `429`, 트리 메시지 수 초과 `409 TREE_FULL` (새 편지일 때만)
+- **1/31 이후:** 읽기 전용 시각부터는 `403 LETTERS_CLOSED`. 같은 `requestId`의 재요청도 막는다 (US-09, #150)
 - 서버 처리 순서 (#81, 비관적 락은 #16)
+  0. 읽기 전용 시각 이후면 → `403 LETTERS_CLOSED` (Rate Limit을 세지 않는다, #150)
   1. 입력 검증, 욕설 필터, 캐릭터·볼 확인 (잠그기 전)
   2. 트리 행 잠금 (`SELECT ... FOR UPDATE`)
   3. `(tree_id, request_id)`로 이미 저장된 편지가 있으면 → `200 OK` + 그 편지
