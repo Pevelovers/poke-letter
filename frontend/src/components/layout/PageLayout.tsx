@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
+import { LetterSlot } from '@/components/common/letter-slot'
 import { useNow } from '@/hooks/useNow'
 import { isDaytimeInSeoul } from '@/lib/time'
 import { sceneBackgroundStyle } from '@/lib/scene-background'
@@ -52,6 +53,8 @@ export function PageLayout({
   sceneZoomOut = false,
   sceneBottomInset,
 }: PageLayoutProps) {
+  const [letterSlot, setLetterSlot] = useState<HTMLDivElement | null>(null)
+  const [letterActions, setLetterActions] = useState<HTMLDivElement | null>(null)
   const daytime = isDaytimeInSeoul(useNow())
   return (
     <div className="flex min-h-svh justify-center bg-muted">
@@ -59,16 +62,24 @@ export function PageLayout({
         {!hideHeader && <AppHeader subtitle={subtitle} left={headerLeft} right={headerRight} />}
         {scene ? (
           // 장면(배경 이미지 + 트리·대화상자)을 위에 두고, 본문(버튼 등)은 그 아래 배경 밖에 세로로 쌓는다
-          <>
+          // 편지 창은 장면 안 편지지 자리에 그린다. 장면 안(내 트리의 보낸 편지 탭)에서 여는 편지도 같은 자리를 쓴다
+          <LetterSlot value={{ paper: letterSlot, actions: letterActions }}>
             <SceneBackground
               treeZoom={sceneZoom}
               zoomOut={sceneZoomOut}
               bottomInset={sceneBottomInset}
             >
+              <div ref={setLetterSlot} className="letter-slot" />
               {scene}
             </SceneBackground>
-            <main className={cn('flex flex-1 flex-col px-4 pt-4 pb-6', className)}>{children}</main>
-          </>
+            <main className={cn('flex flex-1 flex-col px-4 pt-4 pb-6', className)}>
+              <div
+                ref={setLetterActions}
+                className="letter-actions flex flex-col gap-3 empty:hidden"
+              />
+              {children}
+            </main>
+          </LetterSlot>
         ) : actions ? (
           // 배경은 본문(children) 영역에만 깔고, 버튼은 그 아래 배경 밖에 놓는다
           <main className="flex flex-1 flex-col pb-6" data-time={daytime ? 'day' : 'night'}>

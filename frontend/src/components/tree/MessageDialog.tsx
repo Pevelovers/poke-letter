@@ -29,44 +29,45 @@ export function MessageDialog({ treeId, messageId, onClose, onDeleted }: Message
 
   return (
     <LetterDialog
+      letterKey={`friend:${treeId}:${messageId}`}
       onClose={onClose}
       className="items-center text-center"
-      placeholder={{
-        title: message.isError ? strings.message.loadFailed : strings.common.loading,
-        description: strings.message.from(''),
-      }}
+      error={message.isError ? strings.message.loadFailed : undefined}
     >
       {message.data && (
         <>
-          <Sparkle spriteSrc={message.data.character.imageUrl} active={message.data.shiny}>
-            <span className="relative -my-2 block size-28 overflow-hidden">
-              <PixelImage
-                src={message.data.character.imageUrl}
-                alt={message.data.character.name}
-                width={spriteSize.pokemon.width}
-                height={spriteSize.pokemon.height}
-                scale={1}
-                smooth
-                className="absolute top-1/2 left-1/2 max-w-none -translate-1/2 scale-125"
-              />
-            </span>
-          </Sparkle>
-          <DialogHeader>
-            <DialogTitle className="text-lg">
-              {strings.message.from(message.data.nickname)}
-            </DialogTitle>
-            {message.data.shiny && (
-              <p className="font-game text-base text-accent-foreground">
-                {strings.picker.shinyName(message.data.character.name)}
-              </p>
-            )}
-          </DialogHeader>
+          <div className="letter-heading">
+            <Sparkle spriteSrc={message.data.character.imageUrl} active={message.data.shiny}>
+              <span className="relative block size-14 overflow-hidden">
+                <PixelImage
+                  src={message.data.character.imageUrl}
+                  alt={message.data.character.name}
+                  width={spriteSize.pokemon.width}
+                  height={spriteSize.pokemon.height}
+                  scale={1}
+                  smooth
+                  className="absolute top-1/2 left-1/2 max-w-none -translate-1/2 scale-[0.65]"
+                />
+              </span>
+            </Sparkle>
+            <DialogHeader>
+              <DialogTitle className="text-lg">
+                {strings.message.from(message.data.nickname)}
+              </DialogTitle>
+              {message.data.shiny && (
+                <p className="font-game text-base text-accent-foreground">
+                  {strings.picker.shinyName(message.data.character.name)}
+                </p>
+              )}
+            </DialogHeader>
+          </div>
           <LetterBody>{message.data.content}</LetterBody>
           <LetterDate value={message.data.createdAt} />
           <LetterSave
             // 창과 같이 보낸 사람, 색이 다르면 그 이름, 포켓몬 그림, 본문, 보낸 시각을 담는다 (#151)
             letter={{
               kind: 'received',
+              id: messageId,
               title: strings.message.from(message.data.nickname),
               subtitle: message.data.shiny
                 ? strings.picker.shinyName(message.data.character.name)

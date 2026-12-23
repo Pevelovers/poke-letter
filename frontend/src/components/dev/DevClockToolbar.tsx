@@ -41,7 +41,7 @@ export function DevClockToolbar() {
     <div
       role="toolbar"
       aria-label="임시 시계"
-      className="fixed bottom-2 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-1 rounded-full bg-foreground/85 px-2 py-1 font-sans text-xs text-background shadow"
+      className="fixed bottom-16 left-1/2 z-[60] flex w-max max-w-[96vw] -translate-x-1/2 flex-wrap items-center justify-center gap-1 rounded-full bg-foreground/85 px-2 py-1 font-sans text-xs whitespace-nowrap text-background shadow sm:bottom-2"
     >
       {offsetMs !== 0 && <span>{text.now(formatNow(appNow()))}</span>}
       <button
@@ -64,7 +64,7 @@ export function DevClockToolbar() {
         className="rounded-full bg-background/20 px-2 py-0.5"
         onClick={() => {
           // 날짜를 앞당겨 채워 랜딩이 방금 끝난 3시간 구간에 걸린 편지만 달지 않게 한다 (#260)
-          seedMockLetters(DEV_SAMPLE_DAYS_AGO)
+          seedMockLetters(DEV_SAMPLE_DAYS_AGO, true)
           // 채운 편지가 바로 보이도록 받아 둔 데이터를 모두 새로 받는다
           void queryClient.invalidateQueries()
         }}

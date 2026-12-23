@@ -16,6 +16,7 @@ export function scrollFog(element: HTMLElement | null, onOverflow?: (visible: bo
     // 확대한 화면에서는 소수점 때문에 끝까지 내려도 1px 안쪽이 남을 수 있다
     const above = scrollTop > 1
     const below = scrollHeight - clientHeight - scrollTop > 1
+    element.toggleAttribute('data-more-below', below)
     onOverflow?.(above || below)
     element.style.setProperty('--fog-top', above ? FOG_SIZE : '0px')
     element.style.setProperty('--fog-bottom', below ? FOG_SIZE : '0px')

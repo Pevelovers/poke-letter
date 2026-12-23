@@ -611,7 +611,9 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       return {
         dexNo,
         pokemon,
-        text: `${nickname}, 편지 고마워! 메리 크리스마스, 그리고 새해 복 많이 받아. — ${pokemon.name}`,
+        text:
+          state.replyTexts?.[dexNo] ??
+          `${nickname}, 편지 고마워! 메리 크리스마스, 그리고 새해 복 많이 받아. — ${pokemon.name}`,
         repliedAt: REVEAL_AT,
         openedAt,
       }

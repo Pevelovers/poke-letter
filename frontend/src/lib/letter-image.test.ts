@@ -40,8 +40,8 @@ describe('편지 이미지 배율과 파일 이름', () => {
   })
 
   it('보낸 날을 서울 기준으로 파일 이름에 넣는다', () => {
-    expect(letterFileName({ kind: 'reply', date: '2026-12-24T15:30:00Z' })).toBe(
-      'pokeletter-reply-20261225.png',
+    expect(letterFileName({ kind: 'reply', id: 25, date: '2026-12-24T15:30:00Z' })).toBe(
+      'pokeletter-reply-20261225-25.png',
     )
   })
 })

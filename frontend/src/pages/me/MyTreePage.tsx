@@ -29,9 +29,10 @@ import { pickCompanions, rerollCompanions } from '@/lib/companions'
 import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
 
 import { CreateTreeForm } from './CreateTreeForm'
+import { SentLetters } from './SentLetters'
 
 /** `/me` 내 트리. 트리가 없으면 만들기, 있으면 트리와 공유 버튼. 트리 생성 후 관리 창에서 탈퇴 (US-01, US-02, US-04, US-10) */
-export function MyTreePage() {
+export function MyTreePage({ tab }: { tab?: 'sent' }) {
   const now = useNow()
   const me = useQuery(meQuery)
   const provider = me.data?.provider
@@ -56,7 +57,7 @@ export function MyTreePage() {
 
   // 트리가 있으면 랜딩과 같은 장면(배경 + 트리) 화면이다. 없으면 닉네임 입력 화면이다
   if (me.data?.tree) {
-    return <MyTree me={me.data} tree={me.data.tree} />
+    return <MyTree me={me.data} tree={me.data.tree} tab={tab} />
   }
 
   return (
@@ -114,7 +115,8 @@ function toReplyDecoration(reply: ReplyDecoration): Decoration {
   }
 }
 
-type LetterKind = 'friends' | 'replies'
+/** 내 트리의 편지 탭. 보낸 편지는 주소(`?tab=sent`)에 남겨 새로고침해도 그 탭이다 */
+type LetterKind = 'friends' | 'replies' | 'sent'
 
 function LetterToggle({
   selected,
@@ -127,51 +129,64 @@ function LetterToggle({
 }) {
   const unreadId = useId()
   return (
-    <div role="group" aria-label="편지 종류" className="grid grid-cols-2 gap-2">
-      {(['friends', 'replies'] as const).map((kind) => {
+    <div role="group" aria-label="편지 종류" className="grid grid-cols-3 gap-2">
+      {(['friends', 'replies', 'sent'] as const).map((kind) => {
         const active = kind === selected
         const showDot = kind === 'replies' && unread
         return (
-          <PixelButton
-            key={kind}
-            type="button"
-            aria-label={strings.reply[kind]}
-            aria-pressed={active}
-            aria-describedby={showDot ? unreadId : undefined}
-            className="relative h-11 focus-visible:underline focus-visible:underline-offset-4"
-            border={active ? pixelBorder.green : pixelBorder.dialog}
-            fill={active ? undefined : pixelFill}
-            onClick={() => onSelect(kind)}
-          >
-            {strings.reply[kind]}
-            {showDot && (
-              <>
-                <svg
-                  aria-hidden
-                  className="absolute top-2 right-2.5 size-3.5"
-                  viewBox="0 0 7 7"
-                  shapeRendering="crispEdges"
-                >
-                  <path
-                    className="fill-background"
-                    d="M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1z"
-                  />
-                  <path className="fill-destructive" d="M2 1h3v1h1v3H5v1H2V5H1V2h1z" />
-                </svg>
+          // 버튼은 도트 모서리를 clip-path로 자르므로, 새 답장 점은 버튼 밖(옆)에 두고 모서리에 걸친다
+          <div key={kind} className="relative">
+            <PixelButton
+              type="button"
+              aria-label={strings.reply[kind]}
+              aria-pressed={active}
+              aria-describedby={showDot ? unreadId : undefined}
+              className="h-11 focus-visible:underline focus-visible:underline-offset-4"
+              border={active ? pixelBorder.green : pixelBorder.dialog}
+              fill={active ? undefined : pixelFill}
+              onClick={() => onSelect(kind)}
+            >
+              {strings.reply[kind]}
+              {showDot && (
                 <span className="sr-only" id={unreadId}>
                   {strings.reply.unread}
                 </span>
-              </>
+              )}
+            </PixelButton>
+            {/*
+              탭이 셋이라 좁은 화면에서는 글자 옆에 자리가 없어 버튼 오른쪽 위 모서리 바깥에 둔다.
+              버튼 모서리 계단(3px)과 점의 도트(2px) 크기가 달라 겹치면 초록 조각이 남으므로, 계단에 닿지 않게
+              버튼 상자 오른쪽 위 꼭짓점에서 위로 8px, 오른쪽으로 6px 내보낸다
+            */}
+            {showDot && (
+              <svg
+                aria-hidden
+                className="pointer-events-none absolute -top-2 -right-1.5 size-3.5"
+                viewBox="0 0 7 7"
+                shapeRendering="crispEdges"
+              >
+                <path className="fill-background" d="M2 0h3v1h1v1h1v3H6v1H5v1H2V6H1V5H0V2h1V1h1z" />
+                <path className="fill-destructive" d="M2 1h3v1h1v3H5v1H2V5H1V2h1z" />
+              </svg>
             )}
-          </PixelButton>
+          </div>
         )
       })}
     </div>
   )
 }
 
-function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tree']> }) {
-  const [selected, setSelected] = useState<LetterKind | null>(null)
+function MyTree({
+  me,
+  tree,
+  tab,
+}: {
+  me: MeResponse
+  tree: NonNullable<MeResponse['tree']>
+  tab?: 'sent'
+}) {
+  const navigate = useNavigate({ from: '/me' })
+  const [selected, setSelected] = useState<Exclude<LetterKind, 'sent'> | null>(null)
   const [friendPage, setFriendPage] = useState(0)
   const [replyPage, setReplyPage] = useState(0)
   const privacy = usePokemonPrivacy(me)
@@ -187,8 +202,16 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
   const revealed = first?.revealed ?? false
   const replies = revealed ? (first?.replies ?? []) : []
   const hasUnread = replies.some((reply) => reply.ready === true && reply.opened === false)
-  const kind = replies.length === 0 ? 'friends' : (selected ?? (hasUnread ? 'replies' : 'friends'))
+  // 답장은 내가 편지를 보낸 포켓몬마다 하나라, 답장이 있을 때(공개 후 포켓몬에게 편지를 보냈을 때)만
+  // 답장·보낸 편지 탭이 있다. 그 전에 `?tab=sent`로 와도 친구 편지 트리를 보여 준다
+  const kind: LetterKind =
+    replies.length === 0
+      ? 'friends'
+      : tab === 'sent'
+        ? 'sent'
+        : (selected ?? (hasUnread ? 'replies' : 'friends'))
   const showingReplies = kind === 'replies'
+  const showingSent = kind === 'sent'
   const totalPages = showingReplies
     ? Math.ceil(replies.length / PAGE_SIZE)
     : (first?.page?.totalPages ?? 1)
@@ -196,7 +219,7 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
   const { data } = useQuery({
     ...treeQuery(tree.treeId, showingReplies ? 0 : page),
     placeholderData: keepPreviousData,
-    enabled: !showingReplies,
+    enabled: kind === 'friends',
   })
   // 남은 시간이 0이 되면 서버에 다시 묻고, 서버가 공개했을 때만 연다 (POL-RVL-04)
   useRevealRefetch(config?.revealAt, first?.revealed)
@@ -231,36 +254,40 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
       sceneZoom
       sceneBottomInset={companions.length ? SCENE_DIALOG_INSET : undefined}
       scene={
-        <CompanionTreeScene
-          defaultText={canPull ? strings.me.pullHint : strings.landing.headline}
-          onPull={canPull ? redraw : undefined}
-          companionRound={draw?.round}
-          decorations={decorations}
-          // 답장을 연 포켓몬이 트리 옆을 걷는다 (POL-CMP-08)
-          companions={companions}
-          now={now}
-          pager={
-            first && {
-              page: {
-                number: page,
-                size: PAGE_SIZE,
-                totalPages,
-              },
-              onPageChange: showingReplies ? setReplyPage : setFriendPage,
+        showingSent ? (
+          <SentLetters treeId={tree.treeId} nickname={tree.ownerNickname} />
+        ) : (
+          <CompanionTreeScene
+            defaultText={canPull ? strings.me.pullHint : strings.landing.headline}
+            onPull={canPull ? redraw : undefined}
+            companionRound={draw?.round}
+            decorations={decorations}
+            // 답장을 연 포켓몬이 트리 옆을 걷는다 (POL-CMP-08)
+            companions={companions}
+            now={now}
+            pager={
+              first && {
+                page: {
+                  number: page,
+                  size: PAGE_SIZE,
+                  totalPages,
+                },
+                onPageChange: showingReplies ? setReplyPage : setFriendPage,
+              }
             }
-          }
-          // 답장(음수 번호)은 공개 후에만 있고 열기만 한다 (US-15). 친구 메시지는 공개 전에도 눌러
-          // 닉네임만 보고 지울 수 있고, 공개 후에는 내용을 읽는다 (US-06, POL-MSG-06)
-          onDecorationClick={(decoration) => {
-            if (decoration.messageId < 0) {
-              // 마지막 새 답장을 열어도 목록 갱신으로 친구 편지 쪽으로 넘어가지 않는다.
-              setSelected('replies')
-              setOpenReply(replies.find((item) => item.dexNo === -decoration.messageId) ?? null)
-            } else {
-              setOpenMessage({ messageId: decoration.messageId, nickname: decoration.nickname })
-            }
-          }}
-        />
+            // 답장(음수 번호)은 공개 후에만 있고 열기만 한다 (US-15). 친구 메시지는 공개 전에도 눌러
+            // 닉네임만 보고 지울 수 있고, 공개 후에는 내용을 읽는다 (US-06, POL-MSG-06)
+            onDecorationClick={(decoration) => {
+              if (decoration.messageId < 0) {
+                // 마지막 새 답장을 열어도 목록 갱신으로 친구 편지 쪽으로 넘어가지 않는다.
+                setSelected('replies')
+                setOpenReply(replies.find((item) => item.dexNo === -decoration.messageId) ?? null)
+              } else {
+                setOpenMessage({ messageId: decoration.messageId, nickname: decoration.nickname })
+              }
+            }}
+          />
+        )
       }
     >
       <h1 className="sr-only">{strings.common.treeTitle(tree.ownerNickname)}</h1>
@@ -268,27 +295,34 @@ function MyTree({ me, tree }: { me: MeResponse; tree: NonNullable<MeResponse['tr
 
       {replies.length > 0 && (
         <div className="flex flex-col gap-3">
-          <LetterToggle selected={kind} unread={hasUnread} onSelect={setSelected} />
-          {showingReplies && (
-            <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
-              <Link to="/pokemon">{strings.reply.browse}</Link>
-            </PixelButton>
-          )}
+          <LetterToggle
+            selected={kind}
+            unread={hasUnread}
+            onSelect={(next) => {
+              setOpenMessage(null)
+              setOpenReply(null)
+              if (next !== 'sent') setSelected(next)
+              // 탭을 바꿔도 방문 기록은 쌓지 않는다. 뒤로 가면 내 트리에 오기 전 화면이다
+              void navigate({
+                search: (prev) => ({ ...prev, tab: next === 'sent' ? 'sent' : undefined }),
+                replace: true,
+              })
+            }}
+          />
         </div>
       )}
-      {first?.messageCount === 0 && !showingReplies && (
+      {first?.messageCount === 0 && kind === 'friends' && (
         <p className="text-center text-sm text-muted-foreground">{strings.me.emptyTree}</p>
       )}
 
-      {revealed && (first?.messageCount ?? 0) > 0 && (
+      {kind === 'friends' && revealed && (first?.messageCount ?? 0) > 0 && (
         <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
           <Link to="/me/collection">{strings.collection.open}</Link>
         </PixelButton>
       )}
-      {/* 내가 포켓몬에게 보낸 편지를 찾아 이미지로 저장한다 (#151). 보낸 편지가 없으면 목록 화면에서 안내한다 */}
-      {revealed && (
+      {(showingReplies || showingSent) && (
         <PixelButton asChild border={pixelBorder.dialog} fill={pixelFill}>
-          <Link to="/me/letters">{strings.sentLetters.open}</Link>
+          <Link to="/pokemon">{strings.reply.browse}</Link>
         </PixelButton>
       )}
 

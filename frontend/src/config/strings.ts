@@ -328,7 +328,11 @@ export const strings = {
     making: '편지 이미지를 만드는 중이에요',
     failed: '이미지를 만들지 못했어요. 다시 시도해 주세요.',
     retry: '다시 만들기',
-    share: '사진에 저장·공유',
+    spriteFailed: '포켓몬 그림을 불러오지 못했어요. 다시 시도하거나 그림 없이 저장할 수 있어요.',
+    omitSprite: '그림 없이 만들기',
+    prompt: '딜리버드가 편지를 건네줬다!',
+    nativeHint:
+      '공유창에서 이미지 저장을 선택해 주세요. 항목이 없으면 이미지를 길게 눌러 저장해 주세요.',
     download: '이미지 내려받기',
     hint: '저장이 안 되면 이미지를 길게 눌러 저장해 주세요.',
     /** 카카오톡 같은 앱 안의 브라우저 */
@@ -342,16 +346,11 @@ export const strings = {
   },
   /** 내 트리의 보낸 편지 목록 (#151, #406) */
   sentLetters: {
-    open: '보낸 편지 보기',
     title: '보낸 편지',
-    description: '포켓몬에게 보낸 편지를 열어 이미지로 저장할 수 있어요.',
+    description: '보낸 편지를 골라 보자!\n이미지로 저장할 수 있어.',
     empty: '아직 포켓몬에게 보낸 편지가 없어요.',
     locked: '12월 25일에 편지가 열리면 볼 수 있어요.',
-    browse: '포켓몬 트리 찾기',
-    back: '내 트리로 돌아가기',
-    prev: '이전 편지',
-    next: '다음 편지',
-    page: (current: number, total: number) => `${current} / ${total}`,
+    more: '편지 더 보기',
     item: (name: string, date: string) => `${name}에게 보낸 편지, ${date}`,
   },
   message: {
@@ -381,6 +380,8 @@ export const strings = {
     openFailed: '답장을 열지 못했어요. 잠시 후 다시 시도해 주세요.',
     friends: '친구 편지',
     replies: '포켓몬 답장',
+    /** 내 트리의 세 번째 탭. 내가 포켓몬에게 보낸 편지 (#151) */
+    sent: '보낸 편지',
     browse: '포켓몬 트리 구경하기',
   },
   pokemonWrite: {

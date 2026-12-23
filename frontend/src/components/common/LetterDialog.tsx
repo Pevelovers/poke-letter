@@ -1,38 +1,129 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { Dialog } from 'radix-ui'
+import { assets, spriteSize } from '@/config/assets'
+import { useLetterDelivery } from '@/hooks/useLetterDelivery'
+import { PixelImage } from './PixelImage'
+import { SpriteShadow } from './SpriteShadow'
+import { PixelButton } from './PixelButton'
+import { pixelBorder, pixelFill } from './pixel-border'
+import { TypingDialog } from './TypingDialog'
+import { strings } from '@/config/strings'
+import { LetterSlot } from './letter-slot'
 
-import { ContentDialog } from '@/components/common/ContentDialog'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { scrollFog } from '@/lib/scroll-fog'
 import { formatDateTime } from '@/lib/time'
 import { cn } from '@/lib/utils'
 
 interface LetterDialogProps {
+  letterKey: string
   onClose: () => void
-  /** 편지를 아직 보여 줄 수 없을 때(불러오는 중, 실패)의 제목과 화면 읽기용 설명 */
-  placeholder: { title: string; description: string }
+  error?: string
+  pending?: boolean
+  onCancel?: () => void
   className?: string
   /** 편지를 불러왔을 때의 내용. 본문은 `LetterBody`, 날짜는 `LetterDate`를 쓴다 */
   children?: ReactNode
 }
 
-/**
- * 편지와 답장을 여는 창 (친구 편지, 공용 편지, 유나이트 편지, 포켓몬 답장).
- * 높이는 글 길이를 따르되 화면의 42.5%까지만 늘어나고, 그보다 긴 본문은 안에서 스크롤한다.
- * 작은 화면에서 본문이 너무 좁아지지 않게 그 한도는 24rem보다 낮추지 않는다 (#349)
- */
-export function LetterDialog({ onClose, placeholder, className, children }: LetterDialogProps) {
-  return (
-    <ContentDialog
-      onClose={onClose}
-      className={cn('max-h-[min(max(42.5svh,24rem),85svh)]', className)}
+// 게임 화면 안에 직접 그린다. 저장 미리보기와 신고·삭제 확인만 별도 모달로 연다.
+export function LetterDialog(props: LetterDialogProps) {
+  return <LetterContent key={props.letterKey} {...props} />
+}
+
+function LetterContent({
+  letterKey,
+  onClose,
+  onCancel,
+  error,
+  pending,
+  className,
+  children,
+}: LetterDialogProps) {
+  const { paper: slot, actions } = useContext(LetterSlot)
+  const arrived = useLetterDelivery(letterKey)
+  const delivering = !error && (!arrived || !children)
+  const close = delivering && onCancel ? onCancel : onClose
+  const paper = (
+    <Dialog.Root
+      modal={false}
+      open
+      onOpenChange={(open) => {
+        if (!open) close()
+      }}
     >
-      {children || (
-        <DialogHeader>
-          <DialogTitle className="text-lg">{placeholder.title}</DialogTitle>
-          <DialogDescription className="sr-only">{placeholder.description}</DialogDescription>
-        </DialogHeader>
+      <Dialog.Content
+        className={cn('letter-paper', className)}
+        aria-busy={delivering}
+        onInteractOutside={(event) => event.preventDefault()}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          const el = event.target as HTMLElement
+          el.focus({ preventScroll: true })
+          el.scrollIntoView?.({ block: 'nearest' })
+        }}
+      >
+        {error ? (
+          <DialogHeader>
+            <DialogTitle role="alert" className="text-lg">
+              {error}
+            </DialogTitle>
+            <DialogDescription className="sr-only">{strings.common.back}</DialogDescription>
+          </DialogHeader>
+        ) : delivering ? (
+          <>
+            <DialogTitle className="sr-only">{strings.landing.delibird}</DialogTitle>
+            <DialogDescription className="sr-only">{strings.common.loading}</DialogDescription>
+            <div aria-hidden className="letter-lines flex-1" />
+            {!arrived && (
+              <div className="absolute top-1/2 left-1/2 size-24 -translate-1/2 scale-150">
+                <SpriteShadow
+                  src={assets.delibird}
+                  animationClassName="shadow-delibird delibird-loop"
+                />
+                <PixelImage
+                  src={assets.delibird}
+                  alt={strings.landing.delibird}
+                  {...spriteSize.pokemon}
+                  scale={1}
+                  loading="eager"
+                  className="delibird-hop delibird-loop relative"
+                />
+              </div>
+            )}
+          </>
+        ) : (
+          children
+        )}
+      </Dialog.Content>
+    </Dialog.Root>
+  )
+  if (!slot || !actions) return null
+  return (
+    <>
+      {createPortal(
+        <>
+          {paper}
+          {!error && !pending && (
+            <TypingDialog as="p" text={strings.letterSave.prompt} className="shrink-0" />
+          )}
+        </>,
+        slot,
       )}
-    </ContentDialog>
+      {createPortal(
+        <PixelButton
+          type="button"
+          className="order-last"
+          border={pixelBorder.dialog}
+          fill={pixelFill}
+          onClick={() => close()}
+        >
+          {strings.common.back}
+        </PixelButton>,
+        actions,
+      )}
+    </>
   )
 }
 
@@ -40,8 +131,9 @@ export function LetterDialog({ onClose, placeholder, className, children }: Lett
 export function LetterBody({ children }: { children: ReactNode }) {
   return (
     <DialogDescription
+      tabIndex={0}
       ref={scrollFog}
-      className="scroll-fog min-h-0 w-full overflow-y-auto text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text [--fog-size:40px]"
+      className="letter-lines scroll-fog min-h-0 w-full overflow-y-auto overscroll-contain text-left text-base leading-relaxed break-words whitespace-pre-wrap text-foreground select-text [--fog-size:16px]"
     >
       {children}
     </DialogDescription>
@@ -49,5 +141,5 @@ export function LetterBody({ children }: { children: ReactNode }) {
 }
 
 export function LetterDate({ value }: { value: string }) {
-  return <p className="self-end text-xs text-muted-foreground">{formatDateTime(value)}</p>
+  return <p className="text-right text-xs text-muted-foreground">{formatDateTime(value)}</p>
 }

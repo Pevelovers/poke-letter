@@ -18,6 +18,7 @@ interface PublicLetterDialogProps {
   dexNo: number
   letterId: number
   nickname: string
+  mine?: boolean
   locked?: boolean
   returnTo: string
   loggedIn: boolean
@@ -30,12 +31,16 @@ export function PublicLetterDialog({
   dexNo,
   letterId,
   nickname,
+  mine,
   locked,
   returnTo,
   loggedIn,
   onClose,
 }: PublicLetterDialogProps) {
-  const letter = useQuery({ ...publicLetterQuery(dexNo, letterId), enabled: !locked })
+  const letter = useQuery({
+    ...publicLetterQuery(dexNo, letterId, loggedIn && !!mine),
+    enabled: !locked,
+  })
   useTrackOnce('reveal_open', { letter_kind: 'public' }, letter.isSuccess)
 
   if (locked || (letter.error instanceof ApiError && letter.error.code === 'LETTER_PRIVATE')) {
@@ -60,31 +65,31 @@ export function PublicLetterDialog({
   )
   return (
     <LetterDialog
+      letterKey={`public:${dexNo}:${letterId}`}
       onClose={onClose}
-      placeholder={{
-        title: letter.isError ? strings.pokemonTree.letterLoadFailed : strings.common.loading,
-        description: strings.pokemonTree.findTitle,
-      }}
+      error={letter.isError ? strings.pokemonTree.letterLoadFailed : undefined}
     >
       {letter.data && !letter.isFetching && !letter.isError && (
         <>
-          <DialogHeader className="flex-row items-center gap-2">
-            <PixelImage
-              src={letter.data.ball.imageUrl}
-              alt={letter.data.ball.name}
-              width={spriteSize.ball.width}
-              height={spriteSize.ball.height}
-              scale={2}
-            />
-            <DialogTitle className="text-lg">
-              {letter.data.mine && (
-                <span aria-hidden className="mr-1 text-primary">
-                  ★
-                </span>
-              )}
-              {strings.pokemonTree.letterFrom(letter.data.nickname)}
-            </DialogTitle>
-          </DialogHeader>
+          <div className="letter-heading">
+            <DialogHeader className="flex-row items-center gap-2">
+              <PixelImage
+                src={letter.data.ball.imageUrl}
+                alt={letter.data.ball.name}
+                width={spriteSize.ball.width}
+                height={spriteSize.ball.height}
+                scale={2}
+              />
+              <DialogTitle className="text-lg">
+                {letter.data.mine && (
+                  <span aria-hidden className="mr-1 text-primary">
+                    ★
+                  </span>
+                )}
+                {strings.pokemonTree.letterFrom(letter.data.nickname)}
+              </DialogTitle>
+            </DialogHeader>
+          </div>
           <LetterBody>{letter.data.content}</LetterBody>
           <LetterDate value={letter.data.createdAt} />
           {/* 이미지 저장은 내가 쓴 편지만 (#151). 다른 사람이 공개한 편지는 저장 버튼 없이 신고만 둔다 */}
@@ -92,15 +97,14 @@ export function PublicLetterDialog({
             <LetterSave
               letter={{
                 kind: 'sent',
+                id: letterId,
                 title: strings.letterSave.to(pokemon.name),
                 subtitle: strings.letterSave.from(letter.data.nickname),
                 content: letter.data.content,
                 date: letter.data.createdAt,
                 imageUrl: pokemon.imageUrl,
               }}
-            >
-              {reportButton}
-            </LetterSave>
+            />
           ) : (
             reportButton
           )}
