@@ -11,7 +11,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param revealAt 메시지 일괄 공개 시각 (POL-RVL-01)
  * @param characterPack 활성 캐릭터 팩 (POL-IP-02)
  * @param notice 공지 배너 문구 (F-OPS-03). 비어 있으면 공지 없음
- * @param lettersCloseAt 개인·포켓몬 트리가 읽기 전용이 되는 시각 (US-09, MR-19). 유나이트 트리는 따로 정한다
+ * @param lettersCloseAt 개인·포켓몬 트리가 읽기 전용이 되는 시각 (US-09, MR-19). 이 시각부터 새 편지·새 트리·새 계정을 받지
+ * 않는다 (POL-END-04, #150). 유나이트 트리는 따로 정한다
  * @param uniteCloseAt 유나이트 작별 트리가 편지 접수를 닫는 시각 (POL-UNI-04, TD-23)
  */
 @ConfigurationProperties("pokeletter.app")
@@ -23,7 +24,7 @@ public record AppProperties(OffsetDateTime revealAt, CharacterPack characterPack
 		return !now.isBefore(revealAt.toInstant());
 	}
 
-	/** {@code 현재 시각 < 읽기 전용 시각}이면 새 편지를 받는다 (US-09). */
+	/** {@code 현재 시각 < 읽기 전용 시각}이면 새 편지·새 트리·새 계정을 받는다 (US-09, #150). */
 	public boolean isAcceptingLetters(Instant now) {
 		return now.isBefore(lettersCloseAt.toInstant());
 	}
