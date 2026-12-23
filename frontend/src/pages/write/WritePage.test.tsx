@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 
 import * as client from '@/api/client'
 import { ApiError } from '@/api/client'
+import type { TreeResponse } from '@/api/types'
 import { emptyDraft, useDraftStore } from '@/stores/messageDraft'
 import { renderRoute } from '@/test/render'
 
@@ -148,6 +149,35 @@ describe('WritePage', () => {
     expect(screen.getByLabelText('편지')).toHaveValue('또 보냄')
     expect(useDraftStore.getState().drafts[TREE_ID]?.content).toBe('또 보냄')
     expect(screen.getByRole('button', { name: '보내기' })).toBeEnabled()
+  })
+
+  it('1/31 이후 작성 주소로 들어오면 트리로 돌려보낸다 (F-OPS-10)', async () => {
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation(async (path, options) => {
+      const response = await original(path, options)
+      return path === `/trees/${TREE_ID}`
+        ? { ...(response as TreeResponse), acceptingLetters: false }
+        : response
+    })
+    const { router } = renderRoute(WRITE)
+
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/t/${TREE_ID}`))
+    expect(await screen.findByRole('button', { name: '편지 남기기' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '보내기' })).not.toBeInTheDocument()
+  })
+
+  it('쓰는 사이 1/31이 지나 거절되면 마감을 안내하고 쓰던 내용을 남긴다 (F-OPS-10)', async () => {
+    setDraft({ nickname: '지우', content: '늦은 편지', characterId: 2500 })
+    interceptSend(async () => {
+      throw new ApiError(403, { code: 'LETTERS_CLOSED', message: '' })
+    })
+    renderRoute(WRITE)
+
+    await userEvent.click(await findSendButton())
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('이제 편지를 보낼 수 없어요')
+    expect(screen.getByLabelText('편지')).toHaveValue('늦은 편지')
+    expect(useDraftStore.getState().drafts[TREE_ID]?.content).toBe('늦은 편지')
   })
 
   it('중복 저장 방지 번호(requestId)를 보내고, 실패 후 다시 보내도 같은 번호를 쓴다', async () => {

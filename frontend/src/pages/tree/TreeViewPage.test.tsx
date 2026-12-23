@@ -122,6 +122,30 @@ describe('TreeViewPage', () => {
     expect(screen.queryByRole('link', { name: '편지 남기기' })).not.toBeInTheDocument()
   })
 
+  it('1/31 이후에도 편지 남기기 버튼은 두고, 누르면 대화상자에 마감 안내를 보여 준다 (F-OPS-10)', async () => {
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation(async (path, options) => {
+      const response = await original(path, options)
+      return path.startsWith('/trees/')
+        ? { ...(response as TreeResponse), acceptingLetters: false }
+        : response
+    })
+    const { router } = renderRoute('/t/demoTree01')
+
+    // 대화상자는 처음부터 있다. 누를 때 새로 생기지 않고 문구만 바뀐다
+    const button = await screen.findByRole('button', { name: '편지 남기기' })
+    expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(
+      '마음을 전하세요 친구에게, 모험을 함께한 동료에게',
+    )
+    await userEvent.click(button)
+
+    expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(
+      strings.common.writingClosed,
+    )
+    expect(screen.queryByRole('link', { name: '편지 남기기' })).not.toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/t/demoTree01')
+  })
+
   it('없는 트리면 안내와 내 트리 만들기 버튼을 보여 준다', async () => {
     vi.spyOn(client, 'apiRequest').mockRejectedValue(
       new ApiError(404, { code: 'TREE_NOT_FOUND', message: '트리를 찾을 수 없어요.' }),

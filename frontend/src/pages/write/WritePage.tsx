@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Navigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { track } from '@/lib/analytics'
@@ -30,6 +31,7 @@ import {
 import { LetterForm } from '@/components/message/LetterForm'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
 import { spriteSize } from '@/config/assets'
+import { LETTERS_CLOSE_AT } from '@/config/season'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRandomInit } from '@/hooks/useRandomInit'
@@ -131,6 +133,8 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
         setFormError(strings.write.tooManyRequests(error.retryAfterSeconds))
       } else if (error instanceof ApiError && error.code === 'TREE_FULL') {
         setFormError(strings.write.treeFull)
+      } else if (error instanceof ApiError && error.code === 'LETTERS_CLOSED') {
+        setFormError(strings.write.lettersClosed)
       } else {
         setFormError(strings.write.failed)
       }
@@ -159,6 +163,12 @@ export function WritePage({ treeId, onBack, onSent }: WritePageProps) {
   useRandomInit(canPick ? balls?.balls : undefined, ball, (picked) =>
     update(treeId, { ballId: picked.ballId }),
   )
+
+  // 1/31 이후에는 작성 화면에 들어오지 못하게 트리로 돌려보낸다 (포켓몬 편지와 같다, F-OPS-10).
+  // 쓰던 내용은 기기에 그대로 남는다
+  if (now.getTime() >= LETTERS_CLOSE_AT || tree?.acceptingLetters === false) {
+    return <Navigate to="/t/$treeId" params={{ treeId }} replace />
+  }
 
   // 모든 칸이 채워져야 보낼 수 있다. 공백만 있는 입력은 빈 것으로 본다
   const incomplete =
