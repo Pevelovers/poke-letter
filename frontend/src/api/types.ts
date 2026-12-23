@@ -105,6 +105,8 @@ interface TreeBase {
   ownerNickname: string
   isOwner: boolean
   revealed: boolean
+  /** 1/31 이후 읽기 전용이면 false. 버튼은 그대로 두고 누르면 마감 안내를 보여 준다 (F-OPS-10) */
+  acceptingLetters: boolean
   full: boolean
   hideMessageCount: boolean
   /** 트리 주인이 연 답장의 포켓몬, openedAt 오름차순 */

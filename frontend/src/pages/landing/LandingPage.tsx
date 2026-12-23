@@ -42,9 +42,16 @@ type FriendGuide = 'off' | 'typing' | 'shown'
  * `/` 랜딩. 그림(장면)은 위에 두고, 아래의 대화상자와 버튼만 단계마다 바뀐다. 단계는 주소(`?step=`)에 남긴다.
  * 처음(편지 보내기/받기) → 편지 보내기(친구/포켓몬/유나이트).
  * "친구"는 단계가 아니다: 누르면 같은 화면에서 대화상자 문구만 안내로 바뀌고, 다 나온 뒤 5초 뒤에 질문으로 돌아간다.
- * 남은 날(D-day)은 헤더에 있다
+ * 남은 날(D-day)은 헤더에 있다.
+ * `signupClosed`면 1/31 이후 새 계정으로 로그인하려다 돌아온 것이다. 대화상자에 가입 마감 안내를 보여 주고 주소의 표시는 지운다 (F-ACC-08)
  */
-export function LandingPage({ step }: { step?: LandingStep }) {
+export function LandingPage({
+  step,
+  signupClosed = false,
+}: {
+  step?: LandingStep
+  signupClosed?: boolean
+}) {
   const now = useNow(1000)
   const christmas = now.getTime() >= Date.parse('2026-12-25T00:00:00+09:00')
   const { data: config } = useQuery(configQuery)
@@ -55,6 +62,14 @@ export function LandingPage({ step }: { step?: LandingStep }) {
   const [friend, setFriend] = useState<FriendGuide>('off')
   // 다른 단계로 가면 친구 안내는 끝낸다 (돌아왔을 때 다시 나타나지 않게)
   if (friend !== 'off' && step !== 'send') setFriend('off')
+  // 가입 마감 안내는 다른 단계로 가거나 "친구"를 누를 때까지 보여 준다
+  const [signupGuide, setSignupGuide] = useState(signupClosed ? { step } : null)
+  if (signupGuide && signupGuide.step !== step) setSignupGuide(null)
+  const navigate = useNavigate()
+  useEffect(() => {
+    // 새로고침하거나 주소를 공유해도 안내가 다시 나오지 않게, 읽은 뒤 바로 지운다
+    if (signupClosed) void navigate({ to: '/', search: { step }, replace: true })
+  }, [signupClosed, step, navigate])
 
   // 안내 문구가 다 나오면 5초 동안 보여 주고 질문으로 돌아간다
   useEffect(() => {
@@ -86,13 +101,15 @@ export function LandingPage({ step }: { step?: LandingStep }) {
   const closed = now.getTime() >= LETTERS_CLOSE_AT
   const text =
     snowMessage ??
-    (friend !== 'off'
-      ? closed
-        ? strings.common.writingClosed
-        : strings.landing.friendGuide
-      : step === 'send'
-        ? strings.landing.askRecipient
-        : strings.landing.headline)
+    (signupGuide
+      ? strings.landing.signupClosed
+      : friend !== 'off'
+        ? closed
+          ? strings.common.writingClosed
+          : strings.landing.friendGuide
+        : step === 'send'
+          ? strings.landing.askRecipient
+          : strings.landing.headline)
   // 눈 문구가 나오는 동안에는 안내 시간을 세지 않는다 (눈 문구가 끝나고 안내가 다 나온 뒤부터 센다)
   const handleTyped = () => {
     if (!snowMessage && friend === 'typing') setFriend('shown')
@@ -126,7 +143,10 @@ export function LandingPage({ step }: { step?: LandingStep }) {
       )}
       <LandingButtons
         step={step}
-        onFriend={() => setFriend((value) => (value === 'off' ? 'typing' : value))}
+        onFriend={() => {
+          setSignupGuide(null)
+          setFriend((value) => (value === 'off' ? 'typing' : value))
+        }}
       />
     </PageLayout>
   )

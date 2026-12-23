@@ -26,6 +26,22 @@ describe('LandingPage', () => {
     expect(screen.getByText(/pokeletter\.contact@gmail\.com/)).toBeInTheDocument()
   })
 
+  it('1/31 이후 새 계정으로 로그인하다 돌아오면 가입 마감을 안내하고 주소의 표시를 지운다 (F-ACC-08)', async () => {
+    const { router } = renderRoute('/?loginError=signup-closed')
+
+    await waitFor(() =>
+      expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(
+        '새 계정은 만들 수 없는 듯하다...',
+      ),
+    )
+    await waitFor(() => expect(router.state.location.search).toEqual({}))
+    // 다른 단계로 가면 안내는 사라진다
+    await userEvent.click(screen.getByRole('link', { name: '편지 보내기' }))
+    expect(screen.getByTestId('typed-text').parentElement).not.toHaveTextContent(
+      '새 계정은 만들 수 없는 듯하다...',
+    )
+  })
+
   it('처음 화면에는 편지 보내기·편지 받기 두 버튼이 있다', async () => {
     renderRoute('/')
 

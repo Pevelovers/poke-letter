@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { PokemonPeekDialog } from '@/components/tree/PokemonPeekDialog'
 import { CompanionTreeScene } from '@/components/tree/CompanionTreeScene'
 import { SCENE_DIALOG_INSET } from '@/lib/tree-geometry'
+import { LETTERS_CLOSE_AT } from '@/config/season'
 import { strings } from '@/config/strings'
 import { pickCompanions } from '@/lib/companions'
 import { useNow } from '@/hooks/useNow'
@@ -24,12 +25,18 @@ import { useRevealRefetch } from '@/hooks/useRevealRefetch'
 export function TreeViewPage({ treeId }: { treeId: string }) {
   const [page, setPage] = useState(0)
   const [peek, setPeek] = useState<Decoration | null>(null)
+  // 마감 뒤 "편지 남기기"를 누르면 장면 아래 대화상자에 마감 안내를 보여 준다 (F-OPS-10)
+  const [showClosed, setShowClosed] = useState(false)
   const now = useNow()
   const { data: config } = useQuery(configQuery)
   const tree = useQuery({ ...treeQuery(treeId, page), placeholderData: keepPreviousData })
   useRevealRefetch(config?.revealAt, tree.data?.revealed)
   useTrackOnce('error_view', { error_code: 'TREE_FULL' }, tree.data?.full === true)
   const companions = pickCompanions(treeId, tree.data?.companions, config?.characterPack)
+  // 서버가 읽기 전용이라고 하거나 마감 시각이 지났으면 편지를 받지 않는다
+  const closed =
+    tree.data !== undefined &&
+    (tree.data.acceptingLetters === false || now.getTime() >= LETTERS_CLOSE_AT)
 
   if (tree.error instanceof ApiError && tree.error.status === 404) {
     return <TreeNotFound />
@@ -52,12 +59,17 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
       // 제목·디데이·장식 수는 두지 않고 화면 읽기용 제목만 남긴다
       {...(tree.data && {
         sceneZoom: true,
-        sceneBottomInset: companions.length ? SCENE_DIALOG_INSET : undefined,
+        // 장면 아래 대화상자가 늘 있어 그만큼 배경을 늘린다
+        sceneBottomInset: SCENE_DIALOG_INSET,
         scene: (
           <CompanionTreeScene
+            defaultText={strings.landing.headline}
             decorations={tree.data.decorations}
             // 트리 주인이 답장을 연 포켓몬이 트리 옆을 걷는다. 방문자도 본다 (POL-CMP-08·09)
             companions={companions}
+            showClosed={showClosed}
+            // 포켓몬을 누르면 마감 안내 대신 그 포켓몬의 대사를 보여 준다
+            onCompanionPress={() => setShowClosed(false)}
             now={now}
             pager={tree.data.page && { page: tree.data.page, onPageChange: setPage }}
             // 공개 후 볼을 누르면 담긴 포켓몬을 보여 준다. 내용은 주인만 읽는다 (#72)
@@ -77,7 +89,12 @@ export function TreeViewPage({ treeId }: { treeId: string }) {
             <PokemonPeekDialog decoration={peek} onClose={() => setPeek(null)} />
           )}
 
-          {tree.data.full ? (
+          {closed ? (
+            // 마감 뒤에도 버튼은 그대로 두고, 누르면 지금은 보낼 수 없다고 알려 준다 (포켓몬 트리와 같다)
+            <PixelActionButton onClick={() => setShowClosed(true)}>
+              {strings.treeView.leaveMessage}
+            </PixelActionButton>
+          ) : tree.data.full ? (
             // 가득 찬 트리는 버튼 대신 안내만 보여 준다 (D-03, F-TRE-09)
             <p className="rounded-xl bg-muted py-4 text-center font-medium">
               {strings.treeView.full}

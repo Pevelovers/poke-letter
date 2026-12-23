@@ -74,6 +74,8 @@ export const strings = {
     back: '뒤로',
     /** 친구 단계: 친구 트리는 친구가 준 링크로만 들어간다 */
     friendGuide: '친구가 보내 준 링크로 들어오면\n바로 편지를 쓸 수 있어!',
+    /** 1/31 이후 계정이 없는 사람이 로그인했을 때 (`?loginError=signup-closed`, F-ACC-08) */
+    signupClosed: '편지 쓰기가 끝나서\n새 계정은 만들 수 없는 듯하다...',
   },
   /**
    * 개인정보 처리방침 (SCR-08, F-OPS-02, POL-PRV-01~07). 시행 전에 사람이 법령 의무를 확인한다 (POL-PRV-06).
@@ -446,6 +448,8 @@ export const strings = {
     privacyCheck: '개인정보 처리방침을 확인했어요 (필수)',
     privacyView: '보기',
     inappropriateNickname: '사용할 수 없는 표현이 있어요. 다른 닉네임을 입력해 주세요.',
+    /** 1/31 이후 트리를 만들려고 할 때 장면 대화상자에 보여 준다 (403 TREE_CREATION_CLOSED, F-OPS-10) */
+    treeCreationClosed: '더이상 트리를 만들 수 없는 듯하다...',
     share: '공유하기',
     shareTitle: (name: string) => `${name}에 마음을 남겨주세요`,
     copied: '링크를 복사했어요',
@@ -488,6 +492,8 @@ export const strings = {
     tooManyRequests: (seconds?: number) =>
       seconds ? `잠시 후 다시 보내 주세요 (${seconds}초)` : '잠시 후 다시 보내 주세요.',
     treeFull: '그사이 트리가 가득 찼어요. 쓰던 내용은 이 기기에 남아 있어요.',
+    /** 쓰는 사이 1/31이 지나 편지를 받지 않을 때 (403 LETTERS_CLOSED, F-OPS-10) */
+    lettersClosed: '이제 편지를 보낼 수 없어요. 쓰던 내용은 이 기기에 남아 있어요.',
     failed: '전송하지 못했어요. 다시 시도해 주세요.',
   },
   sent: {

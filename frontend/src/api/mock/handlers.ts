@@ -157,6 +157,12 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     'POST',
     /^\/trees$/,
     (state, _params, body): CreateTreeResponse => {
+      if (appNow().getTime() >= LETTERS_CLOSE_AT) {
+        throw new ApiError(403, {
+          code: 'TREE_CREATION_CLOSED',
+          message: '새 트리는 만들 수 없어요.',
+        })
+      }
       const provider = state.provider ?? 'kakao'
       const existing = findOwnedTree({ ...state, provider })
       const nickname = (body as CreateTreeRequest).nickname.trim()
@@ -248,6 +254,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
           isOwner,
           hideMessageCount,
           revealed,
+          acceptingLetters: appNow().getTime() < LETTERS_CLOSE_AT,
           full: tree.messages.length >= MAX_MESSAGES,
           companions: companionsOf(state, isOwner),
           decorations: Array.from({ length: PAGE_SIZE }, () => ({
@@ -261,6 +268,7 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
         hideMessageCount,
         isOwner,
         revealed,
+        acceptingLetters: appNow().getTime() < LETTERS_CLOSE_AT,
         messageCount: tree.messages.length,
         full: tree.messages.length >= MAX_MESSAGES,
         decorations: [...tree.messages]
@@ -293,6 +301,9 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
     'POST',
     /^\/trees\/([A-Za-z0-9]{10})\/messages$/,
     (state, [treeId], body): CreateMessageResponse => {
+      if (appNow().getTime() >= LETTERS_CLOSE_AT) {
+        throw new ApiError(403, { code: 'LETTERS_CLOSED', message: 'LETTERS_CLOSED' })
+      }
       const request = body as CreateMessageRequest
       const tree = state.trees[treeId] ?? {
         treeId,
