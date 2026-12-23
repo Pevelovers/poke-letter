@@ -10,6 +10,7 @@ import { ContentDialog } from '@/components/common/ContentDialog'
 import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { strings } from '@/config/strings'
+import { isMobileDevice } from '@/lib/device'
 import { letterFileName, letterPng, SpriteLoadError, type LetterImage } from '@/lib/letter-image'
 
 const copy = strings.letterSave
@@ -50,9 +51,11 @@ type State =
   | { status: 'ready'; url: string; file: File }
 
 /**
- * 편지 이미지 미리보기. 모바일에서 저장하는 길을 셋 둔다:
- * 기기 공유(iOS·Android에서 "이미지 저장"), 파일 내려받기, 이미지 길게 눌러 저장.
- * 앱 안 브라우저처럼 내려받기가 막혀도 길게 눌러 저장할 수 있게 안내한다
+ * 편지 이미지 미리보기. "이미지 내려받기"는 기기마다 다르게 저장한다:
+ * - 모바일: 기기 공유창을 연다 (iOS "이미지 저장", Android "사진에 저장" 등). 파일 공유를 못 하는 브라우저
+ *   (카카오톡 같은 앱 안 브라우저, HTTPS가 아닌 주소)와 공유가 실패한 뒤에는 파일 내려받기로 바꾼다
+ * - PC: 파일로 내려받는다. PC 브라우저가 공유를 지원해도 공유창을 열지 않는다
+ * 어디서든 미리보기 이미지를 길게 눌러(오른쪽 클릭) 저장할 수도 있다
  */
 function LetterImageDialog({ letter, onClose }: { letter: LetterImage; onClose: () => void }) {
   const [attempt, setAttempt] = useState(0)
@@ -97,6 +100,7 @@ function LetterImageDialog({ letter, onClose }: { letter: LetterImage; onClose: 
   const canShare =
     !shareFailed &&
     state.status === 'ready' &&
+    isMobileDevice() &&
     typeof navigator.share === 'function' &&
     navigator.canShare?.({ files: [state.file] }) === true
 

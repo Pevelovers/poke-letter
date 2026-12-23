@@ -15,6 +15,11 @@ vi.mock('@/lib/letter-image', async (importOriginal) => {
 
 const letterPng = vi.mocked(letterImage.letterPng)
 
+const IPHONE_SAFARI =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+const WINDOWS_CHROME =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+
 beforeEach(() => {
   letterPng.mockResolvedValue(new Blob(['png'], { type: 'image/png' }))
   URL.createObjectURL = vi.fn(() => 'blob:letter')
@@ -117,18 +122,48 @@ describe('내 트리의 보낸 편지 탭 (#151)', () => {
     )
   })
 
-  it('파일 공유를 지원하면 내려받기에서 PNG를 공유하고 취소 시 미리보기를 유지한다', async () => {
-    const share = vi
-      .fn()
-      .mockRejectedValueOnce(new DOMException('cancel', 'AbortError'))
-      .mockRejectedValueOnce(new Error('failed'))
-    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, share, canShare: () => true })
+  it('PC는 공유를 지원해도 공유창 없이 파일로 내려받는다', async () => {
+    const share = vi.fn()
+    vi.stubGlobal('navigator', {
+      userAgent: WINDOWS_CHROME,
+      maxTouchPoints: 0,
+      share,
+      canShare: () => true,
+    })
     try {
       await owner()
       localStorage.setItem('pokeletter:mock-revealed', 'true')
       renderRoute('/me?tab=sent')
       await userEvent.click(await screen.findByRole('button', { name: /피카츄에게 보낸 편지/ }))
       await userEvent.click(await screen.findByRole('button', { name: '이미지로 저장' }))
+      const download = await screen.findByRole('link', { name: '이미지 내려받기' })
+      expect(download).toHaveAttribute('href', 'blob:letter')
+      expect(download.getAttribute('download')).toMatch(/\.png$/)
+      expect(screen.queryByText(/공유창/)).not.toBeInTheDocument()
+      expect(share).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('모바일은 내려받기에서 기기 공유창으로 PNG를 넘기고 취소 시 미리보기를 유지한다', async () => {
+    const share = vi
+      .fn()
+      .mockRejectedValueOnce(new DOMException('cancel', 'AbortError'))
+      .mockRejectedValueOnce(new Error('failed'))
+    vi.stubGlobal('navigator', {
+      userAgent: IPHONE_SAFARI,
+      maxTouchPoints: 5,
+      share,
+      canShare: () => true,
+    })
+    try {
+      await owner()
+      localStorage.setItem('pokeletter:mock-revealed', 'true')
+      renderRoute('/me?tab=sent')
+      await userEvent.click(await screen.findByRole('button', { name: /피카츄에게 보낸 편지/ }))
+      await userEvent.click(await screen.findByRole('button', { name: '이미지로 저장' }))
+      expect(await screen.findByText(/공유창에서 이미지 저장/)).toBeInTheDocument()
       const download = await screen.findByRole('button', { name: '이미지 내려받기' })
       await userEvent.click(download)
       expect(share).toHaveBeenCalledWith({
