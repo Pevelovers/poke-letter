@@ -557,7 +557,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 - 숨긴 편지는 넣지 않는다. 편지 열기가 숨긴 편지를 작성자에게도 `404`로 주는 것과 같다
 - 나만 보기 설정(POL-PUB-14)과 상관없이 모두 넣는다. 작성자 본인이기 때문이다
 - 보낸 사람 닉네임은 없다. 계정 닉네임이라 `GET /me`의 `nickname`과 같다 (MR-01)
-- 에러: `400 INVALID_INPUT`(`page` 음수), `401 UNAUTHORIZED`, `403 NOT_REVEALED`(2026-12-25 00:00 KST 전, 편지 열기와 같음)
+- 에러: `400 INVALID_INPUT`(`page` 음수), `401 UNAUTHORIZED`(비로그인 또는 탈퇴 계정의 남은 세션), `403 NOT_REVEALED`(2026-12-25 00:00 KST 전, 편지 열기와 같음)
 
 ### `POST /pokemon-trees/{dexNo}/letters` — 편지 쓰기 (로그인, CSRF)
 
@@ -759,7 +759,7 @@ JSON API가 아니다. 리버스 프록시가 `/t/*` 요청을 백엔드로 넘�
 | `POST /trees/{id}/messages` | ✓ | | | |
 | `GET /trees/{id}/messages`, `.../{messageId}` | | | ✓ | ✓ |
 | `DELETE /trees/{id}/messages/{messageId}` | | | ✓ | |
-| `GET /trees/{id}/messages/export` | | | ✓ | ✓ |
+| `GET /me/public-letters` | | ✓ | | ✓ |
 | `GET /pokemon-trees`, `GET /pokemon-trees/popular`, `GET /pokemon-trees/{dexNo}`, `GET /landing` | ✓ | | | |
 | `GET /pokemon-trees/{dexNo}/letters/{letterId}` | 공개 선택한 편지만 | | | ✓ |
 | `POST /pokemon-trees/{dexNo}/letters`, `POST /public-letters/{id}/reports` | | ✓ | | |
