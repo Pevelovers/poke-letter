@@ -156,6 +156,54 @@ describe('MyTreePage', () => {
     expect(input).toHaveValue('나쁜 닉네임')
   })
 
+  it('1/31 이후 트리를 만들려고 하면 대화상자에 더이상 만들 수 없다고 안내한다 (F-OPS-10)', async () => {
+    renderRoute('/me')
+    const input = await screen.findByLabelText('닉네임')
+    const original = client.apiRequest
+    vi.spyOn(client, 'apiRequest').mockImplementation((path, options) =>
+      path === '/trees'
+        ? Promise.reject(
+            new ApiError(403, {
+              code: 'TREE_CREATION_CLOSED',
+              message: '새 트리는 만들 수 없어요.',
+            }),
+          )
+        : original(path, options),
+    )
+
+    await userEvent.type(input, '늦은지우')
+    await userEvent.click(screen.getByRole('button', { name: '확인' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /개인정보 처리방침을 확인했어요/ }))
+    await userEvent.click(screen.getByRole('button', { name: /의 트리 만들기/ }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(
+        '더이상 트리를 만들 수 없는 듯하다...',
+      ),
+    )
+    // 입력 칸 아래에 따로 안내하지 않고, 더 입력할 수 없게 입력 칸을 숨긴다
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('닉네임')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '탈퇴하기' })).toBeInTheDocument()
+  })
+
+  it('1/31 이후 트리가 없으면 처음부터 대화상자로 안내하고 입력 칸은 숨기되 탈퇴는 남긴다 (F-OPS-10)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2027-01-31T00:00:00+09:00'))
+    try {
+      renderRoute('/me')
+
+      expect(await screen.findByRole('button', { name: '탈퇴하기' })).toBeInTheDocument()
+      expect(screen.getByTestId('typed-text').parentElement).toHaveTextContent(
+        '더이상 트리를 만들 수 없는 듯하다...',
+      )
+      expect(screen.queryByLabelText('닉네임')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /트리 만들기/ })).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('탈퇴 확인 창에서 취소하면 아무것도 바뀌지 않는다', async () => {
     const spy = vi.spyOn(client, 'apiRequest')
     const { router } = renderRoute('/me')

@@ -16,9 +16,10 @@ const NICKNAME_MAX = 10
 
 /**
  * 트리 주인 닉네임을 받아 트리를 만든다 (F-TRE-01, US-01, POL-TRE-02).
- * 로그인했는데 트리가 없으면 첫 로그인으로 보고, 개인정보 처리방침 확인을 받아야 만들 수 있다
+ * 로그인했는데 트리가 없으면 첫 로그인으로 보고, 개인정보 처리방침 확인을 받아야 만들 수 있다.
+ * 1/31 이후라 서버가 거절하면 입력 칸 아래가 아니라 장면 대화상자로 알리도록 `onClosed`를 부른다
  */
-export function CreateTreeForm() {
+export function CreateTreeForm({ onClosed }: { onClosed?: () => void }) {
   const queryClient = useQueryClient()
   const [nickname, setNickname] = useState('')
   // 확인 버튼으로 검사를 통과한 상태. 닉네임을 고치면 다시 확인받는다
@@ -39,6 +40,8 @@ export function CreateTreeForm() {
       if (cause instanceof ApiError && cause.code === 'INAPPROPRIATE_NICKNAME') {
         setError(strings.me.inappropriateNickname)
         setConfirmed(false)
+      } else if (cause instanceof ApiError && cause.code === 'TREE_CREATION_CLOSED') {
+        onClosed?.()
       } else if (cause instanceof ApiError && cause.code === 'TREE_ALREADY_EXISTS') {
         void queryClient.invalidateQueries({ queryKey: queryKeys.me })
       } else {

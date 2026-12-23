@@ -22,6 +22,7 @@ import { ReplyDialog } from '@/components/tree/ReplyDialog'
 import { ShareButton } from '@/components/tree/ShareButton'
 import { CompanionTreeScene } from '@/components/tree/CompanionTreeScene'
 import { FittedTreeScene } from '@/components/tree/FittedTreeScene'
+import { LETTERS_CLOSE_AT } from '@/config/season'
 import { strings } from '@/config/strings'
 import { useNow } from '@/hooks/useNow'
 import { useRevealRefetch } from '@/hooks/useRevealRefetch'
@@ -36,6 +37,10 @@ export function MyTreePage({ tab }: { tab?: 'sent' }) {
   const now = useNow()
   const me = useQuery(meQuery)
   const provider = me.data?.provider
+  // 1/31 이후에는 트리를 만들 수 없다 (F-OPS-10). 계정만 있고 트리가 없는 사람이 입력을 다 하고서야 거절당하지 않게,
+  // 처음부터 장면 대화상자에 안내하고 입력 칸을 숨긴다. 열어 둔 사이 마감돼 서버가 거절해도 같게 보여 준다
+  const [rejectedByServer, setRejectedByServer] = useState(false)
+  const creationClosed = rejectedByServer || now.getTime() >= LETTERS_CLOSE_AT
 
   // 로그인에 성공한 제공자를 기억해 다음 로그인 화면에서 "~로 계속하기"로 보여 준다
   useEffect(() => {
@@ -71,7 +76,10 @@ export function MyTreePage({ tab }: { tab?: 'sent' }) {
         me.data && (
           <div className="flex flex-col gap-3">
             <FittedTreeScene decorations={[]} now={now} />
-            <TypingDialog className="relative z-40" text={strings.me.createDialog} />
+            <TypingDialog
+              className="relative z-40"
+              text={creationClosed ? strings.me.treeCreationClosed : strings.me.createDialog}
+            />
           </div>
         )
       }
@@ -81,7 +89,8 @@ export function MyTreePage({ tab }: { tab?: 'sent' }) {
       {me.data && (
         <>
           <WithdrawalCancelledNotice show={me.data.withdrawalCancelled} />
-          <CreateTreeForm />
+          {/* 로그아웃(헤더)과 탈퇴는 마감 뒤에도 둔다 */}
+          {!creationClosed && <CreateTreeForm onClosed={() => setRejectedByServer(true)} />}
           <WithdrawButton />
         </>
       )}
@@ -252,7 +261,8 @@ function MyTree({
       // 랜딩과 같은 높이의 장면에 트리를 넣고, 들어올 때 배경을 트리 크기만큼 확대한다 (#234).
       // 제공자 표시·제목·디데이·장식 수는 두지 않는다. 화면 읽기용 제목만 남긴다
       sceneZoom
-      sceneBottomInset={companions.length ? SCENE_DIALOG_INSET : undefined}
+      // 트리 장면 아래에는 대화상자가 늘 있어 그만큼 배경을 늘린다. 보낸 편지 탭은 전과 같다
+      sceneBottomInset={!showingSent || companions.length ? SCENE_DIALOG_INSET : undefined}
       scene={
         showingSent ? (
           <SentLetters treeId={tree.treeId} nickname={tree.ownerNickname} />
