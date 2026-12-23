@@ -222,7 +222,8 @@ describe('내 트리의 포켓몬 답장', () => {
     const reply = within(dialog).getByText(/지우, 편지 고마워!/)
     expect(reply).toBeInTheDocument()
     expect(reply).toHaveClass('select-text')
-    expect(within(dialog).queryByRole('button', { name: /삭제/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '이미지로 저장' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: /삭제/ })).not.toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')
     await userEvent.click(await screen.findByRole('button', { name: '나만 보기' }))
@@ -233,6 +234,28 @@ describe('내 트리의 포켓몬 답장', () => {
     expect(
       screen.getByRole('button', { name: '포켓몬 답장', pressed: true }),
     ).not.toHaveAccessibleDescription()
+  })
+
+  it('답장 아래 저장과 뒤로만 표시하고 뒤로 가면 탭을 복원한다', async () => {
+    await ownerWithFriendMessage()
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    renderRoute('/me')
+    await userEvent.click(await screen.findByLabelText(/피카츄의 장식/))
+    await screen.findByRole('button', { name: '이미지로 저장' })
+    expect(
+      screen.getByText(
+        (_, el) => el?.tagName === 'P' && el.textContent === '딜리버드가 편지를 건네줬다!',
+      ),
+    ).toBeInTheDocument()
+    const actions = document.querySelector('.letter-actions')!
+    expect(actions.querySelectorAll('button')).toHaveLength(2)
+    await userEvent.click(screen.getByRole('button', { name: '뒤로' }))
+    expect(screen.queryByRole('dialog', { name: '피카츄의 답장' })).not.toBeInTheDocument()
+    expect(actions).toBeEmptyDOMElement()
+    await userEvent.click(await screen.findByRole('button', { name: '나만 보기' }))
+    expect(
+      await screen.findByRole('button', { name: '포켓몬 답장', pressed: true }),
+    ).toBeInTheDocument()
   })
 
   async function readAndClose() {
@@ -367,6 +390,7 @@ describe('내 트리의 포켓몬 답장', () => {
       }
       await userEvent.click(await screen.findByLabelText(/피카츄의 장식/))
       await screen.findByText('답장을 쓰는 중이야. 조금만 기다려 줘!')
+      expect(screen.queryByRole('button', { name: '이미지로 저장' })).not.toBeInTheDocument()
       expect(screen.getByRole('dialog', { name: '피카츄의 답장' })).toBeInTheDocument()
       expect(spy.mock.calls.filter(([path]) => path.endsWith('/open'))).toHaveLength(
         changed ? 1 : 0,
@@ -382,6 +406,19 @@ describe('내 트리의 포켓몬 답장', () => {
       expect(await screen.findByText('보여 주기')).toBeInTheDocument()
     },
   )
+
+  it('닫았다 다시 읽은 답장은 열기 요청을 반복하지 않는다', async () => {
+    await ownerWithFriendMessage()
+    localStorage.setItem('pokeletter:mock-revealed', 'true')
+    const spy = vi.spyOn(client, 'apiRequest')
+    renderRoute('/me')
+    await readAndClose()
+    await userEvent.click(await screen.findByRole('button', { name: '나만 보기' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await userEvent.click(await screen.findByLabelText(/피카츄의 장식/))
+    expect(await screen.findByText(/지우, 편지 고마워!/)).toBeInTheDocument()
+    expect(spy.mock.calls.filter(([path]) => path.endsWith('/open'))).toHaveLength(1)
+  })
 
   it('답장을 불러오지 못하면 닫아도 묻지 않는다', async () => {
     await ownerWithFriendMessage()

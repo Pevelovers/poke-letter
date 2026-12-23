@@ -21,29 +21,29 @@ export function UniteLetterDialog({ letterId, loggedIn, onClose }: UniteLetterDi
 
   return (
     <LetterDialog
+      letterKey={`unite:${letterId}`}
       onClose={onClose}
       className="items-center"
-      placeholder={{
-        title: letter.isError ? strings.unite.loadFailed : strings.common.loading,
-        description: strings.unite.title,
-      }}
+      error={letter.isError ? strings.unite.loadFailed : undefined}
     >
       {letter.data && (
         <>
-          <PixelImage
-            src={letter.data.uniteCharacter.imageUrl}
-            alt={letter.data.uniteCharacter.name}
-            width={128}
-            height={128}
-            scale={1}
-            smooth
-            className="max-h-32 w-auto object-contain"
-          />
-          <DialogHeader>
-            <DialogTitle className="text-lg">
-              {strings.unite.letterFrom(letter.data.nickname)}
-            </DialogTitle>
-          </DialogHeader>
+          <div className="letter-heading">
+            <PixelImage
+              src={letter.data.uniteCharacter.imageUrl}
+              alt={letter.data.uniteCharacter.name}
+              width={128}
+              height={128}
+              scale={1}
+              smooth
+              className="max-h-14 max-w-14 object-contain"
+            />
+            <DialogHeader>
+              <DialogTitle className="text-lg">
+                {strings.unite.letterFrom(letter.data.nickname)}
+              </DialogTitle>
+            </DialogHeader>
+          </div>
           <LetterBody>{letter.data.content}</LetterBody>
           <LetterDate value={letter.data.createdAt} />
           <ReportButton

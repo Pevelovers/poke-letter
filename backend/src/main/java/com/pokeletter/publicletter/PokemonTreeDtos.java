@@ -96,6 +96,21 @@ public final class PokemonTreeDtos {
 	}
 
 	/**
+	 * {@code GET /api/v1/me/public-letters} 응답 (#406). 내가 보낸 포켓몬 편지, 최근 것부터 10통씩.
+	 */
+	public record MyLettersView(List<MyLetterView> letters, PageInfo page) {
+	}
+
+	/**
+	 * 내가 보낸 편지 하나. 보낸 사람은 나라서 닉네임은 없다 ({@code GET /me}의 {@code nickname}).
+	 *
+	 * @param pokemon 받는 포켓몬 (기본 폼)
+	 * @param createdAt 보낸 시각, ISO-8601 KST ({@code +09:00})
+	 */
+	public record MyLetterView(long letterId, PokemonView pokemon, String content, BallView ball, String createdAt) {
+	}
+
+	/**
 	 * @param number 0부터
 	 * @param size 페이지당 장식 수 (10)
 	 */

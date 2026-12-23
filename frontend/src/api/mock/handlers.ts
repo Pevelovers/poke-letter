@@ -11,6 +11,7 @@ import type {
   LoginProvider,
   LandingResponse,
   MeResponse,
+  MyPublicLettersResponse,
   OwnerMessageResponse,
   PokemonTreeResponse,
   PokemonTreesResponse,
@@ -473,6 +474,40 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       return { ...decoration, content: letter.content }
     },
   ],
+  [
+    'GET',
+    /^\/me\/public-letters$/,
+    (state, _params, _body, query): MyPublicLettersResponse => {
+      if (state.loggedOut) {
+        throw new ApiError(401, { code: 'UNAUTHORIZED', message: '로그인이 필요해요' })
+      }
+      if (!isMockRevealed(REVEAL_AT))
+        throw new ApiError(403, {
+          code: 'NOT_REVEALED',
+          message: '편지는 12월 25일에 열 수 있어요.',
+        })
+      // 실제 서버처럼 내가 쓴 편지만 최근 것부터 10통씩 준다. 로그인 버튼을 누르지 않았으면 카카오로 본다 (GET /me와 같음)
+      const viewer = { ...state, provider: state.provider ?? 'kakao' }
+      const mine = publicLettersOf(state)
+        .filter((letter) => isMine(letter, viewer))
+        .toSorted(
+          (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.letterId - a.letterId,
+        )
+      const page = Number(query.get('page') ?? 0)
+      return {
+        letters: mine
+          .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+          .map(({ letterId, dexNo, content, ball, createdAt }) => ({
+            letterId,
+            pokemon: pokemonView(dexNo),
+            content,
+            ball,
+            createdAt,
+          })),
+        page: { number: page, size: PAGE_SIZE, totalPages: Math.ceil(mine.length / PAGE_SIZE) },
+      }
+    },
+  ],
   ['POST', /^\/public-letters\/(\d+)\/reports$/, (): undefined => undefined],
   ['POST', /^\/unite-letters\/(\d+)\/reports$/, (): undefined => undefined],
   [
@@ -576,7 +611,9 @@ const routes: Array<[method: string, pattern: RegExp, handler: Handler]> = [
       return {
         dexNo,
         pokemon,
-        text: `${nickname}, 편지 고마워! 메리 크리스마스, 그리고 새해 복 많이 받아. — ${pokemon.name}`,
+        text:
+          state.replyTexts?.[dexNo] ??
+          `${nickname}, 편지 고마워! 메리 크리스마스, 그리고 새해 복 많이 받아. — ${pokemon.name}`,
         repliedAt: REVEAL_AT,
         openedAt,
       }

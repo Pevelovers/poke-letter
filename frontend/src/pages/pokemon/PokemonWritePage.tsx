@@ -106,6 +106,8 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
       const reservedBefore = tree.data?.me?.replyReserved ?? false
       clear(key)
       void queryClient.invalidateQueries({ queryKey: queryKeys.pokemonTrees })
+      // 공개 후에 쓴 편지도 내 트리의 보낸 편지 탭에 바로 보이게 한다
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myPublicLettersAll })
       if (me.data?.tree) {
         void queryClient.invalidateQueries({ queryKey: queryKeys.treeAll(me.data.tree.treeId) })
       }
@@ -318,8 +320,10 @@ export function PokemonWritePage({ dexNo }: { dexNo: number }) {
         openLetter &&
         (data.revealed ? (
           <PublicLetterDialog
+            pokemon={data.pokemon}
             dexNo={dexNo}
             letterId={openLetter.letterId}
+            mine={data.decorations.find((letter) => letter.letterId === openLetter.letterId)?.mine}
             nickname={openLetter.nickname}
             locked={
               data.decorations.find((letter) => letter.letterId === openLetter.letterId)?.locked

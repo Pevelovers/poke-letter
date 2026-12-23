@@ -1,5 +1,6 @@
 import { mockCharacters } from './characters'
-import { loadMockState, saveMockState } from './db'
+import { findOwnedTree, loadMockState, saveMockState } from './db'
+import { friendLetter, pikachuReply, sampleSentLetters } from './letter-samples'
 import {
   DEMO_TREE_ID,
   mockBalls,
@@ -118,18 +119,47 @@ const earlier = <T extends { createdAt: string }>(items: T[], shiftMs: number): 
  * 걸려 랜딩이 그 구간의 편지만 다는 일(예: 10통 중 1개)을 막는다. 앞당기면 구간에 편지가 없어
  * 랜딩은 누적 1등(피카츄 10통)을 10개 꽉 차게 단다 (#260)
  */
-export function seedMockLetters(daysAgo = 0) {
+export function seedMockLetters(daysAgo = 0, includePersonal = false) {
   const state = loadMockState()
   const demo = state.trees[DEMO_TREE_ID]
   const shiftMs = daysAgo * 86_400_000
+  const owner = findOwnedTree(state)
+  const sampleAuthor = includePersonal && owner && state.provider
+  const trees: typeof state.trees = {
+    ...state.trees,
+    [DEMO_TREE_ID]: { ...demo, messages: earlier(demoTreeMessages(), shiftMs) },
+  }
+  let publicLetters = earlier(testPublicLetters, shiftMs)
+  let nextMessageId = Math.max(state.nextMessageId, mockNicknames.length + 1)
+  if (sampleAuthor) {
+    // 미리보기와 시계 도구에서 같은 긴 편지를 사용한다. 기존 개인 트리의 편지는 보존한다.
+    const messages = owner.messages.filter((message) => message.content !== friendLetter)
+    trees[owner.treeId] = {
+      ...owner,
+      messages: [
+        ...messages,
+        {
+          messageId: nextMessageId++,
+          nickname: '웅이',
+          characterId: 1,
+          shiny: false,
+          content: friendLetter,
+          ball: mockBalls[0],
+          createdAt: '2026-12-20T12:00:00+09:00',
+        },
+      ],
+    }
+    publicLetters = [
+      ...publicLetters.filter((letter) => !letter.mine),
+      ...earlier(sampleSentLetters(owner.ownerNickname, sampleAuthor), shiftMs),
+    ]
+  }
   saveMockState({
     ...state,
-    publicLetters: earlier(testPublicLetters, shiftMs),
+    trees,
+    nextMessageId,
+    publicLetters,
+    replyTexts: sampleAuthor ? { ...state.replyTexts, 25: pikachuReply } : state.replyTexts,
     uniteLetters: earlier(testUniteLetters, shiftMs),
-    trees: {
-      ...state.trees,
-      [DEMO_TREE_ID]: { ...demo, messages: earlier(demoTreeMessages(), shiftMs) },
-    },
-    nextMessageId: mockNicknames.length + 1,
   })
 }

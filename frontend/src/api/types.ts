@@ -260,6 +260,22 @@ export interface PublicLetterResponse extends PublicLetterDecoration {
   content: string
 }
 
+/** `GET /me/public-letters`의 편지 하나 (#406). 보낸 사람은 나라서 닉네임이 없다 */
+export interface MyPublicLetter {
+  letterId: number
+  /** 받는 포켓몬 (기본 폼) */
+  pokemon: PokemonView
+  content: string
+  ball: BallView
+  createdAt: string
+}
+
+/** `GET /me/public-letters` 응답. 내가 보낸 포켓몬 편지, 최근 것부터 10통씩 (#406) */
+export interface MyPublicLettersResponse {
+  letters: MyPublicLetter[]
+  page: PageInfo
+}
+
 export interface WritePublicLetterRequest {
   /** 중복 저장 방지 번호 (UUID, POL-PUB-11) */
   requestId: string

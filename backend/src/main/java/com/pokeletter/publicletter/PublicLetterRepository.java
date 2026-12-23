@@ -44,6 +44,19 @@ public interface PublicLetterRepository extends JpaRepository<PublicLetter, Long
 					where l.dexNo = :dexNo and l.hidden = false and a.withdrawnAt is null""")
 	Page<PublicLetter> findVisibleByDexNo(Integer dexNo, Pageable pageable);
 
+	/**
+	 * 내가 쓴 편지 중 숨기지 않은 편지. 최근 편지부터 (#406). 볼을 함께 읽는다. 작성자 본인이 로그인해 있으므로 탈퇴 유예
+	 * 조건은 보지 않는다.
+	 */
+	@Query(value = """
+			select l from PublicLetter l join fetch l.ball
+			where l.author.id = :authorId and l.hidden = false
+			order by l.createdAt desc, l.id desc""",
+			countQuery = """
+					select count(l) from PublicLetter l
+					where l.author.id = :authorId and l.hidden = false""")
+	Page<PublicLetter> findMineNotHidden(Long authorId, Pageable pageable);
+
 	/** 보이는 편지 하나. 작성자와 볼을 함께 읽는다. */
 	@Query("""
 			select l from PublicLetter l join fetch l.author a join fetch l.ball

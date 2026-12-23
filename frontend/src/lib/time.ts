@@ -40,6 +40,7 @@ export function isDaytimeInSeoul(now: Date): boolean {
 
 const dateTimeInSeoul = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
+  year: 'numeric',
   month: 'long',
   day: 'numeric',
   hour: '2-digit',
@@ -47,7 +48,7 @@ const dateTimeInSeoul = new Intl.DateTimeFormat('ko-KR', {
   hourCycle: 'h23',
 })
 
-/** 편지를 쓴 시각을 서울 기준으로 보여 준다. 예: "12월 19일 21:14" */
+/** 편지를 쓴 시각을 서울 기준으로 보여 준다. 예: "2026년 12월 19일 21:14" */
 export function formatDateTime(iso: string): string {
   return dateTimeInSeoul.format(new Date(iso))
 }

@@ -98,8 +98,12 @@ export function PokemonTreeViewPage({ dexNo }: { dexNo: number }) {
           {openLetter &&
             (data.revealed ? (
               <PublicLetterDialog
+                pokemon={data.pokemon}
                 dexNo={dexNo}
                 letterId={openLetter.letterId}
+                mine={
+                  data.decorations.find((letter) => letter.letterId === openLetter.letterId)?.mine
+                }
                 nickname={openLetter.nickname}
                 locked={
                   data.decorations.find((letter) => letter.letterId === openLetter.letterId)?.locked

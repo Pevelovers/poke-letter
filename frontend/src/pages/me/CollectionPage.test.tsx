@@ -60,6 +60,8 @@ describe('받은 포켓몬 보기', () => {
     }
     localStorage.setItem('pokeletter:mock-revealed', 'true')
     renderRoute('/me')
+    // 새 답장이 있어 답장 탭부터 보인다. 받은 포켓몬 보기는 친구 편지 탭에만 있다
+    await userEvent.click(await screen.findByRole('button', { name: '친구 편지' }))
     await userEvent.click(await screen.findByRole('link', { name: '받은 포켓몬 보기' }))
     const regular = (await screen.findByText('피카츄')).closest('li')!
     expect(regular).toHaveTextContent('이슬, 웅이')

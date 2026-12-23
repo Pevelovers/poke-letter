@@ -15,6 +15,8 @@ import com.pokeletter.publicletter.PokemonTreeDtos.BallView;
 import com.pokeletter.publicletter.PokemonTreeDtos.LetterDecoration;
 import com.pokeletter.publicletter.PokemonTreeDtos.LetterView;
 import com.pokeletter.publicletter.PokemonTreeDtos.MyLetterStatus;
+import com.pokeletter.publicletter.PokemonTreeDtos.MyLetterView;
+import com.pokeletter.publicletter.PokemonTreeDtos.MyLettersView;
 import com.pokeletter.publicletter.PokemonTreeDtos.PageInfo;
 import com.pokeletter.publicletter.PokemonTreeDtos.PokemonTreeItem;
 import com.pokeletter.publicletter.PokemonTreeDtos.PokemonTreeList;
@@ -30,6 +32,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -191,6 +194,28 @@ class PokemonTreeService {
 	}
 
 	/**
+	 * 내가 보낸 편지 (#406). 편지 열기와 같이 공개 전에는 {@code 403 NOT_REVEALED}이고, 숨긴 편지는 넣지 않는다. 내 편지라서
+	 * 나만 보기 설정과 상관없이 모두 준다.
+	 */
+	@Transactional(readOnly = true)
+	MyLettersView mine(long userId, int page) {
+		if (!appProperties.isRevealed(clock.instant())) {
+			throw new ApiException(ErrorCode.NOT_REVEALED);
+		}
+		Page<PublicLetter> letters = letterRepository.findMineNotHidden(userId, PageRequest.of(page, PAGE_SIZE));
+		Map<Integer, PokemonView> pokemon = characterRepository
+			.findAllByPackAndFormAndDexNoIn(CharacterPack.POKEMON.id(), BASE_FORM,
+					letters.stream().map(PublicLetter::getDexNo).distinct().toList())
+			.stream()
+			.collect(Collectors.toMap(PackCharacter::getDexNo, PokemonTreeService::toPokemon, (first, second) -> first));
+		return new MyLettersView(letters.stream()
+			.map(letter -> new MyLetterView(letter.getId(),
+					pokemon.computeIfAbsent(letter.getDexNo(), this::pokemon), letter.getContent(),
+					toBall(letter.getBall()), formatKst(letter.getCreatedAt())))
+			.toList(), new PageInfo(page, PAGE_SIZE, letters.getTotalPages()));
+	}
+
+	/**
 	 * 그 종의 기본 폼. 랜딩 인기 트리도 쓴다. 없으면 {@code 404 POKEMON_NOT_FOUND}. 대체 팩 표시(오너먼트로 바꾸기)는
 	 * #74에서 개인 트리 응답과 함께 붙인다. 지금은 포켓몬 팩만 있다.
 	 */
@@ -198,6 +223,10 @@ class PokemonTreeService {
 		PackCharacter character = characterRepository
 			.findFirstByPackAndDexNoAndForm(CharacterPack.POKEMON.id(), dexNo, BASE_FORM)
 			.orElseThrow(() -> new ApiException(ErrorCode.POKEMON_NOT_FOUND));
+		return toPokemon(character);
+	}
+
+	private static PokemonView toPokemon(PackCharacter character) {
 		return new PokemonView(character.getDexNo(), character.getNameKo(), character.getImageUrl(),
 				ShinySprite.urlOf(character.getImageUrl()));
 	}

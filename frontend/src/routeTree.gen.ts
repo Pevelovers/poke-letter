@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as MeCollectionRouteImport } from './routes/me_.collection'
+import { Route as MeLettersRouteImport } from './routes/me_.letters'
 import { Route as PokemonIndexRouteImport } from './routes/pokemon/index'
 import { Route as UniteTreeIndexRouteImport } from './routes/unite-tree/index'
 import { Route as UniteTreeSentRouteImport } from './routes/unite-tree/sent'
@@ -54,6 +55,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const MeCollectionRoute = MeCollectionRouteImport.update({
   id: '/me_/collection',
   path: '/me/collection',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MeLettersRoute = MeLettersRouteImport.update({
+  id: '/me_/letters',
+  path: '/me/letters',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PokemonIndexRoute = PokemonIndexRouteImport.update({
@@ -114,6 +120,7 @@ export interface FileRoutesByFullPath {
   '/me': typeof MeRoute
   '/privacy': typeof PrivacyRoute
   '/me/collection': typeof MeCollectionRoute
+  '/me/letters': typeof MeLettersRoute
   '/unite-tree/sent': typeof UniteTreeSentRoute
   '/pokemon/': typeof PokemonIndexRoute
   '/unite-tree/': typeof UniteTreeIndexRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/me': typeof MeRoute
   '/privacy': typeof PrivacyRoute
   '/me/collection': typeof MeCollectionRoute
+  '/me/letters': typeof MeLettersRoute
   '/unite-tree/sent': typeof UniteTreeSentRoute
   '/pokemon': typeof PokemonIndexRoute
   '/unite-tree': typeof UniteTreeIndexRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/me': typeof MeRoute
   '/privacy': typeof PrivacyRoute
   '/me_/collection': typeof MeCollectionRoute
+  '/me_/letters': typeof MeLettersRoute
   '/unite-tree/sent': typeof UniteTreeSentRoute
   '/pokemon/': typeof PokemonIndexRoute
   '/unite-tree/': typeof UniteTreeIndexRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/privacy'
     | '/me/collection'
+    | '/me/letters'
     | '/unite-tree/sent'
     | '/pokemon/'
     | '/unite-tree/'
@@ -189,6 +199,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/privacy'
     | '/me/collection'
+    | '/me/letters'
     | '/unite-tree/sent'
     | '/pokemon'
     | '/unite-tree'
@@ -207,6 +218,7 @@ export interface FileRouteTypes {
     | '/me'
     | '/privacy'
     | '/me_/collection'
+    | '/me_/letters'
     | '/unite-tree/sent'
     | '/pokemon/'
     | '/unite-tree/'
@@ -226,6 +238,7 @@ export interface RootRouteChildren {
   MeRoute: typeof MeRoute
   PrivacyRoute: typeof PrivacyRoute
   MeCollectionRoute: typeof MeCollectionRoute
+  MeLettersRoute: typeof MeLettersRoute
   UniteTreeSentRoute: typeof UniteTreeSentRoute
   PokemonIndexRoute: typeof PokemonIndexRoute
   UniteTreeIndexRoute: typeof UniteTreeIndexRoute
@@ -280,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/me/collection'
       fullPath: '/me/collection'
       preLoaderRoute: typeof MeCollectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/me_/letters': {
+      id: '/me_/letters'
+      path: '/me/letters'
+      fullPath: '/me/letters'
+      preLoaderRoute: typeof MeLettersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pokemon/': {
@@ -362,6 +382,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeRoute: MeRoute,
   PrivacyRoute: PrivacyRoute,
   MeCollectionRoute: MeCollectionRoute,
+  MeLettersRoute: MeLettersRoute,
   UniteTreeSentRoute: UniteTreeSentRoute,
   PokemonIndexRoute: PokemonIndexRoute,
   UniteTreeIndexRoute: UniteTreeIndexRoute,
