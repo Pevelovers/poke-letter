@@ -1,4 +1,4 @@
-import { queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { apiRequest } from './client'
 import type {
@@ -10,6 +10,7 @@ import type {
   CreateTreeResponse,
   LandingResponse,
   MeResponse,
+  MyPublicLettersResponse,
   OwnerMessageResponse,
   PokemonTreeResponse,
   PokemonTreesResponse,
@@ -44,10 +45,13 @@ export const queryKeys = {
   /** `pokemonTrees`로 시작해 트리 목록을 다시 받을 때 함께 새로 받는다 */
   popularTrees: ['pokemon-trees', 'popular'] as const,
   ownerMessage: (treeId: string, messageId: number) =>
-    ['trees', treeId, 'messages', messageId] as const,
+    ['owner-message', treeId, messageId] as const,
+  reply: (treeId: string, dexNo: number) => ['owner-reply', treeId, dexNo] as const,
   pokemonTree: (dexNo: number, page: number) => ['pokemon-trees', dexNo, page] as const,
   publicLetter: (dexNo: number, letterId: number) =>
     ['pokemon-trees', dexNo, 'letters', letterId] as const,
+  myPublicLettersAll: ['me', 'public-letters'] as const,
+  myPublicLetters: (treeId: string) => ['me', 'public-letters', treeId] as const,
 }
 
 export const configQuery = queryOptions({
@@ -116,13 +120,28 @@ export const pokemonTreeQuery = (dexNo: number, page: number) =>
     queryFn: () => apiRequest<PokemonTreeResponse>(`/pokemon-trees/${dexNo}`, { query: { page } }),
   })
 
-/** 공개 후 편지 하나 열기. 열 때마다 작성자의 현재 설정을 확인한다 */
-export const publicLetterQuery = (dexNo: number, letterId: number) =>
+// 닫은 편지 본문은 5분 뒤 메모리에서 지운다.
+export const letterCache = { staleTime: Infinity, gcTime: 5 * 60_000 }
+
+/** 다른 사람의 편지는 열 때마다 작성자의 현재 공개 설정을 확인한다 */
+export const publicLetterQuery = (dexNo: number, letterId: number, mine: boolean) =>
   queryOptions({
     queryKey: queryKeys.publicLetter(dexNo, letterId),
     queryFn: () => apiRequest<PublicLetterResponse>(`/pokemon-trees/${dexNo}/letters/${letterId}`),
-    staleTime: 0,
-    gcTime: 0,
+    ...(mine ? letterCache : { staleTime: 0, gcTime: 0 }),
+    retry: false,
+  })
+
+/** 내가 보낸 포켓몬 편지 (로그인, 공개 후). 최근 것부터 10통씩 (#406) */
+export const myPublicLettersQuery = (treeId: string) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.myPublicLetters(treeId),
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      apiRequest<MyPublicLettersResponse>('/me/public-letters', { query: { page: pageParam } }),
+    getNextPageParam: ({ page }) =>
+      page.number + 1 < page.totalPages ? page.number + 1 : undefined,
+    staleTime: 60_000,
     retry: false,
   })
 
@@ -164,7 +183,7 @@ export const uniteLetterQuery = (letterId: number) =>
   queryOptions({
     queryKey: queryKeys.uniteLetter(letterId),
     queryFn: () => apiRequest<UniteLetterResponse>(`/unite-tree/letters/${letterId}`),
-    staleTime: Infinity,
+    ...letterCache,
   })
 
 /** 작별 편지 쓰기 (로그인 없음). 같은 requestId로 다시 보내면 처음 편지를 돌려준다 */
@@ -184,7 +203,7 @@ export const ownerMessageQuery = (treeId: string, messageId: number) =>
   queryOptions({
     queryKey: queryKeys.ownerMessage(treeId, messageId),
     queryFn: () => apiRequest<OwnerMessageResponse>(`/trees/${treeId}/messages/${messageId}`),
-    staleTime: Infinity,
+    ...letterCache,
   })
 
 /** 랜딩 인기 트리. 서버가 3시간 구간마다 한 번 세어 고정한다 (POL-LND-01) */

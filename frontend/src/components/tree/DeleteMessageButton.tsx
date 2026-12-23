@@ -6,7 +6,8 @@ import { track } from '@/lib/analytics'
 import { deleteMessage, queryKeys } from '@/api/queries'
 import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { AlertDialogDescription, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { PixelButton } from '@/components/common/PixelButton'
+import { pixelBorder, pixelFill } from '@/components/common/pixel-border'
 import { strings } from '@/config/strings'
 
 interface DeleteMessageButtonProps {
@@ -27,6 +28,7 @@ export function DeleteMessageButton({ treeId, messageId, onDeleted }: DeleteMess
     mutationFn: () => deleteMessage(treeId, messageId),
     onSuccess: async () => {
       track('letter_delete')
+      queryClient.removeQueries({ queryKey: queryKeys.ownerMessage(treeId, messageId) })
       // 장식 목록과 메시지 수(내 정보의 트리 요약)를 다시 받는다
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.treeAll(treeId) }),
@@ -40,19 +42,19 @@ export function DeleteMessageButton({ treeId, messageId, onDeleted }: DeleteMess
 
   return (
     <>
-      <Button
+      <PixelButton
         type="button"
-        variant="ghost"
-        size="sm"
-        className="text-destructive"
+        border={pixelBorder.dialog}
+        fill={pixelFill}
+        className="min-h-11 flex-1 gap-1 text-destructive"
         onClick={() => {
           mutation.reset()
           setOpen(true)
         }}
       >
-        <Trash2 aria-hidden />
+        <Trash2 size={18} aria-hidden />
         {text.open}
-      </Button>
+      </PixelButton>
       <ConfirmDialog
         open={open}
         onClose={() => setOpen(false)}
