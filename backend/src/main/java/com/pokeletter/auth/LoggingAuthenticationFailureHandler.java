@@ -11,7 +11,8 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationFailureHandler;
 
 /**
- * OAuth 로그인 실패 이유를 로그에 남기고 실패 경로로 보낸다.
+ * OAuth 로그인 실패 이유를 로그에 남기고 실패 경로로 보낸다. 읽기 전용 기간에 계정이 없는 사람이 로그인하면 가입 마감 경로로
+ * 보낸다 (#150).
  *
  * <p>기본 처리기는 이유를 남기지 않아 "로그인이 필요해요"만 보이고 원인을 알 수 없었다. 오류 코드와 설명만 남기며
  * 토큰이나 키는 남기지 않는다.
@@ -23,14 +24,22 @@ public class LoggingAuthenticationFailureHandler extends SimpleUrlAuthentication
 	private static final Set<String> LOGGABLE_PARAMETERS = Set.of("error", "error_description", "error_code",
 			"error_uri");
 
-	public LoggingAuthenticationFailureHandler(String failureUrl) {
+	private final String signupClosedUrl;
+
+	public LoggingAuthenticationFailureHandler(String failureUrl, String signupClosedUrl) {
 		super(failureUrl);
+		this.signupClosedUrl = signupClosedUrl;
 	}
 
 	@Override
 	public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
 			AuthenticationException exception) throws IOException, jakarta.servlet.ServletException {
 		String provider = request.getRequestURI().replaceFirst("^.*/", "");
+		if (SignupClosedException.matches(exception)) {
+			log.info("OAuth 로그인 거절 ({}): 읽기 전용 기간이라 새 계정을 만들지 않음", provider);
+			getRedirectStrategy().sendRedirect(request, response, signupClosedUrl);
+			return;
+		}
 		if (exception instanceof OAuth2AuthenticationException oauth2) {
 			log.warn("OAuth 로그인 실패 ({}): [{}] {} / 돌아온 파라미터: {}", provider,
 					oauth2.getError().getErrorCode(), oauth2.getError().getDescription(), describeParameters(request));

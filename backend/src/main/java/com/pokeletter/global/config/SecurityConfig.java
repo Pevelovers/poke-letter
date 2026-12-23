@@ -71,7 +71,8 @@ public class SecurityConfig {
 					.userService(oauth2UserService)
 					.oidcUserService(oidcUserService))
 				.defaultSuccessUrl(authProperties.successUrl(), true)
-				.failureHandler(new LoggingAuthenticationFailureHandler(authProperties.failureUrl())))
+				.failureHandler(new LoggingAuthenticationFailureHandler(authProperties.failureUrl(),
+						authProperties.signupClosedUrl())))
 			.logout(logout -> logout
 				.logoutUrl("/api/v1/auth/logout")
 				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))

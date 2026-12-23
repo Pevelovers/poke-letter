@@ -86,7 +86,7 @@ pokeletter:
     character-pack: ${CHARACTER_PACK:pokemon}
     # 공지 배너 문구 (F-OPS-03). 비워 두면 공지 없음
     notice: ${NOTICE:}
-    # 개인·포켓몬 트리가 읽기 전용이 되는 시각 (US-09, MR-19). 이 시각부터 새 편지를 받지 않는다
+    # 개인·포켓몬 트리가 읽기 전용이 되는 시각 (US-09, MR-19). 이 시각부터 새 편지·새 트리·새 계정을 받지 않는다 (#150)
     letters-close-at: ${LETTERS_CLOSE_AT:2027-01-31T00:00:00+09:00}
     # 유나이트 작별 트리가 편지 접수를 닫는 시각 (POL-UNI-04, 유나이트 종료 시각)
     unite-close-at: ${UNITE_CLOSE_AT:2027-03-23T09:00:00+09:00}
@@ -104,6 +104,8 @@ pokeletter:
     # 로그인 성공·실패 후 이동할 FE 경로
     success-url: ${LOGIN_SUCCESS_URL:/me}
     failure-url: ${LOGIN_FAILURE_URL:/?loginError=true}
+    # 읽기 전용 시각(letters-close-at) 이후 계정이 없는 사람이 로그인하면 계정을 만들지 않고 이 경로로 보낸다 (#150)
+    signup-closed-url: /?loginError=signup-closed
 
 management:
   endpoints:

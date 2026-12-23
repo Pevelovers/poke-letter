@@ -100,8 +100,13 @@ class TreeService {
 	 * <p>"이미 있는지 확인 → 저장"만으로는 동시 요청 두 개가 모두 통과할 수 있으므로 최종 보장은 DB 제약
 	 * {@code uk_trees_owner_id}에 맡기고, 위반을 {@code 409 TREE_ALREADY_EXISTS}로 바꾼다. 공유 ID 충돌
 	 * ({@code uk_trees_public_id})은 새 ID로 다시 시도한다. 실패한 시도는 롤백되므로 시도마다 트랜잭션을 새로 연다.
+	 *
+	 * <p>읽기 전용 시각 이후에는 닉네임을 검사하기 전에 {@code 403 TREE_CREATION_CLOSED}로 거절한다 (POL-END-04, #150).
 	 */
 	Tree create(Long userId, String rawNickname) {
+		if (!appProperties.isAcceptingLetters(clock.instant())) {
+			throw new ApiException(ErrorCode.TREE_CREATION_CLOSED);
+		}
 		String nickname = validateNickname(rawNickname);
 		for (int attempt = 1;; attempt++) {
 			try {
@@ -179,10 +184,13 @@ class TreeService {
 		Tree tree = treeRepository.findVisibleByPublicId(publicId)
 			.orElseThrow(() -> new ApiException(ErrorCode.TREE_NOT_FOUND));
 		boolean isOwner = viewerId != null && viewerId.equals(tree.getOwner().getId());
-		boolean revealed = appProperties.isRevealed(clock.instant());
+		Instant now = clock.instant();
+		boolean revealed = appProperties.isRevealed(now);
+		boolean acceptingLetters = appProperties.isAcceptingLetters(now);
 		if (tree.isHideMessageCount() && !isOwner) {
 			boolean full = messageRepository.countByTreeId(tree.getId()) >= Tree.MAX_MESSAGES;
-			return new PrivateTreeResponse(publicId, tree.getOwner().getNickname(), false, revealed, true, full,
+			return new PrivateTreeResponse(publicId, tree.getOwner().getNickname(), false, revealed, acceptingLetters,
+					true, full,
 					randomDecorations(), replyService.companions(tree.getOwner().getId()));
 		}
 		Page<Message> messages = messageRepository.findByTreeIdOrderByCreatedAtDescIdDesc(tree.getId(),
@@ -192,7 +200,7 @@ class TreeService {
 		// 답장은 트리 주인에게만 준다. 방문자면 null이라 필드째 빠진다 (POL-PUB-08)
 		var replies = isOwner ? replyService.decorations(tree.getOwner().getId()) : null;
 		return new TreeResponse(tree.getPublicId(), tree.getOwner().getNickname(), isOwner, revealed,
-				tree.isHideMessageCount(), messageCount, messageCount >= Tree.MAX_MESSAGES, decorations,
+				acceptingLetters, tree.isHideMessageCount(), messageCount, messageCount >= Tree.MAX_MESSAGES, decorations,
 				replyService.companions(tree.getOwner().getId()),
 				replies,
 				new PageInfo(page, PAGE_SIZE, messages.getTotalPages()));
