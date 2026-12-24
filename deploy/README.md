@@ -144,6 +144,18 @@ docker compose up -d --force-recreate --no-deps web
 - web이 다시 뜨는 몇 초 동안 접속이 끊긴다. app은 그대로라 로그인은 유지된다. 인증서는 `caddy-data` 볼륨에 있어 다시 받지 않는다
 - `caddy reload`로는 부족할 수 있다. `git checkout`이 파일을 새로 만들어, 이미 떠 있는 컨테이너는 예전 파일을 계속 볼 수 있다
 
+다시 띄운 뒤 트리 주소가 제 곳으로 가는지 확인한다 (#416). `{treeId}`에는 실제 트리 하나의 ID를 넣는다. 로그인 없이 확인한다.
+
+```bash
+curl -sI https://pokeletter.duckdns.org/t/{treeId} | grep -iE '^HTTP|^content-type|^x-robots-tag'
+curl -sI https://pokeletter.duckdns.org/t/{treeId}/write | grep -iE '^HTTP|^content-type|^x-robots-tag'
+curl -sI https://pokeletter.duckdns.org/t/{treeId}/sent | grep -iE '^HTTP|^content-type|^x-robots-tag'
+curl -s https://pokeletter.duckdns.org/t/{treeId} | grep -o '<meta property="og:title"[^>]*>'
+```
+
+- 세 주소 모두 `200`, `text/html`, `x-robots-tag: noindex, nofollow`여야 한다. `/write`나 `/sent`가 `401`·`application/json`이면 하위 경로가 다시 app으로 가고 있는 것이다
+- 마지막 줄에 트리 주인 닉네임이 담긴 `og:title`이 나와야 한다. 없으면 `/t/{treeId}`가 app으로 가지 않고 있는 것이다 (링크 미리보기, #87)
+
 ## 자동 배포 (GitHub Actions)
 
 `main`에 병합되고 CI(`ci.yml`)가 통과하면 `.github/workflows/deploy.yml`이 **그 커밋**을 운영 서버에 배포한다. 서버에서는 `deploy.sh`가 실행된다. Actions 탭에서 "Deploy → Run workflow"로 수동 배포(커밋·태그 지정, `--rollback`)도 할 수 있다.

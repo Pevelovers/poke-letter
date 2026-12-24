@@ -5,7 +5,7 @@
 
 	# 백엔드로 보내는 경로: API, OAuth 로그인 시작과 콜백
 	@backend path /api/* /oauth2/* /login/oauth2/*
-	# app으로 가는 두 곳 모두 Accept-Language를 뺀다. 언어 목록이 10개를 넘으면 Tomcat이 요청을 거절해 500이 난다 (#383)
+	# app으로 가는 두 곳(@backend, @shareLink) 모두 Accept-Language를 뺀다. 언어 목록이 10개를 넘으면 Tomcat이 요청을 거절해 500이 난다 (#383)
 	# 서버는 이 헤더를 쓰지 않는다: 문구는 한국어로 직접 적혀 있고 언어는 ko_KR로 고정한다 (#381)
 	handle @backend {
 		reverse_proxy app:8080 {
@@ -13,11 +13,16 @@
 		}
 	}
 
+	# 트리 주소(/t/ 아래 전부)는 닉네임이 담겨 검색 결과에서 뺀다 (#187). robots.txt로 막지 않는다: 크롤러가 막히면 이 헤더를 못 읽는다
+	# handle 밖에 두어 app으로 가는 /t/{treeId}와 FE로 가는 하위 경로(/write, /sent) 모두에 붙는다
+	header /t/* X-Robots-Tag "noindex, nofollow"
+
 	# 공유 링크. app이 FE index.html에 트리별 미리보기 메타 태그(og:title 등)를 끼워 돌려준다 (F-TRE-08, #87)
 	# 사람이 열면 그대로 SPA가 뜬다. app이 index.html을 받는 곳은 아래 :8081 블록이다
-	# 닉네임이 담긴 주소라 검색 결과에서 뺀다 (#187). robots.txt로 막지 않는다: 크롤러가 막히면 이 헤더를 못 읽는다
-	handle /t/* {
-		header X-Robots-Tag "noindex, nofollow"
+	# /t/{treeId} 한 단계만 app으로 보낸다. app에는 이 경로만 있어 /t/{treeId}/write 같은 하위 경로를 보내면
+	# 401 JSON이 난다(#416). 하위 경로는 맨 아래 FE handle이 index.html로 돌려 SPA가 처리한다
+	@shareLink path_regexp ^/t/[^/]+$
+	handle @shareLink {
 		reverse_proxy app:8080 {
 			header_up -Accept-Language
 		}
