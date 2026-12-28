@@ -170,6 +170,13 @@ curl -s https://pokeletter.duckdns.org/t/{treeId} | grep -o '<meta property="og:
 
 ### 처음 한 번 준비
 
+Mac 터미널에서 운영 서버 주소를 입력한다. 사용자 이름은 빼고 IP 또는 호스트 이름만 입력한다. 아래 명령은 같은 터미널에서 실행한다.
+
+```bash
+printf '운영 서버 주소 입력 > '
+read -r DEPLOY_HOST
+```
+
 **명령은 한 줄씩 짧게 실행한다.** 긴 명령은 붙여 넣을 때 줄바꿈으로 잘려 실패한 적이 있다. 1~4는 **내 컴퓨터(맥북)** 에서, 3의 서버 확인만 서버에서 한다. 개인 키 파일 내용은 어디에도 붙여 넣지 않는다.
 
 1. 배포 전용 키를 만든다 (비밀번호 없음)
@@ -188,31 +195,31 @@ cat ~/.ssh/deploy-line.txt
 3. 서버에 **백업을 만들고 추가**한다. 클립보드와 vim을 쓰지 않고 `ssh`로 바로 넣는다 (맨 앞의 빈 줄은 기존 마지막 줄과 붙는 사고를 막는다)
 
 ```bash
-ssh -i ~/.ssh/pokeletter.key ubuntu@161.33.42.86 'cp ~/.ssh/authorized_keys ~/.ssh/authorized_keys.bak'
-(echo; cat ~/.ssh/deploy-line.txt) | ssh -i ~/.ssh/pokeletter.key ubuntu@161.33.42.86 'cat >> ~/.ssh/authorized_keys'
-ssh -i ~/.ssh/pokeletter.key ubuntu@161.33.42.86 'cut -c1-70 ~/.ssh/authorized_keys'
+ssh -i ~/.ssh/pokeletter.key ubuntu@"$DEPLOY_HOST" 'cp ~/.ssh/authorized_keys ~/.ssh/authorized_keys.bak'
+(echo; cat ~/.ssh/deploy-line.txt) | ssh -i ~/.ssh/pokeletter.key ubuntu@"$DEPLOY_HOST" 'cat >> ~/.ssh/authorized_keys'
+ssh -i ~/.ssh/pokeletter.key ubuntu@"$DEPLOY_HOST" 'cut -c1-70 ~/.ssh/authorized_keys'
 rm ~/.ssh/deploy-line.txt
 ```
 
 기존 키 줄과 `restrict,command=…` 줄이 **따로** 보여야 한다. 서버에 이미 최신 `deploy.sh`가 있어야 값 검사가 동작한다(`git pull` 또는 `./deploy.sh` 한 번 실행 뒤). 확인은 일부러 잘못된 값을 보내 본다. `허용되지 않는 요청입니다: abc`가 나와야 한다
 
 ```bash
-ssh -i ~/.ssh/pokeletter-deploy -o IdentitiesOnly=yes ubuntu@161.33.42.86 abc
+ssh -i ~/.ssh/pokeletter-deploy -o IdentitiesOnly=yes ubuntu@"$DEPLOY_HOST" abc
 ```
 
 4. GitHub에 비밀 값 4개를 올린다. `-R`을 붙이면 어느 폴더에서 실행해도 된다. 개인 키는 `.pub`이 **없는** 파일이다
 
 ```bash
 gh secret set DEPLOY_SSH_KEY --env production -R Pevelovers/poke-letter < ~/.ssh/pokeletter-deploy
-gh secret set DEPLOY_HOST --env production -R Pevelovers/poke-letter --body 161.33.42.86
+gh secret set DEPLOY_HOST --env production -R Pevelovers/poke-letter --body "$DEPLOY_HOST"
 gh secret set DEPLOY_USER --env production -R Pevelovers/poke-letter --body ubuntu
 ```
 
 `DEPLOY_KNOWN_HOSTS`는 가짜 서버로 가는 것을 막는 서버 신원 값이다. **먼저 지문을 확인**한다. 서버에서 처음 접속할 때 보이는(또는 서버에서 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`로 보는) 지문과 같아야 한다
 
 ```bash
-ssh-keyscan -t ed25519 161.33.42.86 2>/dev/null | ssh-keygen -lf -
-ssh-keyscan -t ed25519 161.33.42.86 2>/dev/null | gh secret set DEPLOY_KNOWN_HOSTS --env production -R Pevelovers/poke-letter
+ssh-keyscan -t ed25519 "$DEPLOY_HOST" 2>/dev/null | ssh-keygen -lf -
+ssh-keyscan -t ed25519 "$DEPLOY_HOST" 2>/dev/null | gh secret set DEPLOY_KNOWN_HOSTS --env production -R Pevelovers/poke-letter
 gh secret list --env production -R Pevelovers/poke-letter
 ```
 
@@ -255,6 +262,15 @@ APP_IMAGE=pokeletter-app:prev WEB_IMAGE=pokeletter-web:prev docker compose up -d
 **VM 밖 보관 (IN-4):** VM을 잃으면 VM 안의 백업도 잃는다. 지금은 아래의 Mac 받기로 대신하고 버킷은 쓰지 않는다 (2026-12-22). 버킷을 쓰려면 OCI 콘솔에서 비공개 버킷을 만들고, **쓰기 전용** 사전 인증 요청(대상: 버킷, "객체 쓰기 허용", 만료 2027-03-31)을 만들어 그 URL(`/o/`로 끝남)을 `.env`의 `BACKUP_UPLOAD_URL`에 넣는다. 버킷에는 7일 뒤 삭제하는 수명 주기 규칙을 건다. URL은 비밀이다.
 
 **운영자 Mac으로 매일 받기 (2026-12-22, 지금 쓰는 방식):** 버킷 대신 Mac이 매일 서버의 백업을 받아 온다. 서버가 아니라 **Mac의 저장소 폴더에서** 실행한다.
+
+먼저 Mac의 `~/.ssh/config`에 다음 항목을 추가한다. `<서버 주소>`는 실제 주소로 바꾼다. 예약 백업도 이 별칭을 사용한다.
+
+```sshconfig
+Host pokeletter-backup
+    HostName <서버 주소>
+```
+
+설치 전에 `ssh -i ~/.ssh/pokeletter.key ubuntu@pokeletter-backup true`로 접속을 확인한다. 처음 보는 서버 지문은 운영 서버의 지문과 대조한다. 한 번만 다른 주소로 받으려면 `PULL_HOST=ubuntu@호스트명 deploy/pull-backup.sh`를 실행한다. 설치할 때 지정한 환경 변수는 예약 실행에 전달되지 않는다.
 
 ```bash
 deploy/pull-backup.sh --install    # 매일 09:00에 받도록 launchd에 건다. 설치하면서 한 번 바로 받는다
