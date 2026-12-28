@@ -20,5 +20,5 @@ ENV VITE_GTM_ID=$VITE_GTM_ID
 RUN pnpm build
 
 # ---- 실행 ----
-FROM caddy:2.10-alpine
+FROM caddy:2.11-alpine
 COPY --from=build /app/dist /srv
