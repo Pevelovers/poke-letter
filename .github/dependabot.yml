@@ -1,0 +1,90 @@
+# 의존성 업데이트 PR을 매주 월요일 오전(KST)에 받는다 (#419).
+# - 마이너·패치는 영역마다 PR 하나로 묶고, 메이저는 따로 열어 변경 내용을 확인한다
+# - 자동으로 병합하지 않는다. main에 병합해도 운영 배포는 deploy.yml의 규칙을 따른다
+version: 2
+
+updates:
+  # 워크플로의 Action. 커밋 해시와 옆의 버전 주석을 함께 올려 준다
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci(infra)
+    labels: ['type:chore', 'area:infra']
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build(fe)
+    labels: ['type:chore', 'area:fe']
+    groups:
+      frontend:
+        update-types: [minor, patch]
+
+  - package-ecosystem: gradle
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build(be)
+    labels: ['type:chore', 'area:be']
+    groups:
+      backend:
+        update-types: [minor, patch]
+
+  # Dockerfile의 기반 이미지
+  - package-ecosystem: docker
+    directories: [/frontend, /backend]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build(infra)
+    labels: ['type:chore', 'area:infra']
+    groups:
+      docker:
+        update-types: [minor, patch]
+    ignore:
+      # Node·Java는 .nvmrc, build.gradle.kts, CI와 함께 올려야 하므로 메이저는 직접 올린다
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      - dependency-name: eclipse-temurin
+        update-types: ['version-update:semver-major']
+
+  # compose.yaml의 MySQL (로컬, 운영)
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build(infra)
+    labels: ['type:chore', 'area:infra']
+    ignore:
+      # 8.4 LTS에 머문다. 버전을 올리면 운영 데이터가 바뀌어 되돌리기 어렵다
+      - dependency-name: mysql
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
