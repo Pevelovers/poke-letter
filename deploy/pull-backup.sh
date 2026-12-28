@@ -7,13 +7,13 @@
 #   deploy/pull-backup.sh --uninstall  # launchd에서 뺀다. 받은 파일은 지우지 않는다
 #
 # 환경 변수 (모두 선택)
-#   PULL_HOST  서버 (기본 ubuntu@161.33.42.86)
+#   PULL_HOST  서버 (기본 ubuntu@pokeletter-backup, ~/.ssh/config에 별칭 설정)
 #   PULL_KEY   SSH 키 (기본 ~/.ssh/pokeletter.key)
 #   PULL_DIR   받을 폴더 (기본 ~/pokeletter-backup/db). iCloud·Dropbox 등 동기화 폴더는 거절한다
 #   PULL_KEEP  남길 개수 (기본 14)
 set -euo pipefail
 
-HOST="${PULL_HOST:-ubuntu@161.33.42.86}"
+HOST="${PULL_HOST:-ubuntu@pokeletter-backup}"
 KEY="${PULL_KEY:-$HOME/.ssh/pokeletter.key}"
 DIR="${PULL_DIR:-$HOME/pokeletter-backup/db}"
 KEEP="${PULL_KEEP:-14}"
