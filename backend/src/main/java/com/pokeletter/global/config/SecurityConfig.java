@@ -3,6 +3,7 @@ package com.pokeletter.global.config;
 import com.pokeletter.auth.AuthProperties;
 import com.pokeletter.auth.EnabledProvidersAuthorizationRequestResolver;
 import com.pokeletter.auth.LoggingAuthenticationFailureHandler;
+import com.pokeletter.auth.LoginSuccessHandler;
 import com.pokeletter.auth.PokeLetterOAuth2UserService;
 import com.pokeletter.auth.PokeLetterOidcUserService;
 import com.pokeletter.global.error.JsonSecurityErrorHandler;
@@ -15,6 +16,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 /**
@@ -70,12 +72,14 @@ public class SecurityConfig {
 				.userInfoEndpoint(userInfo -> userInfo
 					.userService(oauth2UserService)
 					.oidcUserService(oidcUserService))
-				.defaultSuccessUrl(authProperties.successUrl(), true)
+				.successHandler(new LoginSuccessHandler(authProperties))
 				.failureHandler(new LoggingAuthenticationFailureHandler(authProperties.failureUrl(),
 						authProperties.signupClosedUrl())))
 			.logout(logout -> logout
 				.logoutUrl("/api/v1/auth/logout")
 				.logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)))
+			// 로그인 뒤에는 항상 성공 경로로 가므로 401 요청을 세션에 저장하지 않는다. 저장하면 비로그인 요청마다 세션이 생긴다 (#430)
+			.requestCache(cache -> cache.requestCache(new NullRequestCache()))
 			.exceptionHandling(exceptions -> exceptions
 				.authenticationEntryPoint(errorHandler)
 				.accessDeniedHandler(errorHandler))

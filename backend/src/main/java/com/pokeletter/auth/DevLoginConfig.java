@@ -50,8 +50,11 @@ class DevLoginConfig {
 
 		private final HttpSessionSecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
 
-		DevLoginController(LoginUserRegistrar registrar) {
+		private final AuthProperties authProperties;
+
+		DevLoginController(LoginUserRegistrar registrar, AuthProperties authProperties) {
 			this.registrar = registrar;
+			this.authProperties = authProperties;
 		}
 
 		@PostMapping("/dev/login")
@@ -71,6 +74,8 @@ class DevLoginConfig {
 			context.setAuthentication(new OAuth2AuthenticationToken(principal, principal.getAuthorities(),
 					provider.name().toLowerCase()));
 			contextRepository.saveContext(context, request, response);
+			// 실제 로그인과 같이 로그인 유지 기간을 적용한다 (#430)
+			authProperties.keepLoggedIn(request.getSession());
 			return ResponseEntity.noContent().build();
 		}
 
