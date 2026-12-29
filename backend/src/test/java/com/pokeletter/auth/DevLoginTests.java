@@ -1,11 +1,13 @@
 package com.pokeletter.auth;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.pokeletter.TestcontainersConfiguration;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,6 +37,8 @@ class DevLoginTests {
 			.getRequest()
 			.getSession(false);
 
+		// 로그인한 세션만 30일 유지한다 (POL-ACC-03, #430)
+		assertThat(session.getMaxInactiveInterval()).isEqualTo((int) Duration.ofDays(30).toSeconds());
 		mockMvc.perform(get("/api/v1/me").session(session))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.provider").value("google"));
