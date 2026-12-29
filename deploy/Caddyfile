@@ -7,7 +7,12 @@
 	@backend path /api/* /oauth2/* /login/oauth2/*
 	# app으로 가는 두 곳(@backend, @shareLink) 모두 Accept-Language를 뺀다. 언어 목록이 10개를 넘으면 Tomcat이 요청을 거절해 500이 난다 (#383)
 	# 서버는 이 헤더를 쓰지 않는다: 문구는 한국어로 직접 적혀 있고 언어는 ko_KR로 고정한다 (#381)
+	# app으로 가는 두 곳(@backend, @shareLink) 모두 요청 본문을 64KB로 제한하고, 넘으면 Caddy가 413으로 거절한다 (#431)
+	# 가장 긴 편지(500자)도 몇 KB라 넉넉하다. 큰 본문이 app 메모리까지 올라가기 전에 여기서 막는다
 	handle @backend {
+		request_body {
+			max_size 64KB
+		}
 		reverse_proxy app:8080 {
 			header_up -Accept-Language
 		}
@@ -23,6 +28,9 @@
 	# 401 JSON이 난다(#416). 하위 경로는 맨 아래 FE handle이 index.html로 돌려 SPA가 처리한다
 	@shareLink path_regexp ^/t/[^/]+$
 	handle @shareLink {
+		request_body {
+			max_size 64KB
+		}
 		reverse_proxy app:8080 {
 			header_up -Accept-Language
 		}
